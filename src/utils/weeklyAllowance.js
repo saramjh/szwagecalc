@@ -34,7 +34,7 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
     }
   }
 
-  const minHours = job.weekly_allowance_min_hours || 15.0
+  const minHours = job.weekly_allowance_min_hours ?? 15.0
   let totalWorkHours = 0
   let totalWage = 0
   let workDays = 0
@@ -77,7 +77,7 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
       allowanceAmount: 0,
       workDays,
       hasUnexcusedAbsence: true,
-      reason: "무단결근으로 인한 주휴수당 지급 불가"
+      reason: "결근 기록으로 추정액 제외"
     }
   }
 
@@ -127,7 +127,7 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
     workDays,
     avgDailyHours: Math.round(avgDailyHours * 100) / 100,
     hasUnexcusedAbsence: false,
-    reason: "주휴수당 지급 대상"
+    reason: "기록 기준 추정 조건 충족"
   }
 }
 

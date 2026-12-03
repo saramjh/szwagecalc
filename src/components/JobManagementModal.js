@@ -44,14 +44,15 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 	const [animateModal, setAnimateModal] = useState(false)
 
 	useEffect(() => {
+		let animationTimer
 		if (isOpen) {
 			setShowModal(true)
-			setTimeout(() => setAnimateModal(true), 10)
+			animationTimer = setTimeout(() => setAnimateModal(true), 10)
 			openModal() // 🎯 모달 매니저로 헤더 숨김 관리
 			setViewMode("list") // Always start with the list view when opening
 		} else {
 			setAnimateModal(false)
-			setTimeout(() => {
+			animationTimer = setTimeout(() => {
 				setShowModal(false)
 				// Reset fields when modal is fully closed
 				setEditingJob(null)
@@ -67,6 +68,7 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 			}, 300)
 			closeModal() // 🎯 모달 매니저로 헤더 복원 관리
 		}
+		return () => clearTimeout(animationTimer)
 	}, [isOpen, openModal, closeModal])
 
 	useEffect(() => {
@@ -229,7 +231,7 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 
 	return (
 		<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal p-4`}>
-			<div className={`bg-cream-white dark:bg-gray-900 rounded-lg shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-md transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0" : "translate-y-10"} flex flex-col max-h-[90vh]`}>
+			<div className={`bg-cream-white dark:bg-gray-900 rounded-lg shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-md transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0" : "translate-y-10"} flex flex-col max-h-[90dvh]`}>
 				{/* 🎯 이토스 디자인: 고정 헤더 영역 */}
 				<div className="flex justify-between items-center p-6 pb-4 flex-shrink-0 border-b border-gray-200 dark:border-gray-700">
 					<h2 className="text-xl font-bold text-dark-navy dark:text-white">
@@ -475,15 +477,15 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 												step="0.5"
 											/>
 											<p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-												기록 기준 추정용 설정입니다. 법정 지급 여부는 소정근로시간과 개근 여부로 확인합니다.
+												기록 기준 추정용 설정입니다. 법정 지급 여부는 4주 평균 주 소정근로시간과 소정근로일 개근 등으로 판단합니다.
 											</p>
 										</div>
 										
 										<div className="bg-blue-100 dark:bg-blue-800/30 rounded-lg p-3">
-											<h5 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">💡 주휴수당 계산 방식</h5>
+											<h5 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">기록 기반 추정 방식 (법정 산식 아님)</h5>
 											<ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1">
 												<li>• 주간 총 근무시간 ÷ 근무일수 = 평균 일 근무시간</li>
-												<li>• 평균 일 근무시간 × 평균 시급 = 주휴수당</li>
+												<li>• 평균 일 근무시간 × 평균 시급 = 기존 추정액</li>
 												<li>• 휴게시간은 제외하고 계산됩니다</li>
 											</ul>
 										</div>

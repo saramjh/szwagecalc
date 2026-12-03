@@ -1,6 +1,8 @@
+import { useModalManager } from "../utils/modalManager"
 import React, { useState, useEffect } from "react"
 
 const UsageGuideModal = ({ isOpen, onClose, manualContent }) => {
+	const { openModal, closeModal } = useModalManager()
 	const [showModal, setShowModal] = useState(false) // 모달의 실제 렌더링 여부
 	const [animateModal, setAnimateModal] = useState(false) // 애니메이션 클래스 적용 여부
 
@@ -29,23 +31,25 @@ const UsageGuideModal = ({ isOpen, onClose, manualContent }) => {
 	}, []);
 
 	useEffect(() => {
+		let animationTimer
 		if (isOpen) {
 			setShowModal(true) // 모달을 DOM에 렌더링 시작
-			setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
-			document.body.classList.add('modal-open'); // 모달이 열릴 때 body 스크롤 잠금
+			animationTimer = setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
+			openModal(); // 모달이 열릴 때 body 스크롤 잠금
 		} else {
 			setAnimateModal(false) // 애니메이션 역재생 시작
-			setTimeout(() => setShowModal(false), 300) // 애니메이션 완료 후 DOM에서 제거 (300ms는 transition-duration과 일치)
-			document.body.classList.remove('modal-open'); // 모달이 닫힐 때 body 스크롤 잠금 해제
+			animationTimer = setTimeout(() => setShowModal(false), 300) // 애니메이션 완료 후 DOM에서 제거 (300ms는 transition-duration과 일치)
+			closeModal(); // 모달이 닫힐 때 body 스크롤 잠금 해제
 		}
-	}, [isOpen])
+		return () => clearTimeout(animationTimer)
+	}, [isOpen, openModal, closeModal])
 
 	// 컴포넌트 언마운트 시 클린업 (혹시 모를 경우 대비)
 	useEffect(() => {
 		return () => {
-			document.body.classList.remove('modal-open');
+			closeModal();
 		};
-	}, []);
+	}, [closeModal]);
 
 	if (!showModal) return null
 

@@ -698,7 +698,7 @@ useEffect(() => {
                 <MonthlyReportModal selectedMonth={selectedMonthForMonthlyModal} isOpen={isMonthlyModalOpen} onClose={handleMonthlyModalClose} session={session} jobs={jobs} />
             </Suspense>
             <Suspense fallback={null}>
-                <AnalyticsModal isOpen={isAnalyticsModalOpen} onClose={() => setIsAnalyticsModalOpen(false)} workRecords={workRecords} jobs={jobs} session={session} />
+                <AnalyticsModal isOpen={isAnalyticsModalOpen} onClose={() => setIsAnalyticsModalOpen(false)} session={session} />
             </Suspense>
             <Suspense fallback={null}>
                 <UsageGuideModal isOpen={isUsageGuideModalOpen} onClose={handleCloseUsageGuideModal} manualContent={usageManualContent} />

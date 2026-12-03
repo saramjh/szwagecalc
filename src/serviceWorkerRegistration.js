@@ -41,6 +41,8 @@ function registerValidSW(swUrl, config) {
 	navigator.serviceWorker
 		.register(swUrl)
 		.then((registration) => {
+            // Updates can already be waiting when a long-lived PWA is reopened.
+            if (registration.waiting && navigator.serviceWorker.controller && config?.onUpdate) config.onUpdate(registration)
 			registration.onupdatefound = () => {
 				const installingWorker = registration.installing
 				if (installingWorker == null) {

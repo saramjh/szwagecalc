@@ -73,7 +73,7 @@ const BreakTimePolicyManager = ({
         <div className="flex-1">
           <h3 className="text-lg font-semibold text-dark-navy dark:text-white">휴게시간 정책</h3>
           <p className="text-sm text-medium-gray dark:text-light-gray mt-1">
-            근로기준법에 따른 자동 휴게시간 적용
+            설정한 휴게시간을 계산에 반영합니다. 법정 기준은 실제 근로시간과 자유롭게 이용한 휴게시간으로 확인합니다.
           </p>
         </div>
         

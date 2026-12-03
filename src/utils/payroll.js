@@ -1,0 +1,52 @@
+import { calculateWorkAndBreakTime } from "./breakTime"
+import { getShiftDurationMinutes } from "./time"
+
+export function storedWage(record) {
+  const amount = Number(record?.daily_wage ?? 0)
+  return Number.isFinite(amount) ? amount : 0
+}
+
+export function calculateHourlyWage(start, end, job, rate, meal = 0) {
+  const { workHours, totalHours, breakTime } = calculateWorkAndBreakTime(start, end, job)
+  const hours = breakTime.isPaid ? totalHours : workHours
+  const amount = Number(rate), allowance = Number(meal ?? 0)
+  if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(allowance) || allowance < 0) return null
+  return Math.round(hours * amount) + allowance
+}
+
+const MINIMUM_WAGE = {2025: 10030, 2026: 10320, 2027: 10700}
+export function minimumWageForDate(date) {
+  const year = typeof date === "string" ? Number(date.slice(0, 4)) : NaN
+  return MINIMUM_WAGE[year] ?? null
+}
+
+export function hasUnchangedWageInputs(record, {jobId, date, start, end, wageType, fixedDailyWage}) {
+  if (!record || record.job_id !== jobId || record.date !== date ||
+    (record.wage_type || "hourly") !== wageType ||
+    (record.start_time || "").slice(0, 5) !== start ||
+    (record.end_time || "").slice(0, 5) !== end) return false
+  return wageType !== "daily" || Number(fixedDailyWage) === storedWage(record) - Number(record.meal_allowance ?? 0)
+}
+
+// New records retain the exact rate and policy used at calculation time.
+// Null snapshots on legacy rows deliberately mean "unknown", not current policy.
+export function recordedCalculation(record, jobId, date) {
+  const snap=record?.calculation_snapshot
+  return record?.job_id===jobId && record?.date===date && snap?.version===1 && snap?.basis_date===date ? snap : null
+}
+export function makeCalculationSnapshot({date,start,end,job,rate,rateId,wageType,baseWage}) {
+  const duration=getShiftDurationMinutes(start,end)
+  if(duration==null||duration<=0||!Number.isFinite(baseWage)||baseWage<0)return null
+  const {breakTime}=calculateWorkAndBreakTime(start,end,job)
+  const policy={
+    break_time_enabled:job?.break_time_enabled!==false,
+    break_time_paid:job?.break_time_paid===true,
+    break_time_policies:Array.isArray(job?.break_time_policies)?job.break_time_policies.map(p=>({...p})):null
+  }
+  return {version:1,basis_date:date,wage_type:wageType,
+    rate_history_id:wageType==="hourly"?rateId??null:null,
+    hourly_rate:wageType==="hourly"?Number(rate):null,
+    policy,clock_minutes:duration,estimated_break_minutes:breakTime.breakMinutes,
+    payable_minutes:wageType==="hourly"?duration-(breakTime.isPaid?0:breakTime.breakMinutes):null,
+    base_wage:baseWage,break_basis:"configured_policy_not_observed"}
+}

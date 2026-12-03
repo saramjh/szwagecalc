@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import './index.css';
 import App from './App';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
+import { activateWaitingWorker } from './utils/pwaUpdate';
 
 // 🌙 저장된 테마 설정 복원 (사용자 선택 존중)
 const savedTheme = localStorage.getItem("theme")
@@ -27,6 +28,8 @@ serviceWorkerRegistration.register({
     if (waitingServiceWorker) {
       // 🎯 토스 스타일 업데이트 확인 대화상자
       const showUpdatePrompt = () => {
+        if (document.getElementById('update-prompt') || !registration.waiting) return;
+        if (document.body.classList.contains('modal-open')) { setTimeout(showUpdatePrompt, 30000); return; }
         const updatePrompt = document.createElement('div');
         updatePrompt.innerHTML = `
           <div id="update-prompt" style="
@@ -107,47 +110,15 @@ serviceWorkerRegistration.register({
         });
       };
 
-      // 업데이트 적용 함수
+      // Wait for control transfer, never reload an open record editor.
       const applyUpdate = () => {
-        // 즉시 새 Service Worker 활성화
-        waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
-        
-        // 업데이트 진행 알림
-        const loadingToast = document.createElement('div');
-        loadingToast.innerHTML = `
-          <div style="
-            position: fixed; 
-            top: 20px; 
-            left: 50%; 
-            transform: translateX(-50%); 
-            background: linear-gradient(135deg, #10B981, #059669); 
-            color: white; 
-            padding: 16px 24px; 
-            border-radius: 16px; 
-            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
-            z-index: 10001;
-            font-family: 'Pretendard Variable', sans-serif;
-            font-weight: 600;
-            animation: slideInDown 0.5s ease-out;
-          ">
-            🔄 업데이트 중...
-          </div>
-          <style>
-            @keyframes slideInDown {
-              from { transform: translateX(-50%) translateY(-100%); opacity: 0; }
-              to { transform: translateX(-50%) translateY(0); opacity: 1; }
-            }
-          </style>
-        `;
-        document.body.appendChild(loadingToast);
-        
-        // 페이지 새로고침으로 새 버전 적용
-        waitingServiceWorker.addEventListener('statechange', e => {
-          if (e.target.state === 'activated') {
-            setTimeout(() => {
-              window.location.reload();
-            }, 1000);
-          }
+        const notify = message => window.alert(message);
+        activateWaitingWorker(registration, {
+          serviceWorker: navigator.serviceWorker,
+          canReload: () => !document.body.classList.contains('modal-open'),
+          reload: () => window.location.reload(),
+          onBlocked: () => notify('열린 작업을 저장하거나 닫은 후 새로고침해 주세요.'),
+          onError: () => notify('업데이트를 적용하지 못했습니다. 작업을 마친 뒤 새로고침해 주세요.')
         });
       };
 

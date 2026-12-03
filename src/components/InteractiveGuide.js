@@ -1,23 +1,27 @@
+import { useModalManager } from "../utils/modalManager"
 import React, { useState, useEffect } from "react"
 import { ChevronRightIcon, CheckCircleIcon, PlayIcon, BookOpenIcon, SparklesIcon, DollarSign, BarChart3, Target } from "lucide-react"
 
 const InteractiveGuide = ({ isOpen, onClose, currentStep = 0, userProgress = {}, onStartTour }) => {
+	const { openModal, closeModal } = useModalManager()
 	const [showModal, setShowModal] = useState(false)
 	const [animateModal, setAnimateModal] = useState(false)
 	const [activeTab, setActiveTab] = useState('quickstart') // 'quickstart', 'features', 'tips'
 	const [expandedItem, setExpandedItem] = useState(null)
 
 	useEffect(() => {
+		let animationTimer
 		if (isOpen) {
 			setShowModal(true)
-			setTimeout(() => setAnimateModal(true), 10)
-			document.body.classList.add('modal-open')
+			animationTimer = setTimeout(() => setAnimateModal(true), 10)
+			openModal()
 		} else {
 			setAnimateModal(false)
-			setTimeout(() => setShowModal(false), 300)
-			document.body.classList.remove('modal-open')
+			animationTimer = setTimeout(() => setShowModal(false), 300)
+			closeModal()
 		}
-	}, [isOpen])
+		return () => clearTimeout(animationTimer)
+	}, [isOpen, openModal, closeModal])
 
 	if (!showModal) return null
 
@@ -61,7 +65,7 @@ const InteractiveGuide = ({ isOpen, onClose, currentStep = 0, userProgress = {},
 			action: '월급 보기',
 			icon: BarChart3,
 			time: '10초',
-			benefit: '주휴수당까지 정확하게 계산해드려요'
+			benefit: '주휴수당 추정액도 확인할 수 있어요'
 		}
 	]
 
@@ -69,16 +73,16 @@ const InteractiveGuide = ({ isOpen, onClose, currentStep = 0, userProgress = {},
 		{
 			id: 'break-time',
 			title: '휴게시간 자동 계산',
-			description: '근로기준법에 따른 휴게시간을 자동으로 계산하고 급여에 반영해요',
+			description: '설정한 휴게시간을 급여 계산에 반영해요',
 			icon: '☕',
 			tips: ['4시간 이상 근무 시 30분 휴게', '8시간 이상 근무 시 1시간 휴게', '직업별로 유급/무급 설정 가능']
 		},
 		{
 			id: 'weekly-allowance',
 			title: '주휴수당 계산',
-			description: '주 15시간 이상 근무하면 주휴수당을 자동으로 계산해드려요',
+			description: '근무기록으로 주휴수당을 추정합니다',
 			icon: Target,
-			tips: ['주 15시간 이상 근무 시 지급', '무단결근 시 주휴수당 차감', '직업별 개별 계산']
+			tips: ['4주 평균 주 소정근로시간 15시간 이상 및 개근 등 확인', '결근 기록은 추정액에 반영', '직업별 개별 계산']
 		},
 		{
 			id: 'smart-insights',

@@ -32,7 +32,7 @@ const breakTimeCache = new Map()
  */
 export function calculateBreakTime(workHours, job = {}) {
   // 캐시 키 생성 (소수점 2자리까지만 고려)
-  const cacheKey = `${Math.round(workHours * 100) / 100}-${job.id || 'default'}-${job.break_time_enabled}-${job.break_time_paid === true}-${JSON.stringify(job.break_time_policies || [])}`
+  const cacheKey = `${workHours}-${job.id || 'default'}-${job.break_time_enabled}-${job.break_time_paid === true}-${JSON.stringify(job.break_time_policies || [])}`
   
   // 캐시에서 확인
   if (breakTimeCache.has(cacheKey)) {
@@ -62,8 +62,9 @@ export function calculateBreakTime(workHours, job = {}) {
     return { breakMinutes: 0, breakHours: 0, isPaid }
   }
 
-  const breakMinutes = applicablePolicy.breakMinutes
-  const breakHours = Math.round((breakMinutes / 60) * 100) / 100
+  const rawMinutes = Number(applicablePolicy.breakMinutes)
+  const breakMinutes = Number.isFinite(rawMinutes) && rawMinutes >= 0 ? Math.min(rawMinutes, workHours * 60) : 0
+  const breakHours = breakMinutes / 60
 
   const result = {
     breakMinutes,
@@ -107,9 +108,9 @@ export function calculateWorkAndBreakTime(startTime, endTime, job = {}) {
   const workHours = totalHours - (breakTime.breakMinutes / 60)
 
   return {
-    workHours: Math.round(workHours * 100) / 100,
+    workHours: workHours,
     breakTime,
-    totalHours: Math.round(totalHours * 100) / 100
+    totalHours
   }
 }
 

@@ -39,8 +39,8 @@ const ContextualHelp = ({ context, userProgress = {}, onAction }) => {
 			priority: 'medium'
 		},
 		'weekly-allowance-eligible': {
-			title: '주휴수당 대상이에요!',
-			message: '이번 주 15시간 이상 근무해서 주휴수당을 받을 수 있어요',
+			title: '주휴수당을 확인해보세요',
+			message: '기록상 15시간 이상입니다. 법정 지급 여부는 소정근로시간과 개근 여부를 확인해야 합니다.',
 			icon: Target,
 			action: { text: '주휴수당 보기', type: 'show-weekly-allowance' },
 			condition: () => userProgress.weeklyHours >= 15,

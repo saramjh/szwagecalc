@@ -1,3 +1,5 @@
+import { fetchHourlyRateMap } from "./utils/rateLookup"
+import { calculateHourlyWage, storedWage } from "./utils/payroll"
 import React, { useState, useEffect, useCallback, Suspense, lazy } from "react"
 import CalendarView from "./components/CalendarView"
 import HamburgerMenu from "./components/HamburgerMenu"
@@ -149,29 +151,9 @@ const AppContent = () => {
         .order("date", { ascending: true })
       if (error) return
 
-      // 시급 정보 조회 (시급제 기록들을 위해)
-      const recordIds = (data || []).filter(r => r.wage_type === "hourly").map(r => r.id)
-      const hourlyRatesMap = new Map()
-      
-      if (recordIds.length > 0) {
-        for (const recordId of recordIds) {
-          const record = data.find(r => r.id === recordId)
-          if (!record || !record.date) continue
-          
-          const { data: rateData } = await supabase
-            .from("hourly_rate_history")
-            .select("hourly_rate")
-            .eq("user_id", session.user.id)
-            .eq("job_id", record.job_id)
-            .lte("effective_date", record.date)
-            .order("effective_date", { ascending: false })
-            .limit(1)
-          
-          if (rateData && rateData.length > 0) {
-            hourlyRatesMap.set(recordId, rateData[0].hourly_rate)
-          }
-        }
-      }
+      let hourlyRatesMap = new Map()
+      try { hourlyRatesMap = await fetchHourlyRateMap(supabase, session.user.id, data || []) }
+      catch (error) { console.error("Rate estimate unavailable", error) }
 
       const rows = [
         ["date","job_name","start_time","end_time","calculated_wage","stored_wage","meal_allowance","break_minutes","notes"],
@@ -186,13 +168,7 @@ const AppContent = () => {
               const workAndBreakTime = calculateWorkAndBreakTime(r.start_time, r.end_time, r.jobs)
               breakMinutes = workAndBreakTime.breakTime.breakMinutes
               
-              // 급여 대상 시간 계산 (휴게시간 정책 반영)
-              let payableHours = workAndBreakTime.workHours
-              if (workAndBreakTime.breakTime.isPaid) {
-                payableHours = workAndBreakTime.totalHours
-              }
-              
-              calculatedWage = Math.round(payableHours * actualHourlyRate) + (r.meal_allowance || 0)
+              calculatedWage = calculateHourlyWage(r.start_time, r.end_time, r.jobs, actualHourlyRate, r.meal_allowance) ?? storedWage(r)
             }
           }
           
@@ -232,48 +208,26 @@ const AppContent = () => {
         }
     }, [session, fetchProfile, checkAndMigrateJobs, fetchJobs])
 
+	// Requires the reviewed staged RPC migration to be applied before deploying this bundle.
 	const saveHourlyRate = async (jobId, newRate, effectiveDate) => {
-		if (!session) return
-
-		// 1. 이전에 설정된, 같은 effective_date의 기록이 있는지 확인하고 삭제 (중복 방지)
-		const { error: deleteError } = await supabase.from("hourly_rate_history").delete().eq("user_id", session.user.id).eq("job_id", jobId).eq("effective_date", effectiveDate)
-
-		if (deleteError) {
-			console.error("Error deleting duplicate rate record:", deleteError)
-			// 오류가 발생해도 계속 진행할 수 있지만, 사용자에게 알리는 것이 좋을 수 있음
+		if (!session || !jobId || !effectiveDate || !Number.isFinite(Number(newRate)) || Number(newRate) <= 0) {
+			showToast("시급과 적용일을 확인해주세요.", "error")
+			return false
 		}
-
-		// 2. 새로운 시급의 effective_date 이전에 유효했던 마지막 시급 기록을 찾아 end_date를 업데이트
-        const previousDate = dayjs(effectiveDate).subtract(1, "day").format("YYYY-MM-DD")
-
-		const { data: previousRates, error: fetchError } = await supabase.from("hourly_rate_history").select("id").eq("user_id", session.user.id).eq("job_id", jobId).lte("effective_date", previousDate).is("end_date", null)
-
-		if (fetchError) {
-			console.error("Error fetching previous hourly rates:", fetchError)
-		} else if (previousRates.length > 0) {
-			for (const rate of previousRates) {
-				const { error: updateError } = await supabase.from("hourly_rate_history").update({ end_date: previousDate }).eq("id", rate.id).eq("user_id", session.user.id)
-				if (updateError) {
-					console.error("Error updating previous rate end_date:", updateError)
-				}
-			}
-		}
-
-		// 3. 새로운 시급 기록 삽입
-		const { error: insertError } = await supabase.from("hourly_rate_history").insert([{ hourly_rate: newRate, user_id: session.user.id, job_id: jobId, effective_date: effectiveDate, end_date: null }])
-
-		if (insertError) {
-			console.error("Error inserting new hourly rate:", insertError)
-			showToast("저장하지 못했어요", "error")
-		} else {
+		try {
+			const { data, error } = await supabase.rpc("atomic_update_hourly_rate", {
+				p_user_id: session.user.id, p_job_id: jobId,
+				p_new_rate: Number(newRate), p_effective_date: effectiveDate
+			})
+			if (error || data?.success !== true) throw error || new Error("Rate save failed")
 			showToast("시급을 저장했어요", "success")
-			fetchJobs() // 시급 저장 후 직업 목록을 다시 가져와 최신 시급 정보 반영
-			
-			// 🎯 캐시 무효화: 시급 변경으로 인한 급여 재계산 필요
-			try { 
-				window.dispatchEvent(new Event('work-records-changed'))
-				console.log('💾 시급 변경으로 인한 급여 캐시 무효화 완료')
-			} catch (_) {}
+			fetchJobs()
+			window.dispatchEvent(new Event("work-records-changed"))
+			return true
+		} catch (error) {
+			console.error("Error saving hourly rate:", error)
+			showToast(error?.code === "23514" ? "시급 이력의 적용 기간이 겹칩니다. 기존 기록을 보존하기 위해 저장을 중단했어요." : "시급을 저장하지 못했어요. 기존 이력은 변경되지 않았습니다.", "error")
+			return false
 		}
 	}
 

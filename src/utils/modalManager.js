@@ -1,5 +1,5 @@
 // 📱 모달 계층 관리 유틸리티
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 class ModalManager {
 	constructor() {
@@ -50,8 +50,14 @@ export const modalManager = new ModalManager()
 // React 훅으로 사용하기 쉽게 래핑
 
 export const useModalManager = () => {
-	const openModal = useCallback(() => modalManager.openModal(), [])
-	const closeModal = useCallback(() => modalManager.closeModal(), [])
+	const active = useRef(false)
+	const openModal = useCallback(() => {
+		if (!active.current) { active.current = true; modalManager.openModal() }
+	}, [])
+	const closeModal = useCallback(() => {
+		if (active.current) { active.current = false; modalManager.closeModal() }
+	}, [])
+	useEffect(() => closeModal, [closeModal])
 	const resetAllModals = useCallback(() => modalManager.resetAllModals(), [])
 	const getActiveModals = useCallback(() => modalManager.getActiveModals(), [])
 

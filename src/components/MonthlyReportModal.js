@@ -1,3 +1,6 @@
+import { useModalManager } from "../utils/modalManager"
+import { fetchHourlyRateMap } from "../utils/rateLookup"
+import { storedWage } from "../utils/payroll"
 import React, { useState, useEffect, useCallback, useMemo } from "react"
 import dayjs from "dayjs"
 import { dateCalc } from "../utils/dayjsUtils" // Import dateCalc
@@ -12,39 +15,7 @@ import { calculateMonthlyWeeklyAllowance, formatWeekRange } from "../utils/weekl
 
 // 휴게시간 정책을 반영한 급여 재계산 헬퍼 함수
 function recalculateWageWithBreakTime(record) {
-  // 일급제는 저장된 값 그대로 사용
-  if (record.wage_type === "daily") {
-    return record.daily_wage || 0
-  }
-  
-  // 시급제는 휴게시간 정책을 반영하여 재계산
-  if (record.start_time && record.end_time && record.jobs) {
-    const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
-    
-    // 휴게시간이 없거나 무급인 경우에만 재계산 필요
-    if (workAndBreakTime.breakTime.breakMinutes === 0 || !workAndBreakTime.breakTime.isPaid) {
-      // 급여 대상 시간 계산
-      let payableHours = workAndBreakTime.workHours
-      if (workAndBreakTime.breakTime.isPaid) {
-        payableHours = workAndBreakTime.totalHours
-      }
-      
-      // 기존 저장된 값에서 시급 역산 (식대 제외)
-      const wageWithoutMeal = (record.daily_wage || 0) - (record.meal_allowance || 0)
-      // 💡 저장된 급여는 이미 휴게시간이 반영된 값이므로 실제 급여 대상 시간으로 나누어야 함
-      let payableHoursForRate = workAndBreakTime.workHours // 기본: 순 근무시간
-      if (workAndBreakTime.breakTime.isPaid) {
-        payableHoursForRate = workAndBreakTime.totalHours // 유급인 경우: 총 시간
-      }
-      const estimatedHourlyRate = Math.round(wageWithoutMeal / (payableHoursForRate || 1))
-      const recalculatedWage = Math.round(payableHours * estimatedHourlyRate) + (record.meal_allowance || 0)
-      
-      return recalculatedWage
-    }
-  }
-  
-  // 기본값: 저장된 값 사용
-  return record.daily_wage || 0
+  return storedWage(record)
 }
 
 dayjs.locale('ko')
@@ -60,28 +31,31 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 	const [weeklyAllowanceSummary, setWeeklyAllowanceSummary] = useState({ totalAllowance: 0, eligibleWeeks: 0, totalWeeks: 0, jobAllowances: [] }) // 주휴수당 요약
 	const [selectedJobFilterId, setSelectedJobFilterId] = useState("all") // 선택된 직업 필터 ID 상태 ('all' 또는 job.id)
 
+	const { openModal, closeModal } = useModalManager()
 	const [showModal, setShowModal] = useState(false) // 모달의 실제 렌더링 여부
 	const [animateModal, setAnimateModal] = useState(false) // 애니메이션 클래스 적용 여부
   const { getCachedReport, setCachedReport } = useReportCache();
 
 	useEffect(() => {
+		let animationTimer
 		if (isOpen) {
 			setShowModal(true) // 모달을 DOM에 렌더링 시작
-			setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
-			document.body.classList.add("modal-open") // 모달이 열릴 때 body 스크롤 잠금
+			animationTimer = setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
+			openModal() // 모달이 열릴 때 body 스크롤 잠금
 		} else {
 			setAnimateModal(false) // 애니메이션 역재생 시작
-			setTimeout(() => setShowModal(false), 300) // 애니메이션 완료 후 DOM에서 제거 (300ms는 transition-duration과 일치)
-			document.body.classList.remove("modal-open") // 모달이 닫힐 때 body 스크롤 잠금 해제
+			animationTimer = setTimeout(() => setShowModal(false), 300) // 애니메이션 완료 후 DOM에서 제거 (300ms는 transition-duration과 일치)
+			closeModal() // 모달이 닫힐 때 body 스크롤 잠금 해제
 		}
-	}, [isOpen])
+		return () => clearTimeout(animationTimer)
+	}, [isOpen, openModal, closeModal])
 
 	// 컴포넌트 언마운트 시 클린업 (혹시 모를 경우 대비)
 	useEffect(() => {
 		return () => {
-			document.body.classList.remove("modal-open")
+			closeModal()
 		}
-	}, [])
+	}, [closeModal])
 
 	// 직업 ID로 빠른 조회를 위한 Map 생성 (메모이제이션)
 	const jobsMap = useMemo(() => {
@@ -149,35 +123,9 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 
 	// 시급 정보 일괄 조회
 	const fetchHourlyRates = useCallback(async (records) => {
-		if (!session || !records.length) return
-
-		const ratesMap = new Map()
-
-		// 각 기록별로 시급 조회
-		for (const record of records) {
-			if (record.wage_type === "hourly" && record.job_id && record.date) {
-				// 날짜 유효성 검사
-				if (!dayjs(record.date).isValid()) {
-					console.warn("Invalid record date:", record.date)
-					continue
-				}
-				const { data, error } = await supabase
-					.from("hourly_rate_history")
-					.select("hourly_rate")
-					.eq("job_id", record.job_id)
-					.eq("user_id", session.user.id)
-					.lte("effective_date", record.date)
-					.or("end_date.is.null,end_date.gte." + record.date)
-					.order("effective_date", { ascending: false })
-					.limit(1)
-
-				if (!error && data?.[0]) {
-					ratesMap.set(record.id, data[0].hourly_rate)
-				}
-			}
-		}
-
-		setHourlyRatesMap(ratesMap)
+		if (!session || !records.length) { setHourlyRatesMap(new Map()); return }
+		try { setHourlyRatesMap(await fetchHourlyRateMap(supabase, session.user.id, records)) }
+		catch (error) { setHourlyRatesMap(new Map()); console.error("Rate estimate unavailable", error) }
 	}, [session])
 
   const formatDuration = (start_time, end_time) => {
@@ -279,7 +227,7 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 
 	return (
 		<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal`}>
-			<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"}`}>
+			<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 p-6 w-full max-w-md mx-4 max-h-[90dvh] overflow-y-auto transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"}`}>
 				<div className="flex justify-between items-center mb-4">
                     <h2 className="text-xl font-bold text-dark-navy dark:text-white">{dayjs(selectedMonth).format("YYYY년 M월")} 월급 보고서</h2>
 					<button onClick={onClose} className="text-medium-gray dark:text-light-gray hover:text-dark-navy dark:hover:text-white text-2xl transition-all duration-200 ease-in-out transform hover:scale-105">

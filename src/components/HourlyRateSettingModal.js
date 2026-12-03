@@ -1,3 +1,4 @@
+import { minimumWageForDate } from "../utils/payroll"
 import React, { useState, useEffect } from "react"
 import { supabase } from "../supabaseClient"
 import { useModalManager } from "../utils/modalManager"
@@ -7,6 +8,7 @@ import dayjs from "dayjs"
 const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jobs }) => {
 	const { openModal, closeModal } = useModalManager()
 	const [hourlyRate, setHourlyRate] = useState(0)
+	const [saving, setSaving] = useState(false)
 	const [selectedJobId, setSelectedJobId] = useState(null)
     const [effectiveDate, setEffectiveDate] = useState(dayjs().format("YYYY-MM-DD"))
 
@@ -14,15 +16,17 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
 	const [animateModal, setAnimateModal] = useState(false) // 애니메이션 클래스 적용 여부
 
 	useEffect(() => {
+		let animationTimer
 		if (isOpen) {
 			setShowModal(true) // 모달을 DOM에 렌더링 시작
-			setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
+			animationTimer = setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
 			openModal() // 🎯 모달 매니저로 헤더 숨김 관리
 		} else {
 			setAnimateModal(false) // 애니메이션 역재생 시작
-			setTimeout(() => setShowModal(false), 300) // 애니메이션 완료 후 DOM에서 제거 (300ms는 transition-duration과 일치)
+			animationTimer = setTimeout(() => setShowModal(false), 300) // 애니메이션 완료 후 DOM에서 제거 (300ms는 transition-duration과 일치)
 			closeModal() // 🎯 모달 매니저로 헤더 복원 관리
 		}
+		return () => clearTimeout(animationTimer)
 	}, [isOpen, openModal, closeModal])
 
 	// 컴포넌트 언마운트 시 클린업 (혹시 모를 경우 대비)
@@ -66,17 +70,22 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
 		}
 	}, [isOpen, jobs, selectedJobId])
 
-	const handleSave = () => {
-		if (!session || !selectedJobId) return
-		onSaveHourlyRate(selectedJobId, hourlyRate, effectiveDate)
-		onClose()
+	const handleSave = async () => {
+		if (!session || !selectedJobId || saving || !effectiveDate || !Number.isFinite(Number(hourlyRate)) || Number(hourlyRate) <= 0) return
+		setSaving(true)
+		try {
+			if (await onSaveHourlyRate(selectedJobId, hourlyRate, effectiveDate)) onClose()
+		} finally {
+			setSaving(false)
+		}
 	}
+	const minimum = minimumWageForDate(effectiveDate)
 
 	if (!showModal) return null
 
 	return (
 		<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal`}>
-			<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 p-6 w-full max-w-md mx-4 transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0" : "translate-y-10"}`}>
+			<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 p-6 w-full min-w-0 max-w-md mx-4 max-h-[calc(100dvh-2rem)] overflow-y-auto transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0" : "translate-y-10"}`}>
 				<div className="flex justify-between items-center mb-4">
 					<h2 className="text-xl font-bold text-dark-navy dark:text-white">시급 설정</h2>
 					<button onClick={onClose} className="text-medium-gray dark:text-light-gray hover:text-dark-navy dark:hover:text-white text-2xl transition-all duration-200 ease-in-out transform hover:scale-105">
@@ -127,6 +136,11 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
                             className="mt-1 block w-full px-3 py-2 border border-light-gray-300 rounded-md shadow-md focus:outline-none focus:ring-primary focus:border-primary text-sm bg-light-bg dark:bg-dark-gray-200 text-light-text dark:text-dark-text"
 							placeholder="예: 10000"
 						/>
+						{minimum !== null && <p className="mt-1 text-xs text-medium-gray dark:text-light-gray">
+							{effectiveDate.slice(0,4)}년 최저임금 {minimum.toLocaleString()}원/시간
+							{Number(hourlyRate)>0 && Number(hourlyRate)<minimum && " · 설정 시급이 기준보다 낮습니다. 적용 대상 및 임금 구성을 확인하세요."}
+						</p>}
+
 					</div>
 				</div>
 
@@ -134,8 +148,8 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
 					<button onClick={onClose} className="px-6 py-3 bg-medium-gray text-white rounded-full font-medium hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-medium-gray focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
 						취소
 					</button>
-					<button onClick={handleSave} className="px-6 py-3 bg-mint-green text-white rounded-full font-medium hover:bg-mint-green-dark focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
-						저장
+					<button onClick={handleSave} disabled={saving || !selectedJobId || !effectiveDate || !Number.isFinite(Number(hourlyRate)) || Number(hourlyRate)<=0} className="px-6 py-3 bg-mint-green text-white rounded-full font-medium hover:bg-mint-green-dark focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
+						{saving ? "저장 중..." : "저장"}
 					</button>
 				</div>
 			</div>

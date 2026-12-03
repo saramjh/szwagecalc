@@ -1,3 +1,5 @@
+import { fetchHourlyRateMap } from "../utils/rateLookup"
+import { storedWage } from "../utils/payroll"
 import React, { useState, useEffect, useCallback } from "react"
 import dayjs from "dayjs"
 import { parseHHmm } from "../utils/time"
@@ -70,37 +72,9 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 
 	// 시급 정보 일괄 조회
 	const fetchHourlyRates = useCallback(async () => {
-		if (!session || !dailyRecords.length || !selectedDate) return
-
-		const ratesMap = new Map()
-		const formattedDate = dayjs(selectedDate).format("YYYY-MM-DD")
-		
-		// 날짜가 유효하지 않으면 조회하지 않음
-		if (formattedDate === "Invalid date" || !dayjs(selectedDate).isValid()) {
-			console.warn("Invalid selectedDate:", selectedDate)
-			return
-		}
-
-		// 각 기록별로 시급 조회
-		for (const record of dailyRecords) {
-			if (record.wage_type === "hourly" && record.job_id) {
-				const { data, error } = await supabase
-					.from("hourly_rate_history")
-					.select("hourly_rate")
-					.eq("job_id", record.job_id)
-					.eq("user_id", session.user.id)
-					.lte("effective_date", formattedDate)
-					.or("end_date.is.null,end_date.gte." + formattedDate)
-					.order("effective_date", { ascending: false })
-					.limit(1)
-
-				if (!error && data?.[0]) {
-					ratesMap.set(record.id, data[0].hourly_rate)
-				}
-			}
-		}
-
-		setHourlyRatesMap(ratesMap)
+		if (!session || !dailyRecords.length || !selectedDate) { setHourlyRatesMap(new Map()); return }
+		try { setHourlyRatesMap(await fetchHourlyRateMap(supabase, session.user.id, dailyRecords)) }
+		catch (error) { setHourlyRatesMap(new Map()); console.error("Rate estimate unavailable", error) }
 	}, [session, dailyRecords, selectedDate])
 
 	// dailyRecords가 변경될 때마다 시급 정보 조회 (모달이 열려있을 때만)
@@ -111,19 +85,21 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 	}, [fetchHourlyRates, isOpen, dailyRecords.length])
 
 	useEffect(() => {
+		let animationTimer
 		if (isOpen) {
 			setShowModal(true) // 모달을 DOM에 렌더링 시작
-			setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
+			animationTimer = setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
 			openModal() // 🎯 모달 매니저로 헤더 숨김 관리
 			fetchDailyRecords()
 		} else {
 			setAnimateModal(false) // 애니메이션 역재생 시작
-			setTimeout(() => {
+			animationTimer = setTimeout(() => {
 				setShowModal(false) // DOM에서 제거
 				setHourlyRatesMap(new Map()) // 시급 맵 초기화
 			}, 300) // 애니메이션 완료 후
 			closeModal() // 🎯 모달 매니저로 헤더 복원 관리
 		}
+		return () => clearTimeout(animationTimer)
 	}, [isOpen, fetchDailyRecords, openModal, closeModal])
 
 	// 컴포넌트 언마운트 시 클린업 (혹시 모를 경우 대비)
@@ -230,7 +206,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 	return (
 		<>
 			<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center p-4 transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal`}>
-				<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"}`}>
+				<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-lg max-h-[90dvh] overflow-y-auto p-6 transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"}`}>
 					{/* 헤더 */}
 					<div className="flex justify-between items-center mb-6">
 						<h2 className="text-xl font-bold text-dark-navy dark:text-white">
@@ -317,7 +293,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
                             		{/* 간단한 안내 메시지 */}
                             		{jobs.some(job => job.weekly_allowance_enabled) && (
                             			<p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                            				무단결근 시 해당 직업의 주휴수당이 제외됩니다
+                                            결근 표시는 해당 직업의 기록 기반 추정액에 반영됩니다
                             			</p>
 							)}
 						</div>
@@ -346,32 +322,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 											)}
 											{/* 일급 표시 */}
 											<div className="text-2xl font-bold text-green-600 dark:text-green-400 mb-2">
-												+{(() => {
-													// 일급제는 저장된 값 그대로 사용
-													if (record.wage_type === "daily") {
-														return (record.daily_wage || 0).toLocaleString()
-													}
-													
-													// 시급제: 실제 시급으로 휴게시간 정책을 반영하여 재계산
-													if (record.start_time && record.end_time && record.jobs) {
-														const actualHourlyRate = hourlyRatesMap.get(record.id) || 0
-														if (actualHourlyRate > 0) {
-															const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
-															
-															// 급여 대상 시간 계산 (휴게시간 정책 반영)
-															let payableHours = workAndBreakTime.workHours
-															if (workAndBreakTime.breakTime.isPaid) {
-																payableHours = workAndBreakTime.totalHours
-															}
-															
-															const recalculatedWage = Math.round(payableHours * actualHourlyRate) + (record.meal_allowance || 0)
-															return recalculatedWage.toLocaleString()
-														}
-													}
-													
-													// 기본값: 저장된 값 사용
-													return (record.daily_wage || 0).toLocaleString()
-												})()}원
+												+{storedWage(record).toLocaleString()}원
 											</div>
 											
 											{/* 근무 시간 */}
@@ -446,7 +397,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 								// 기준 예상 금액 (휴게시간 포함 최대 가능)
 								const maxPossibleWage = dailyRecords.reduce((total, record) => {
 									if (record.wage_type === "daily") {
-										return total + (record.daily_wage || 0)
+										return total + storedWage(record)
 									}
 									
 									if (record.start_time && record.end_time && record.jobs) {
@@ -455,15 +406,15 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 											const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
 											// 휴게시간 포함 최대 시간으로 계산
 											const maxHours = workAndBreakTime.totalHours
-											return total + Math.round(maxHours * actualHourlyRate) + (record.meal_allowance || 0)
+											return total + Math.round(maxHours * actualHourlyRate) + Number(record.meal_allowance || 0)
 										}
 									}
 									
-									return total + (record.daily_wage || 0)
+									return total + storedWage(record)
 								}, 0)
 								
 								// 실제 받은 금액
-								const actualDailyWage = dailyRecords.reduce((total, record) => total + (record.daily_wage || 0), 0)
+								const actualDailyWage = dailyRecords.reduce((total, record) => total + storedWage(record), 0)
 								
 								// 휴게시간으로 차감된 금액
 								const wageLoss = maxPossibleWage - actualDailyWage

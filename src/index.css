@@ -850,3 +850,18 @@ body {
     transform: none;
   }
 }
+
+/* Compact analytics chrome in landscape / short-height viewports. */
+@media (max-height: 500px) and (orientation: landscape) {
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-header { padding: 6px 12px; }
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-header h2 { font-size: 1rem; line-height: 1.4; }
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-header p { display: none; }
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-period,
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-tabs,
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-footer { padding: 4px 12px; }
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-period button,
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-tabs button,
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-footer button { padding: 5px 10px; font-size: .75rem; line-height: 1.25; }
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-footer { flex-direction: row; gap: 8px; }
+  [role="dialog"][aria-label="데이터 인사이트"] .analytics-footer button { margin: 0; width: auto; }
+}

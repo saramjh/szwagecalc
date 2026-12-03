@@ -285,7 +285,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                           
                           <div className="text-right">
                             {result.hasUnexcusedAbsence ? (
-                              <span className="text-red-500">지급불가</span>
+                              <span className="text-red-500">기록상 제외</span>
                             ) : result.eligible ? (
                               <span className="text-green-600 dark:text-green-400 font-medium">
                                 +{result.allowanceAmount.toLocaleString()}원
