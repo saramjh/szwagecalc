@@ -9,6 +9,7 @@ on:
 # GitHub Pages를 위한 필수 권한
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -49,13 +50,29 @@ jobs:
           REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY }}
 
       - name: Setup Pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v6.0.0
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: './build'
 
+      - name: Verify Pages artifact is visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            visible=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length' 2>/dev/null || true)
+            if [ "$visible" = "1" ]; then
+              echo "Pages artifact is available"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Pages artifact not visible after bounded retries"
+          exit 1
+
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1
