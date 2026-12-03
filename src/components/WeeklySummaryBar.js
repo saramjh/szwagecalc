@@ -114,7 +114,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
             <div className="flex items-center gap-2 mb-1">
               <DollarSign className="w-5 h-5 text-mint-green flex-shrink-0" />
               <span className="text-base font-semibold text-dark-navy dark:text-white">
-                {currentMonth.format('M월')} 주휴수당
+                {currentMonth.format('M월')} 주휴수당 추정
               </span>
             </div>
             
@@ -126,7 +126,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                 </span>
                 {summary.totalWeeks > 0 && (
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    ({summary.eligibleWeeks}/{summary.totalWeeks}주 지급)
+                    ({summary.eligibleWeeks}/{summary.totalWeeks}주 추정)
                   </span>
                 )}
               </div>
@@ -154,7 +154,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-red-500">                  <AlertTriangle className="w-3 h-3 text-red-500" /></span>
                   <span className="text-xs text-red-600 dark:text-red-400">
-                    이번 주 무단결근으로 지급 불가
+                    이번 주 무단결근으로 기록상 제외
                   </span>
                 </div>
               )}
@@ -244,7 +244,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                         <div className="flex items-center gap-1">
                           <span className="text-xs">                          <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-400" /></span>
                           <span className="text-sm font-semibold text-red-600 dark:text-red-400">
-                            지급 불가
+                            기록상 제외
                           </span>
                         </div>
                       ) : hasEligible ? (

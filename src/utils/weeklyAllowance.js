@@ -20,9 +20,11 @@ const weeklyAllowanceCache = new Map()
  * @returns {Object} { eligible, totalWorkHours, averageHourlyRate, allowanceAmount, workDays }
  */
 export function calculateWeeklyAllowance(weeklyRecords, job) {
+  const evidence = { estimateOnly: true, eligibilityConfirmed: false }
   // 주휴수당이 비활성화된 경우
   if (!job?.weekly_allowance_enabled) {
     return {
+      ...evidence,
       eligible: false,
       totalWorkHours: 0,
       averageHourlyRate: 0,
@@ -68,6 +70,7 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
   // 무단결근이 있는 경우 주휴수당 지급 불가
   if (hasUnexcusedAbsence) {
     return {
+      ...evidence,
       eligible: false,
       totalWorkHours: Math.round(totalWorkHours * 100) / 100,
       averageHourlyRate: 0,
@@ -81,6 +84,7 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
   // 15시간 미만인 경우 주휴수당 없음
   if (totalWorkHours < minHours) {
     return {
+      ...evidence,
       eligible: false,
       totalWorkHours: Math.round(totalWorkHours * 100) / 100,
       averageHourlyRate: 0,
@@ -94,6 +98,7 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
   // 근무일이 0인 경우
   if (workDays === 0) {
     return {
+      ...evidence,
       eligible: false,
       totalWorkHours: Math.round(totalWorkHours * 100) / 100,
       averageHourlyRate: 0,
@@ -114,6 +119,7 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
   const allowanceAmount = Math.round(avgDailyHours * averageHourlyRate)
 
   return {
+      ...evidence,
     eligible: true,
     totalWorkHours: Math.round(totalWorkHours * 100) / 100,
     averageHourlyRate,

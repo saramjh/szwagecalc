@@ -252,7 +252,7 @@ const AppContent = () => {
 			console.error("Error fetching previous hourly rates:", fetchError)
 		} else if (previousRates.length > 0) {
 			for (const rate of previousRates) {
-				const { error: updateError } = await supabase.from("hourly_rate_history").update({ end_date: previousDate }).eq("id", rate.id)
+				const { error: updateError } = await supabase.from("hourly_rate_history").update({ end_date: previousDate }).eq("id", rate.id).eq("user_id", session.user.id)
 				if (updateError) {
 					console.error("Error updating previous rate end_date:", updateError)
 				}

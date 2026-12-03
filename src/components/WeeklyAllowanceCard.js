@@ -44,7 +44,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
           {hasEligibleJobs ? (
             <div className="flex items-center gap-1">
               <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-              <span className="text-sm font-medium text-green-700 dark:text-green-400">지급 대상</span>
+              <span className="text-sm font-medium text-green-700 dark:text-green-400">기록상 예상</span>
             </div>
           ) : (
             <div className="flex items-center gap-1">
@@ -83,7 +83,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
                 <div className="text-right">
                   {progress.hasUnexcusedAbsence ? (
                     <div className="text-xs text-red-600 dark:text-red-400 font-semibold">
-                      지급 불가
+                      기록상 제외
                     </div>
                   ) : progress.eligible ? (
                     <div className="text-xs text-green-600 dark:text-green-400 font-semibold">
@@ -129,12 +129,14 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
         })}
       </div>
 
+      <p className="mt-2 text-xs text-blue-700 dark:text-blue-300">법정 지급 여부는 근로계약상 소정근로시간과 소정근로일 개근 확인이 필요합니다.</p>
+
       {/* 전체 주휴수당 요약 */}
       {hasEligibleJobs && (
         <div className="mt-3 pt-3 border-t border-blue-200 dark:border-blue-700">
           <div className="flex justify-between items-center">
             <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
-              이번 주 주휴수당
+              이번 주 주휴수당 추정액
             </span>
             <span className="text-base font-bold text-green-600 dark:text-green-400">
               +{weekProgresses

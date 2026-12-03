@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react"
 import dayjs from "dayjs"
 import { DollarSign } from "lucide-react"
-import { parseHHmm } from "../utils/time"
+import { parseHHmm, getShiftDurationMinutes } from "../utils/time"
 import { useModalManager } from "../utils/modalManager"
 import { supabase } from "../supabaseClient" // Supabase 클라이언트 임포트
 import { useToast } from "../contexts/ToastContext"
@@ -171,7 +171,7 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
                     setBreakTimeInfo({ breakMinutes: 0, breakHours: 0, isPaid: false })
                     return
                 }
-                if (endMoment.isBefore(startMoment)) {
+                if (getShiftDurationMinutes(startTime, endTime) === 0) {
                     setTimeError(true)
                     setDailyWage(0)
                     setBreakTimeInfo({ breakMinutes: 0, breakHours: 0, isPaid: false })
@@ -250,8 +250,8 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
                 showToast("시간 형식을 확인해주세요.", "error")
                 return
             }
-			if (endMoment.isBefore(startMoment)) {
-				showToast("퇴근 시간을 다시 확인해주세요.", "error")
+			if (getShiftDurationMinutes(startTime, endTime) === 0) {
+				showToast("출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.", "error")
 				return
 			}
 		} else if (wageType === "daily") {
@@ -272,8 +272,8 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
                 showToast("시간 형식을 확인해주세요.", "error")
                 return
             }
-			if (endMoment.isBefore(startMoment)) {
-				showToast("퇴근 시간을 다시 확인해주세요.", "error")
+			if (getShiftDurationMinutes(startTime, endTime) === 0) {
+				showToast("출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.", "error")
 				return
 			}
 		}
@@ -321,7 +321,7 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 		try {
             if (recordId) {
 				// 기존 기록 업데이트
-				const { error } = await supabase.from("work_records").update(newRecord).eq("id", recordId)
+				const { error } = await supabase.from("work_records").update(newRecord).eq("id", recordId).eq("user_id", session.user.id)
 				if (error) throw error
 				showToast("수정했어요", "success")
 			} else {
@@ -349,7 +349,7 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 
 		showConfirm("정말 삭제하시겠어요?", async () => {
 			try {
-				const { error } = await supabase.from("work_records").delete().eq("id", recordId)
+				const { error } = await supabase.from("work_records").delete().eq("id", recordId).eq("user_id", session.user.id)
 
 				if (error) {
 					throw error
@@ -510,7 +510,10 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 							/>
 						</div>
 					</div>
-					{timeError && <p className="text-red-500 text-xs mt-1">퇴근 시간은 출근 시간보다 늦어야 해요.</p>}
+					{timeError && <p className="text-red-500 text-xs mt-1" role="alert">출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.</p>}
+                    {!timeError && getShiftDurationMinutes(startTime, endTime) > 0 && endTime < startTime && (
+                      <p className="text-xs text-medium-gray dark:text-light-gray mt-1" aria-live="polite">퇴근 시간은 다음 날입니다.</p>
+                    )}
 
 					{/* 공통 입력 필드: 식대 */}
 					<div>

@@ -1,4 +1,4 @@
-import dayjs from "dayjs"
+import { getShiftDurationMinutes } from "./time"
 
 /**
  * 🕰️ 휴게시간 계산 유틸리티
@@ -8,8 +8,18 @@ import dayjs from "dayjs"
 // 기본 근로기준법 휴게시간 정책
 export const DEFAULT_BREAK_POLICIES = [
   { minHours: 4, maxHours: 8, breakMinutes: 30 },
-  { minHours: 8, maxHours: 12, breakMinutes: 60 }
+  { minHours: 8, maxHours: 24, breakMinutes: 60 }
 ]
+
+// Old jobs saved the historic 8–12h default in JSONB. Only migrate this exact
+// original default in memory; custom job break schedules remain untouched.
+export function normalizeBreakPolicies(policies) {
+  if (!Array.isArray(policies)) return DEFAULT_BREAK_POLICIES
+  const originalDefault = policies.length === 2 &&
+    Number(policies[0].minHours) === 4 && Number(policies[0].maxHours) === 8 && Number(policies[0].breakMinutes) === 30 &&
+    Number(policies[1].minHours) === 8 && Number(policies[1].maxHours) === 12 && Number(policies[1].breakMinutes) === 60
+  return originalDefault ? DEFAULT_BREAK_POLICIES : policies
+}
 
 // 캐싱을 위한 Map 생성
 const breakTimeCache = new Map()
@@ -22,7 +32,7 @@ const breakTimeCache = new Map()
  */
 export function calculateBreakTime(workHours, job = {}) {
   // 캐시 키 생성 (소수점 2자리까지만 고려)
-  const cacheKey = `${Math.round(workHours * 100) / 100}-${job.id || 'default'}-${job.break_time_enabled}-${JSON.stringify(job.break_time_policies || [])}`
+  const cacheKey = `${Math.round(workHours * 100) / 100}-${job.id || 'default'}-${job.break_time_enabled}-${job.break_time_paid === true}-${JSON.stringify(job.break_time_policies || [])}`
   
   // 캐시에서 확인
   if (breakTimeCache.has(cacheKey)) {
@@ -34,7 +44,7 @@ export function calculateBreakTime(workHours, job = {}) {
   }
 
   // 정책 불러오기 (기본값: 근로기준법)
-  const policies = job.break_time_policies || DEFAULT_BREAK_POLICIES
+  const policies = normalizeBreakPolicies(job.break_time_policies)
   const isPaid = job.break_time_paid || false
 
   // 적용 가능한 정책 찾기 (근무시간에 맞는 가장 큰 범위)
@@ -83,20 +93,11 @@ export function calculateWorkAndBreakTime(startTime, endTime, job = {}) {
     return { workHours: 0, breakTime: { breakMinutes: 0, breakHours: 0, isPaid: false }, totalHours: 0 }
   }
 
-  // 시간 파싱
-  const [startHour, startMin] = startTime.split(':').map(Number)
-  const [endHour, endMin] = endTime.split(':').map(Number)
-  
-  const start = dayjs().hour(startHour).minute(startMin)
-  let end = dayjs().hour(endHour).minute(endMin)
-  
-  // 자정 넘어가는 경우 처리
-  if (end.isBefore(start)) {
-    end = end.add(1, 'day')
+  // Saved date is the shift start date; earlier end clocks are next-day finishes.
+  const totalMinutes = getShiftDurationMinutes(startTime, endTime)
+  if (totalMinutes == null || totalMinutes === 0) {
+    return { workHours: 0, breakTime: { breakMinutes: 0, breakHours: 0, isPaid: false }, totalHours: 0 }
   }
-
-  // 총 시간 계산 (분 단위)
-  const totalMinutes = end.diff(start, 'minute')
   const totalHours = totalMinutes / 60
 
   // 휴게시간 계산

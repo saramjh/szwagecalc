@@ -9,7 +9,7 @@ import { useReportCache } from "../contexts/ReportCacheContext";
 import { PencilIcon, Trash2Icon, PlusIcon, Target, Calendar, CheckCircle, XCircle } from "lucide-react"
 import { JOB_COLORS } from "../constants/JobColors"
 import BreakTimePolicyManager from "./BreakTimePolicyManager"
-import { DEFAULT_BREAK_POLICIES, clearBreakTimeCache } from "../utils/breakTime"
+import { DEFAULT_BREAK_POLICIES, normalizeBreakPolicies, clearBreakTimeCache } from "../utils/breakTime"
 import { clearWeeklyAllowanceCache } from "../utils/weeklyAllowance"
 
 // 🎨 이토스 UX/UI: 변별력 높은 토스 브랜드 색상 시스템
@@ -188,7 +188,7 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 		setNewColor(job.color || colorPresets[0].value)
 		setBreakTimeEnabled(job.break_time_enabled !== false) // 기본값 true
 		setBreakTimePaid(job.break_time_paid || false)
-		setBreakTimePolicies(job.break_time_policies || DEFAULT_BREAK_POLICIES)
+		setBreakTimePolicies(normalizeBreakPolicies(job.break_time_policies))
 		setWeeklyAllowanceEnabled(job.weekly_allowance_enabled !== false) // 기본값 true
 		setWeeklyAllowanceMinHours(job.weekly_allowance_min_hours || 15)
 		setPaydayError("")
@@ -443,7 +443,7 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 								<div className="flex items-center justify-between">
 									<div>
 										<h4 className="text-base font-semibold text-dark-navy dark:text-white">주휴수당</h4>
-										<p className="text-sm text-medium-gray dark:text-light-gray">주간 근무시간이 기준 이상일 때 평균 일급을 지급</p>
+										<p className="text-sm text-medium-gray dark:text-light-gray">기록된 근무시간으로 주휴수당을 추정합니다</p>
 									</div>
 									<button
 										onClick={() => setWeeklyAllowanceEnabled(!weeklyAllowanceEnabled)}
@@ -475,7 +475,7 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 												step="0.5"
 											/>
 											<p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-												이 시간 이상 근무 시 주휴수당 지급 (일반적으로 15시간)
+												기록 기준 추정용 설정입니다. 법정 지급 여부는 소정근로시간과 개근 여부로 확인합니다.
 											</p>
 										</div>
 										

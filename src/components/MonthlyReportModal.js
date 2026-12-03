@@ -331,7 +331,7 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 						</div>
 					)}
 					<div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
-						<p className="text-dark-navy dark:text-white text-lg font-bold">총 수입</p>
+						<p className="text-dark-navy dark:text-white text-lg font-bold">예상 총 수입</p>
 						<p className="text-xl font-extrabold text-mint-green dark:text-mint-green-light whitespace-nowrap">
 							{((totalGrossIncome || 0) + (weeklyAllowanceSummary.totalAllowance || 0)).toLocaleString()}원
 						</p>
@@ -341,7 +341,7 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 					{weeklyAllowanceSummary.totalAllowance > 0 && (
 						<>
 							<div className="flex justify-between items-center text-xs text-gray-600 dark:text-gray-400 mt-1">
-								<span>기본 급여 + 주휴수당</span>
+								<span>기록 급여 + 주휴수당 추정액</span>
 								<span>
 									{(totalGrossIncome || 0).toLocaleString()}원 + {weeklyAllowanceSummary.totalAllowance.toLocaleString()}원
 								</span>
@@ -349,6 +349,7 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 							<div className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
 								<p>참고: 월 경계를 포함하는 주의 주휴수당은</p>
 								<p>해당 주가 끝나는 달의 급여에 합산됩니다.</p>
+                                <p>법정 주휴수당은 소정근로시간과 소정근로일 개근을 확인해야 합니다.</p>
 							</div>
 						</>
 					)}
@@ -437,7 +438,7 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 					<div className="mb-6">
 						<h3 className="text-lg font-semibold text-dark-navy dark:text-white mb-3 flex items-center">
 							<Target className="w-5 h-5 mr-2 text-mint-green" />
-							주휴수당 요약
+							주휴수당 추정 내역
 						</h3>
 						<div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4 space-y-3">
 							{/* 주차별 주휴수당 상세 */}
@@ -478,9 +479,9 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 							<div className="pt-2 border-t border-green-300 dark:border-green-700">
 								<div className="flex justify-between items-center">
 									<div className="flex items-center gap-2">
-										<span className="text-sm font-semibold text-green-700 dark:text-green-300">총 주휴수당</span>
+										<span className="text-sm font-semibold text-green-700 dark:text-green-300">주휴수당 추정액</span>
 										<span className="text-xs text-gray-500 dark:text-gray-400">
-											({weeklyAllowanceSummary.eligibleWeeks}/{weeklyAllowanceSummary.totalWeeks}주 지급)
+											({weeklyAllowanceSummary.eligibleWeeks}/{weeklyAllowanceSummary.totalWeeks}주 추정)
 										</span>
 									</div>
 									<span className="text-base font-bold text-green-600 dark:text-green-400">
@@ -493,7 +494,7 @@ const MonthlyReportModal = ({ isOpen, onClose, selectedMonth, session, jobs }) =
 										<span>⚠️</span>
 										<span>
 											{weeklyAllowanceSummary.totalWeeks - weeklyAllowanceSummary.eligibleWeeks}주가 
-											무단결근 또는 근무시간 부족으로 주휴수당에서 제외되었습니다
+											기록상 결근 또는 근무시간 부족으로 추정액에서 제외됐습니다
 										</span>
 									</div>
 								)}
