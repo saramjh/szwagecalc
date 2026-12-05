@@ -38,7 +38,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
                 <div className="payroll-body">
                 <div className="payroll-filters mb-4">
 					<label className="block text-sm font-medium text-medium-gray dark:text-light-gray mb-1">직업 필터</label>
-					<div className="mt-1 flex flex-wrap gap-2">
+					<div className="payroll-job-filter-grid mt-1 flex flex-wrap gap-2">
 						<button onClick={() => setSelectedJobFilterId("all")} aria-pressed={selectedJobFilterId==="all"} className={`px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${selectedJobFilterId === "all" ? "bg-mint-green dark:bg-mint-green-dark text-white" : "bg-gray-200 dark:bg-gray-700 text-dark-navy dark:text-white hover:bg-gray-300 dark:hover:bg-gray-600"}`}>
 							모든 직업
 						</button>
@@ -199,7 +199,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 				<section className="ledger-record-export-section"><div className="ledger-record-export-heading"><h3 className="text-lg font-semibold text-dark-navy dark:text-white mb-3 flex items-center">
 					<FileText className="w-5 h-5 mr-2 text-mint-green" />
 					일별 상세 내역
-				</h3><button type="button" className="ledger-export-action" disabled={loadedKey!==reportKey} onClick={()=>window.dispatchEvent(new CustomEvent("export-csv",{detail:{month:dayjs(selectedMonth).format("YYYY-MM"),jobId:selectedJobFilterId}}))}><Download size={16} aria-hidden="true"/>근무기록 다운로드</button></div>
+				</h3><button type="button" className="ledger-export-action" aria-label="근무기록 다운로드" title="근무기록 CSV 다운로드" disabled={loadedKey!==reportKey} onClick={()=>window.dispatchEvent(new CustomEvent("export-csv",{detail:{month:dayjs(selectedMonth).format("YYYY-MM"),jobId:selectedJobFilterId}}))}><Download size={16} aria-hidden="true"/><span>CSV</span></button></div>
 				<div className="payroll-record-list max-h-60 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-md p-2">
 					{recordsForSelectedMonth.length === 0 ? (
 						<p className="text-medium-gray dark:text-light-gray text-center py-4">기록된 내역이 없습니다.</p>

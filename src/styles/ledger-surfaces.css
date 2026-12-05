@@ -533,3 +533,13 @@ html[data-refinement=v03] .ledger-policy-rules{max-height:none!important;overflo
 
 /* Read-only version metadata, kept outside the actionable menu groups. */
 html[data-refinement=v03] .sigub-profile-menu .sigub-app-version{border-top:1px solid var(--line);margin:0;padding:var(--space-related) var(--space-group);text-align:right;font-size:var(--type-caption);color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Export is a compact secondary action; the surrounding section gives its scope. */
+html[data-refinement=v03] .ledger-export-action{flex:none;min-height:44px;min-width:44px;padding:6px 10px;gap:4px}
+html[data-refinement=v03] .ledger-export-action svg{flex:none}
+html[data-refinement=v03] .ledger-record-export-heading{flex-wrap:nowrap}
+html[data-refinement=v03] .ledger-analytics-heading{gap:8px;min-width:0}
+html[data-refinement=v03] .ledger-analytics-heading>div{min-width:0}
+@media(max-width:360px){
+ html[data-refinement=v03] .ledger-export-action{padding-inline:8px}
+}

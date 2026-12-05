@@ -154,8 +154,8 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
         navigate("guide")
     }
     const guideProgress={hasJobs:jobs.length>0,hasSetHourlyRate,hasCheckedReport}
-    const contextualAction=jobs.length===0?{label:"직업을 먼저 설정해 주세요.",action:"직업 관리",onClick:onOpenJobManagement}:
-      !hasSetHourlyRate?{label:"직업별 적용 시급을 확인해 주세요.",action:"시급 설정",onClick:handleOpenHourlyRateModal}:null
+    // Rate guidance belongs to the guide and editor, not the calendar footer.
+    const contextualAction=jobs.length===0?{label:"직업을 먼저 설정해 주세요.",action:"직업 관리",onClick:onOpenJobManagement}:null
 
 	const getPaydayJobsForDate = (date) => {
 		return jobs.filter((job) => {

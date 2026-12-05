@@ -32,7 +32,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
 
 				<div className="analytics-header ledger-page-header relative bg-gradient-to-r from-mint-green to-emerald-500 text-white p-4 sm:p-6 flex-shrink-0">
 					<div className="absolute top-0 right-0 w-20 sm:w-32 h-20 sm:h-32 bg-white opacity-10 rounded-full -mr-10 sm:-mr-16 -mt-10 sm:-mt-16"></div>
-					<div className="relative z-10 flex justify-between items-center">
+					<div className="relative z-10 flex justify-between items-center ledger-analytics-heading">
 						<div>
 							<h2 className="text-lg sm:text-2xl font-bold break-keep flex items-center">
 								<Activity className="w-5 h-5 sm:w-6 sm:h-6 mr-2 flex-shrink-0" />
@@ -40,7 +40,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
 							</h2>
 
 						</div>
-
+                        <button type="button" className="ledger-export-action" aria-label="통계 다운로드" title="통계 CSV 다운로드" disabled={!ready} onClick={exportReport}><Download size={16} aria-hidden="true"/><span>CSV</span></button>
 					</div>
 				</div>
 
@@ -66,7 +66,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
                         ))}
                         <button type="button" className="analytics-custom-toggle" aria-expanded={customOpen} aria-pressed={custom} onClick={openCustom}><Calendar size={15}/>직접 선택</button>
                     </div>
-                    <button type="button" className="ledger-export-action" disabled={!ready} onClick={exportReport}><Download size={16} aria-hidden="true"/>통계 다운로드</button>
+
                     <div className="analytics-active-range" aria-live="polite">{activeBounds.start.replaceAll("-",".")} – {activeBounds.end.replaceAll("-",".")} · 근무 시작일 기준</div>
                     {customOpen&&<form className="analytics-custom-range" onSubmit={applyCustom}>
                       <label htmlFor="analytics-start">시작일<input id="analytics-start" type="date" max={draft.end||today} value={draft.start} onChange={e=>setDraft(d=>({...d,start:e.target.value}))}/></label>

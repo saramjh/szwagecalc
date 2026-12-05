@@ -11,7 +11,7 @@ export default function LedgerGuide({navigate,onJobs,onRates,onReport,onTour,pro
   {title:"월급 확인",steps:["조회 월과 직업을 선택합니다.","급여명세서·실제 입금액과 대조하세요."],note:"주휴수당은 추정액이며 실제 지급액과 다를 수 있습니다.",actions:[["월급 확인",onReport]]},
   {title:"통계 분석",steps:["기간을 선택하거나 시작일·종료일을 지정합니다.","차트 막대를 눌러 수치를 확인합니다."],actions:[["통계 분석",()=>navigate("analytics")]]},
   {title:"권리 가이드와 커뮤니티",steps:["권리 가이드에서 궁금한 주제를 검색합니다.","커뮤니티에서 익명으로 질문합니다."],note:"실명·사업장명 등 개인정보는 올리지 마세요.",detail:"캘린더의 권리 팁은 좌우 화살표로 넘기고 제목을 눌러 읽습니다.",actions:[["권리 가이드",()=>navigate("rights")],["커뮤니티",()=>navigate("community")]]},
-  {title:"기록 내보내기",steps:["근무기록 다운로드: 선택한 월과 직업의 기록.","통계 다운로드: 선택 기간의 집계표."],detail:"월급 보고서와 통계 분석에서 내려받은 CSV 파일은 엑셀 등에서 열 수 있습니다.",actions:[["월급 보고서",onReport],["통계 분석",()=>navigate("analytics")]]}
+  {title:"기록 내보내기",steps:["월급 보고서의 CSV: 선택한 월과 직업의 기록.","통계 분석의 CSV: 선택 기간의 집계표."],detail:"월급 보고서와 통계 분석에서 내려받은 CSV 파일은 엑셀 등에서 열 수 있습니다.",actions:[["월급 보고서",onReport],["통계 분석",()=>navigate("analytics")]]}
  ].filter(t=>RIGHTS_DRAFT_ENABLED||t.title!=="권리 가이드와 커뮤니티")
  return <section className="v03-route-page ledger-guide-page guide-quick">
   <div className="guide-masthead"><span>시급이요 / 사용 가이드</span><h1>기록의 시작<span>.</span></h1><p>직업 설정부터 월급 확인까지.</p></div>

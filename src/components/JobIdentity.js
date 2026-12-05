@@ -13,5 +13,5 @@ export function JobIdentity({job,legacyClassName="",variant="label"}){
 }
 export function JobChoice({job,selected,onClick}){
  const refined=document.documentElement.dataset.refinement==="v03"
- return <button type="button" onClick={onClick} aria-pressed={selected} className={refined?"job-identity-choice":"px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 hover:scale-105 transform"} style={refined?undefined:getJobChipStyle(job,selected)}>{refined&&<JobMark job={job}/>}<span>{job.job_name}</span></button>
+ return <button type="button" onClick={onClick} aria-pressed={selected} title={job.job_name} className={refined?"job-identity-choice":"px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 hover:scale-105 transform"} style={refined?undefined:getJobChipStyle(job,selected)}>{refined&&<JobMark job={job}/>}<span>{job.job_name}</span></button>
 }
