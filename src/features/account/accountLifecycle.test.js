@@ -1,0 +1,62 @@
+import React from "react"
+import {act,render,screen,waitFor} from "@testing-library/react"
+import {useAccountWorkspace} from "./useAccountWorkspace"
+import {useAuthSession} from "./useAuthSession"
+const mockProfile=jest.fn(),mockInit=jest.fn(),mockJobs=jest.fn(),mockRate=jest.fn()
+const mockGetSession=jest.fn(),mockSubscribe=jest.fn()
+jest.mock("../../supabaseClient",()=>({supabase:{auth:{getSession:(...a)=>mockGetSession(...a),onAuthStateChange:(...a)=>mockSubscribe(...a)}}}))
+jest.mock("./accountRepository",()=>({...jest.requireActual("./accountRepository"),ensureProfile:(...a)=>mockProfile(...a),ensureDefaultJob:(...a)=>mockInit(...a),queryJobs:(...a)=>mockJobs(...a),updateHourlyRate:(...a)=>mockRate(...a)}))
+jest.mock("../../utils/breakTime",()=>({warmupBreakTimeCache:jest.fn()}))
+const A={user:{id:"a",email:"a@example.invalid"}},B={user:{id:"b",email:"b@example.invalid"}},toast=jest.fn()
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve}}
+function Workspace({session}){
+ const {username,jobs}=useAccountWorkspace(session,toast)
+ return <output>{(username||"-")+"|"+jobs.map(j=>j.id).join(",")}</output>
+}
+function Auth(){const {session,authReady}=useAuthSession(toast);return <output>{authReady?session?.user?.id||"signed-out":"loading"}</output>}
+beforeEach(()=>{for(const m of [mockProfile,mockInit,mockJobs,mockRate,mockGetSession,mockSubscribe,toast])m.mockReset()})
+test("initialization finishes before first job list",async()=>{
+ const init=deferred()
+ mockProfile.mockResolvedValue("A");mockInit.mockReturnValue(init.promise);mockJobs.mockResolvedValue([{id:"default"}])
+ render(<Workspace session={A}/>)
+ await waitFor(()=>expect(mockInit).toHaveBeenCalled())
+ expect(mockJobs).not.toHaveBeenCalled()
+ await act(async()=>init.resolve())
+ await waitFor(()=>expect(screen.getByText("A|default")).toBeTruthy())
+})
+test("account switch ignores old profile and job responses",async()=>{
+ const profile=deferred(),jobs=deferred()
+ mockProfile.mockImplementation((_,u)=>u.id==="a"?profile.promise:Promise.resolve("B"))
+ mockInit.mockResolvedValue()
+ mockJobs.mockImplementation((_,id)=>id==="a"?jobs.promise:Promise.resolve([{id:"b-job"}]))
+ const {rerender}=render(<Workspace session={A}/>)
+ await waitFor(()=>expect(mockJobs).toHaveBeenCalledWith(expect.anything(),"a"))
+ rerender(<Workspace session={B}/>)
+ await waitFor(()=>expect(screen.getByText("B|b-job")).toBeTruthy())
+ await act(async()=>{profile.resolve("A");jobs.resolve([{id:"a-job"}])})
+ expect(screen.getByText("B|b-job")).toBeTruthy()
+})
+test("auth event wins over older initial getSession result; cleanup unsubscribes",async()=>{
+ const old=deferred(),unsubscribe=jest.fn();let event
+ mockSubscribe.mockImplementation(cb=>{event=cb;return {data:{subscription:{unsubscribe}}}})
+ mockGetSession.mockReturnValue(old.promise)
+ const {unmount}=render(<Auth/>)
+ await act(async()=>event("SIGNED_IN",B))
+ await act(async()=>old.resolve({data:{session:A},error:null}))
+ expect(screen.getByText("b")).toBeTruthy()
+ await act(async()=>event("SIGNED_OUT",null))
+ expect(screen.getByText("signed-out")).toBeTruthy()
+ unmount();expect(unsubscribe).toHaveBeenCalledTimes(1)
+})
+test("default-job migration does not start further writes after account switch",async()=>{
+ const insert=deferred();let current=true
+ const from=jest.fn(table=>{
+  if(table!=="jobs")throw Error("Unexpected write "+table)
+  return {select:()=>({eq:async()=>({data:[],error:null})}),insert:()=>({select:()=>({single:()=>insert.promise})})}
+ })
+ const run=jest.requireActual("./accountRepository").ensureDefaultJob({from},"a",()=>current)
+ await act(async()=>{await Promise.resolve()})
+ current=false;insert.resolve({data:{id:"new"},error:null})
+ await run
+ expect(from.mock.calls.every(([table])=>table==="jobs")).toBe(true)
+})

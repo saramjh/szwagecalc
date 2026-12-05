@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko" data-ledger-public><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>시급 계산기 · 근무시간과 예상 임금 계산 | 시급이요</title><meta name="description" content="시급과 출퇴근 시간, 무급 휴게시간으로 예상 임금을 계산합니다. 로그인 없이 이용하고 근무장부로 기록을 관리하세요."><link rel="icon" href="../../favicon.ico"><link rel="stylesheet" href="../../ledger-system.css"><link rel="stylesheet" href="../public-tools.css"><script src="../theme.js"></script></head>
+<body><header class="ledger-public-header"><div class="ledger-site-frame"><a class="tool-brand" href="/"><img src="../../brand-mark.svg" alt="" width="36" height="36">시급이요</a><span>시급 계산 도구</span></div></header><main class="ledger-site-frame">
+<div class="tool-heading"><div><p class="tool-kicker">시급이요 / 계산 도구</p><h1>시급 계산기<span class="tool-period">.</span></h1></div><span>로그인 없이 무료</span></div>
+<div class="tool-layout">
+<form id="calculator" aria-label="근무 조건">
+ <h2>근무 조건</h2>
+ <div class="tool-field"><label for="rate">시급</label><div class="tool-number"><input id="rate" type="number" inputmode="numeric" min="1" max="100000000" step="1" value="12000" required><span>원</span></div></div>
+ <div class="tool-field"><label for="break">무급 휴게</label><div class="tool-number"><input id="break" type="number" inputmode="numeric" min="0" max="1439" step="1" value="60" required><span>분</span></div></div>
+ <div class="pair"><div><label for="start">출근</label><input id="start" type="time" value="09:00" required></div><div><label for="end">퇴근</label><input id="end" type="time" value="18:00" required></div></div>
+ <p id="error" role="alert"></p>
+</form>
+<section class="tool-result-panel" aria-label="계산 결과">
+ <div class="tool-value-cover"><div class="tool-result-heading"><span>예상 기본 임금</span><small id="next-day" hidden>다음 날 퇴근</small></div>
+ <output id="result" form="calculator" aria-live="polite">96,000원</output></div>
+ <div class="tool-time-graphic" aria-label="유급 계산 시간과 무급 휴게시간 비율"><div class="tool-time-line" aria-hidden="true"><i id="paid-share"></i><i id="break-share"></i></div><div class="tool-time-labels"><span><i></i>유급 계산 시간</span><strong id="paid-time-label">8시간</strong><span><i></i>무급 휴게</span><strong id="break-time-label">1시간</strong></div></div><dl class="tool-result-meta"><div><dt>출퇴근 간격</dt><dd id="gross-time">9시간</dd></div><div class="tool-sr-only"><dt>유급 계산 시간</dt><dd id="paid-time">8시간</dd></div></dl>
+ <p class="tool-limits">주휴·가산수당, 세금 및 보험료 제외</p>
+ <div class="tool-conversion"><button id="carry" type="button" aria-label="이 근무를 장부에 가져오기">무료 장부에 기록하기 <span aria-hidden="true">→</span></button><small>입력값 유지 · 로그인 후 확인하여 저장</small><p id="carry-error" role="status"></p></div>
+</section></div>
+<details class="tool-details"><summary>계산 방법 및 적용 범위</summary><p>시급 × (출퇴근 간격 − 무급 휴게시간). 예: 시급 12,000원, 출퇴근 간격 9시간, 무급 휴게시간 1시간이면 96,000원입니다. 자정을 넘기는 근무도 계산합니다. 같은 출퇴근 시각은 24시간 근무로 추정하지 않습니다.</p><p>기본 임금 예시이며 실제 주휴수당, 야간·연장·휴일 가산수당, 세금, 보험료 및 지급 조건은 포함하지 않습니다. 장부로 가져오는 값은 같은 탭에서 30분간 임시 보관되며 자동 저장하지 않습니다.</p></details>
+<div class="tool-foot"><span>일한 시간을 기록하는 무료 근무장부</span><a class="tool-secondary" href="/">근무장부 열기 →</a></div>
+</main><script src="../hourly-pay.js" defer></script></body></html>

@@ -1,0 +1,22 @@
+import {DEMO_ENABLED} from "../../app/runtime"
+import React from "react"
+import {ArrowRight} from "lucide-react"
+import {IncubatorBrand} from "../../components/DesignShell"
+import AnimatedLedgerDemo from "./AnimatedLedgerDemo"
+import {readCalculatorDraft} from "../calculator/calculatorDraft"
+export default function PublicIntro({onLogin,authFailed}){
+ const draft=readCalculatorDraft()
+ return <><header className="ledger-public-header"><div className="ledger-site-frame public-top"><IncubatorBrand onClick={()=>window.scrollTo({top:0,behavior:"auto"})}/><button className="sigub-secondary" onClick={onLogin}>로그인</button></div></header><main className="sigub-public ledger-site-frame">
+  <section className="public-hero">
+   <div className="public-pitch"><p className="public-eyebrow">무료 근무장부 · 시급 계산</p><h1>일한 시간은,<br/>내가 기록합니다<span className="public-title-period">.</span></h1><p>출퇴근 시간을 기록하고, 일한 만큼의 임금을 확인하세요. 여러 직업의 근무장부를 무료로 관리할 수 있습니다.</p>
+    {draft&&<div className="public-import-preview"><strong>계산한 근무를 이어서 기록하기</strong><span>{draft.start} – {draft.end} · {draft.amount.toLocaleString("ko-KR")}원</span><p>로그인 후 날짜와 직업을 확인하고 기록을 저장하세요.</p></div>}
+    <div className="public-actions"><button className="sigub-primary" onClick={onLogin}>{draft?"로그인하고 기록 이어가기":"Google로 무료 시작하기"} <ArrowRight size={18}/></button><a className="sigub-secondary" href="/seo-preview/hourly-pay/index.html">시급 계산기</a></div>
+    {authFailed&&<p role="alert">로그인 상태를 확인하지 못했습니다. 다시 로그인하거나 페이지를 새로고침해 주세요.</p>}
+
+    {DEMO_ENABLED&&<small>가상 근무기록으로 사용 방법을 확인하세요.</small>}
+   </div>
+   {DEMO_ENABLED&&<div className="public-demo-stage"><AnimatedLedgerDemo/></div>}
+   <dl className="public-benefits"><div><dt>급여를 확인할 근거</dt><dd>근무시간과 적용 시급을 기록해 급여명세서와 대조합니다.</dd></div><div><dt>공제 내역을 이해하기</dt><dd>기록 임금과 실제 입금액을 구분해 세금·보험료를 확인할 자료를 남깁니다.</dd></div><div><dt>일하는 나의 권리</dt><dd>근로계약서, 휴게시간, 사회보험의 기본부터 알아봅니다.</dd></div></dl>
+  </section>
+ </main></>
+}

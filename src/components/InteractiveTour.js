@@ -6,8 +6,7 @@ const InteractiveTour = ({
 	onComplete, 
 	onSkip, 
 	currentStep = 0,
-	onStepChange,
-	targetElements = {} 
+	onStepChange
 }) => {
 	const [activeStep, setActiveStep] = useState(currentStep)
 	const [isVisible, setIsVisible] = useState(false)
@@ -20,16 +19,16 @@ const InteractiveTour = ({
 			description: "먼저 직업을 추가하고 설정해보세요",
 			targetSelector: "[data-tour='job-management'], [data-tour='hamburger-menu']",
 			position: "bottom",
-			content: "햄버거 메뉴(☰)를 열고 '직업 관리'를 클릭해주세요",
+			content: "프로필 메뉴를 열고 '직업 관리'를 클릭해주세요",
 			action: "직업 관리 메뉴 선택"
 		},
 		{
 			id: "hourly_rate",
 			title: "2단계: 시급 설정하기",
 			description: "정확한 급여 계산을 위해 시급을 설정하세요",
-			targetSelector: "[data-tour='hourly-rate']",
+			targetSelector: "[data-tour='hourly-rate'], [data-tour='hamburger-menu']",
 			position: "bottom",
-			content: "시급을 설정하면 자동으로 급여가 계산돼요",
+			content: "프로필에서 시급 설정을 열고 적용 시작일을 확인하세요",
 			action: "시급 설정 열기"
 		},
 		{
@@ -99,6 +98,8 @@ const InteractiveTour = ({
 			return () => clearTimeout(timer)
 		}
 	}, [isVisible, currentTourStep, highlightTarget])
+
+	useEffect(()=>()=>{document.querySelectorAll(".tour-highlight").forEach(el=>el.classList.remove("tour-highlight"))},[])
 
 	// 다음 단계로
 	const handleNext = () => {
@@ -282,6 +283,13 @@ const InteractiveTour = ({
 		return { top, left, transform, adjustedPosition: position }
 	}
 
+    useEffect(()=>{
+      if(!isActive)return
+      const onKey=e=>{if(e.key==="Escape"){e.preventDefault();onSkip?.()}}
+      window.addEventListener("keydown",onKey)
+      return()=>window.removeEventListener("keydown",onKey)
+    },[isActive,onSkip])
+
 	if (!isVisible || !currentTourStep) return null
 
 	const tooltipStyle = getTooltipPosition()
@@ -293,7 +301,7 @@ const InteractiveTour = ({
 
 			{/* 투어 툴팁 */}
 			<div
-				className="fixed z-[10000] px-4 sm:px-0"
+				role="dialog" aria-modal="true" aria-labelledby="tour-title" className="fixed z-[10000] px-4 sm:px-0"
 				style={{
 					top: tooltipStyle.top,
 					left: tooltipStyle.left,
@@ -318,7 +326,7 @@ const InteractiveTour = ({
 
 					{/* 닫기 버튼 */}
 					<button
-						onClick={handleSkip}
+						onClick={handleSkip} aria-label="화면 안내 닫기"
 						className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
 					>
 						<XIcon className="w-4 h-4" />
@@ -335,7 +343,7 @@ const InteractiveTour = ({
 					</div>
 
 					{/* 제목과 설명 */}
-					<h3 className="font-semibold text-gray-900 dark:text-white mb-2 break-keep text-base sm:text-lg">
+					<h3 id="tour-title" className="font-semibold text-gray-900 dark:text-white mb-2 break-keep text-base sm:text-lg">
 						{currentTourStep.title}
 					</h3>
 					<p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mb-4 break-keep leading-relaxed word-break-keep">

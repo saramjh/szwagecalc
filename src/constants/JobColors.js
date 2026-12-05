@@ -60,8 +60,45 @@ export const JOB_COLORS = [
   },
 ];
 
+// Additional deliberately separated hues. Persist hex rather than theme roles.
+const extraColors = [
+  ["teal","청록","#087D61"],["slate","슬레이트","#64748B"],
+  ["gold","황금","#A28149"],["indigo","인디고","#4F46E5"],
+  ["rose","로즈","#BE185D"],["cyan","시안","#0891B2"],
+  ["olive","올리브","#65801D"],["burgundy","버건디","#9F1239"],
+  ["navy","네이비","#1E3A8A"],["plum","자두","#701A75"],
+  ["rust","적갈색","#9A3412"],["charcoal","차콜","#374151"]
+];
+for (const [id,name,value] of extraColors) JOB_COLORS.push({
+  id,name,value,textLight:"#FFFFFF",textDark:"#FFFFFF",inactive:value+"40"
+});
+
 // 기본 색상 (첫 번째 색상)
 const DEFAULT_JOB_COLOR = JOB_COLORS[0];
+
+// One stored color identity across calendar, selection and reports.
+export const resolveJobColor = value => JOB_COLORS.some(c => c.value === value) ||
+  (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value))
+  ? value : DEFAULT_JOB_COLOR.value
+
+// Legacy CSS aliases resolve to these actual root values. Treat aliases,
+ // case variants and the implicit default as the same identity.
+const legacyHex = {
+  "var(--accent-primary)":"#8B5CF6",
+  "var(--success-primary)":"#22C55E",
+  "var(--warning-primary)":"#F97316",
+  "var(--error-primary)":"#EF4444"
+};
+export const jobColorKey = value => {
+  const color=resolveJobColor(value);
+  return (legacyHex[color] || color).toUpperCase();
+};
+export const jobColorOwners = (jobs,value,excludeId=null) =>
+  jobs.filter(j=>j.id!==excludeId && jobColorKey(j.color)===jobColorKey(value));
+export const firstAvailableJobColor = (jobs,excludeId=null) =>
+  JOB_COLORS.find(c=>!jobColorOwners(jobs,c.value,excludeId).length)?.value || "";
+export const isValidJobColor = value => typeof value==="string" &&
+  (JOB_COLORS.some(c=>c.value===value)||/^#[0-9a-f]{6}$/i.test(value));
 
 // 색상 값으로 색상 객체 찾기
 const getJobColorByValue = (colorValue) => {
@@ -88,9 +125,12 @@ const getContrastingTextColor = (backgroundColor, isDarkMode = false) => {
 
 // 칩 스타일 생성 (활성화/비활성화)
 export const getJobChipStyle = (job, isActive = false, isDarkMode = false) => {
-  const color = job.color || DEFAULT_JOB_COLOR.value;
+  const color = resolveJobColor(job.color);
   const jobColor = getJobColorByValue(color);
   
+  if (typeof document !== 'undefined' && document.documentElement.dataset.design === 'v02') {
+    return {backgroundColor:isActive?'var(--tint)':'var(--sheet)',color:isActive?'var(--accent)':'var(--ink)',border:'1px solid '+(isActive?'var(--accent)':'var(--line)'),boxShadow:'inset 3px 0 0 '+color}
+  }
   if (isActive) {
     return {
       backgroundColor: color,

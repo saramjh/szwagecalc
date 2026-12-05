@@ -20,10 +20,6 @@ module.exports = {
 		'dark:bg-opacity-70',
 		'dark:from-deep-navy',
 		'dark:to-charcoal-gray',
-		// 패턴 기반 포함
-		{
-			pattern: /dark:(bg|text|border|shadow|from|to)-(gray|white|black)/,
-		},
 	],
 	theme: {
 		extend: {

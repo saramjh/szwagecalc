@@ -1,3 +1,4 @@
+import {JobIdentity} from "./JobIdentity"
 import React, { useState } from "react"
 import dayjs from "dayjs"
 import isoWeek from "dayjs/plugin/isoWeek"
@@ -103,7 +104,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
   })()
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow overflow-hidden">
+    <div className="ledger-allowance-summary bg-white dark:bg-gray-800 rounded-xl shadow overflow-hidden">
       {/* 🎯 Etos 디자인: 토스 스타일 요약 헤더 (항상 보임) */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
@@ -271,13 +272,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                       {jobResults.map(({ job, result }) => (
                         <div key={job.id} className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-1.5">
-                            <div 
-                              className="w-2 h-2 rounded-full"
-                              style={{ backgroundColor: job.color }}
-                            ></div>
-                            <span className="text-gray-600 dark:text-gray-400">
-                              {job.job_name}
-                            </span>
+                            <JobIdentity job={job}/>
                             <span className="text-gray-500 dark:text-gray-500">
                               {result.totalWorkHours.toFixed(1)}h
                             </span>

@@ -30,21 +30,21 @@ const ConfirmModal = ({ message, onConfirm, onCancel }) => {
   if (!showModal) return null;
 
   return (
-    		<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center transition-opacity duration-300 ease-out ${animateModal ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'} z-layer-modal`}>
-      <div className={`bg-cream-white dark:bg-gray-900 rounded-lg shadow-lg dark:shadow-2xl dark:shadow-black/50 p-6 w-full max-w-xs mx-4 text-center transform transition-all duration-300 ease-out ${animateModal ? 'translate-y-0' : 'translate-y-10'}`}>
-        <p className="text-dark-navy dark:text-white text-lg mb-6">{message}</p>
-        <div className="flex justify-center space-x-4">
+    <div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center transition-opacity duration-300 ease-out ${animateModal ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'} z-layer-modal ledger-dialog-overlay`}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message" className={`ledger-dialog-panel ledger-confirm-panel bg-cream-white dark:bg-gray-900 rounded-lg shadow-lg dark:shadow-2xl dark:shadow-black/50 p-6 w-full max-w-xs mx-4 text-center transform transition-all duration-300 ease-out ${animateModal ? 'translate-y-0' : 'translate-y-10'}`}>
+        <h2 id="confirm-dialog-title" className="ledger-confirm-title">삭제 확인</h2><p id="confirm-dialog-message" className="ledger-confirm-message text-dark-navy dark:text-white text-lg mb-6">{message}</p>
+        <div className="ledger-dialog-actions flex justify-center space-x-4">
           <button
             onClick={onCancel}
             className="px-5 py-2 bg-medium-gray text-white rounded-lg hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-medium-gray focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105"
           >
-            아니요
+            취소
           </button>
           <button
             onClick={onConfirm}
-            className="px-5 py-2 bg-mint-green text-white rounded-lg hover:bg-mint-green-dark focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105"
+            className="ledger-destructive-action px-5 py-2 bg-mint-green text-white rounded-lg hover:bg-mint-green-dark focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105"
           >
-            네
+            삭제
           </button>
         </div>
       </div>

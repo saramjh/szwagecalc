@@ -1,0 +1,62 @@
+import dayjs from "dayjs"
+import {safeCsvText} from "../../utils/csv"
+import {formatDurationMinutes} from "../../utils/formatDuration"
+import {formatWon} from "../../utils/statistics"
+
+export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,generatedAt=dayjs()}){
+     const csvData = []
+
+     csvData.push(['시급이요 통계 리포트', periodLabel])
+     csvData.push(['조회 기간',bounds.start,bounds.end])
+     csvData.push(['생성일', dayjs(generatedAt).format('YYYY-MM-DD HH:mm')])
+     csvData.push([]) // 빈 줄
+
+     csvData.push(['=== 전체 요약 ==='])
+     csvData.push(['총 수입', `${overallStats.totalIncome.toLocaleString()}원`])
+     csvData.push(['총 출퇴근 간격', formatDurationMinutes(Math.round(overallStats.totalHours*60))])
+     csvData.push(['근무일 평균 수입',formatWon(overallStats.avgDailyIncome)])
+     csvData.push(['근무일 중앙값 수입',formatWon(overallStats.medianDailyIncome)])
+     csvData.push(['근무일수', `${overallStats.uniqueWorkDays}일`])
+     csvData.push(['체류시간당 임금', `${formatWon(overallStats.avgHourlyRate)}`])
+     csvData.push([]) // 빈 줄
+
+     csvData.push(['=== 월별 트렌드 ==='])
+     csvData.push(['월', '수입(원)', '출퇴근 간격(h)', '근무일수'])
+     monthlyTrends.forEach(month => {
+       csvData.push([
+         dayjs(month.month).format('YYYY년 M월'),
+         month.income.toLocaleString(),
+         month.hours.toFixed(1),
+         month.workDays
+       ])
+     })
+     csvData.push([]) // 빈 줄
+
+     csvData.push(['=== 직업별 기록 임금 ==='])
+     csvData.push(['직업명', '총수입(원)', '출퇴근 간격(h)', '근무일수', '체류시간당 임금(식대 제외, 원)'])
+     jobAnalytics.forEach(job => {
+       csvData.push([
+         job.jobName,
+         job.totalIncome.toLocaleString(),
+         job.totalHours.toFixed(1),
+         job.workDays,
+         job.avgHourlyRate==null?"":Math.round(job.avgHourlyRate).toString()
+       ])
+     })
+     csvData.push([]) // 빈 줄
+
+     csvData.push(['=== 요일별 패턴 ==='])
+     csvData.push(['요일', '총수입(원)', '근무일수', '평균수입(원)'])
+     weekdayAnalysis.forEach(day => {
+       if (day.count > 0) {
+         csvData.push([
+           day.dayName + '요일',
+           day.income.toLocaleString(),
+           day.count,
+           day.avgIncome==null?"":Math.round(day.avgIncome).toString()
+         ])
+       }
+     })
+
+ return csvData.map(row=>row.map(safeCsvText))
+}

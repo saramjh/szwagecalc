@@ -67,9 +67,9 @@ const BreakTimePolicyManager = ({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="ledger-break-policy space-y-4">
       {/* 🎯 이토스 디자인: 메인 토글 - 가장 눈에 띄는 위치 */}
-      <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div className="ledger-policy-toggle flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
         <div className="flex-1">
           <h3 className="text-lg font-semibold text-dark-navy dark:text-white">휴게시간 정책</h3>
           <p className="text-sm text-medium-gray dark:text-light-gray mt-1">
@@ -79,8 +79,8 @@ const BreakTimePolicyManager = ({
         
         {/* 토스 스타일 토글 스위치 */}
         <button
-          onClick={() => onEnabledChange(!enabled)}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-offset-2 ${
+          role="switch" aria-label="휴게시간 정책" aria-checked={enabled} onClick={() => onEnabledChange(!enabled)}
+          className={`ledger-switch relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-offset-2 ${
             enabled ? 'bg-mint-green' : 'bg-gray-300 dark:bg-gray-600'
           }`}
         >
@@ -96,7 +96,7 @@ const BreakTimePolicyManager = ({
       {enabled && (
         <>
           {/* 💰 급여 포함/제외 설정 */}
-          <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+          <div className="ledger-policy-toggle flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
             <div className="flex-1">
               <p className="text-sm font-medium text-dark-navy dark:text-white">
                 휴게시간 급여 포함
@@ -107,8 +107,8 @@ const BreakTimePolicyManager = ({
             </div>
             
             <button
-              onClick={() => onPaidChange(!paid)}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+              role="switch" aria-label="휴게시간 급여 포함" aria-checked={paid} onClick={() => onPaidChange(!paid)}
+              className={`ledger-switch relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                 paid ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'
               }`}
             >
@@ -121,7 +121,7 @@ const BreakTimePolicyManager = ({
           </div>
 
           {/* 📋 현재 정책 요약 표시 */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div className="ledger-policy-panel bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
             <h4 className="text-sm font-semibold text-dark-navy dark:text-white mb-2">
               현재 휴게시간 규칙
             </h4>
@@ -149,7 +149,7 @@ const BreakTimePolicyManager = ({
 
           {/* 🛠️ 고급 설정 - 점진적 공개 (모바일 최적화) */}
           {isAdvancedOpen && (
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
+            <div className="ledger-policy-panel bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
               <div className="flex justify-between items-center mb-3">
                 <h4 className="text-sm font-semibold text-dark-navy dark:text-white">
                   휴게시간 규칙 편집
@@ -162,7 +162,7 @@ const BreakTimePolicyManager = ({
                 </button>
               </div>
 
-              <div className="space-y-2 max-h-40 overflow-y-auto">
+              <div className="ledger-policy-rules space-y-2 max-h-40 overflow-y-auto">
                 {localPolicies.map((policy, index) => (
                   <div key={index} className="grid grid-cols-12 gap-2 items-center">
                     {/* 최소 시간 */}
@@ -230,9 +230,9 @@ const BreakTimePolicyManager = ({
               </div>
 
               {/* 💡 도움말 (컴팩트) */}
-              <div className="mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+              <div className="ledger-policy-explanation mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
                 <p className="text-xs text-yellow-800 dark:text-yellow-200">
-                  💡 근로기준법: 4~8시간→30분, 8시간이상→1시간
+                  근로기준법: 4~8시간→30분, 8시간이상→1시간
                 </p>
               </div>
             </div>

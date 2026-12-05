@@ -1,0 +1,65 @@
+import React,{useMemo,useRef,useState} from "react"
+import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X} from "lucide-react"
+import {rightsTips,reviewedAt,nextTip} from "./rightsTips"
+import {searchRightsArticles} from "./rightsSearch"
+import {ArticleDiscussion} from "../community/RightsCommunity"
+
+// A purpose-built editorial illustration: a clock with a pause segment.
+// This is a symbolic mark, not a measurement or a legal entitlement chart.
+function RestIllustration(){
+ return <svg className="rights-feature-art" viewBox="0 0 208 180" fill="none" aria-hidden="true">
+  <rect x="30" y="16" width="148" height="148" rx="18" stroke="currentColor" strokeOpacity=".22"/>
+  <circle cx="104" cy="90" r="54" stroke="currentColor" strokeOpacity=".38" strokeWidth="1.5"/>
+  {[0,30,60,90,120,150,180,210,240,270,300,330].map(a=><path key={a} d="M104 43V49" transform={`rotate(${a} 104 90)`} stroke="currentColor" strokeWidth="1.5" strokeOpacity=".65"/>)}
+  <path d="M104 36A54 54 0 0 1 158 90" stroke="#B8E2C9" strokeWidth="9" strokeLinecap="round"/>
+  <path d="M104 64V90L130 106" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+  <circle cx="104" cy="90" r="4" fill="currentColor"/>
+  <path d="M47 152H91M117 152H161" stroke="currentColor" strokeOpacity=".5" strokeWidth="1.5"/>
+  <rect x="96" y="147" width="4" height="10" rx="1" fill="#B8E2C9"/><rect x="108" y="147" width="4" height="10" rx="1" fill="#B8E2C9"/>
+ </svg>
+}
+// Existing short editorial notes are unapproved prototype material, not a
+// published legal article corpus. Do not invent cases or user comments.
+export default function RightsArticlePage({route,navigate,store,setStore,userId}){
+ const [query,setQuery]=useState(""),[category,setCategory]=useState("전체")
+ const categories=["전체","근로계약","임금·수당","근무시간·휴게","사회보험·세금","퇴직·휴가"]
+ const searchRef=useRef(null)
+ const results=useMemo(()=>searchRightsArticles(query).filter(t=>category==="전체"||t.category===category),[query,category])
+ const id=route.split("/")[1],index=rightsTips.findIndex(t=>t.id===id),tip=rightsTips[index]
+ const showFeature=!query.trim()&&category==="전체"
+ return <section className="v03-route-page rights-article-page editorial-v2">
+  {!tip?<><div className="editorial-masthead">
+    <div className="editorial-masthead-line"><span>시급이요 / 권리 가이드</span><small>편집 검토 중</small></div>
+    <h1 className="editorial-display">일하는 나의 권리<span className="editorial-period">.</span></h1>
+    <p className="editorial-deck">계약할 때부터, 마지막 임금을 받을 때까지.</p>
+   </div><div className="rights-search">
+    <label className="sr-only" htmlFor="rights-query">아티클 검색</label>
+    <div className="rights-search-field"><Search size={19} aria-hidden="true"/><input ref={searchRef} id="rights-query" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="예: 4대보험, 계약서, 쉬는 시간" autoComplete="off" enterKeyHint="search" maxLength={150}/>{query&&<button type="button" aria-label="검색어 지우기" onClick={()=>{setQuery("");searchRef.current?.focus()}}><X size={17}/></button>}</div>
+    <div className="rights-category-filter" aria-label="권리 가이드 주제">{categories.map(c=><button type="button" key={c} aria-pressed={c===category} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+    <p className="rights-search-count" role="status" aria-live="polite" aria-atomic="true">{query.trim()?"검색 결과":"전체 아티클"} {results.length}개</p>
+   </div>
+   <div className={"rights-article-index editorial-shelf"+(showFeature?" editorial-shelf-featured":"")}>
+    {results.map((t,i)=>{
+     const featured=showFeature&&i===0&&t.id==="rest-time-001"
+     return <button key={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"} onClick={()=>navigate("rights/"+t.id)}>
+       <div className="editorial-index-copy">
+        <small><span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span></small>
+        <strong>{t.headline}</strong><p>{featured?t.detail.split(". ")[0]+".":t.detail}</p>
+        {featured&&<span className="editorial-read">가이드 읽기 <ArrowRight size={18}/></span>}
+       </div>
+       {featured?<RestIllustration/>:<ArrowUpRight size={19} className="editorial-story-arrow" aria-hidden="true"/>}
+      </button>
+    })}
+   {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div></>:<><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><button onClick={()=>navigate("rights")}><ChevronLeft size={16}/>권리 가이드</button></nav><article key={tip.id}>
+   <div className="editorial-article-masthead"><p className="rights-editorial-note">{tip.category} / {tip.topic} · 편집 검토 중</p>
+   <h1>{tip.headline}</h1><p className="editorial-lead">{tip.detail}</p><div className="editorial-byline"><span>시급이요 권리 가이드</span><span>초안 검토 {tip.reviewedAt||reviewedAt}</span></div></div>
+   <section className="editorial-chapter"><span aria-hidden="true" className="editorial-chapter-no">01</span><div><h2>어떤 경우에 적용되나요?</h2><p>{tip.condition}</p></div></section>
+   <section className="editorial-chapter"><span aria-hidden="true" className="editorial-chapter-no">02</span><div><h2>이렇게 확인하세요</h2><p>{tip.action}</p></div></section>
+   {tip.case&&<><h2>실제 사례</h2><div className="rights-case"><h3>{tip.case.title}</h3><small>{tip.case.date} · {tip.case.reference}</small><p>{tip.case.summary}</p><a href={tip.case.url} target="_blank" rel="noopener noreferrer">사례 원문 <ArrowUpRight size={15}/></a></div></>}
+   <h2 className="editorial-source-heading">공식 출처</h2><div className="rights-article-sources">{tip.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<ArrowUpRight size={15}/></a>)}</div>
+   <small>초안 검토일 {tip.reviewedAt||reviewedAt} · 적용 조건과 실제 권리 여부는 개인 상황에 따라 달라집니다.</small>
+   <ArticleDiscussion userId={userId} key={tip.id} articleId={tip.id} store={store} setStore={setStore} navigate={navigate}/>
+   <nav className="rights-article-next"><button onClick={()=>navigate("rights/"+rightsTips[nextTip(index,-1)].id)}><ChevronLeft size={16}/>이전 아티클</button><button onClick={()=>navigate("rights/"+rightsTips[nextTip(index)].id)}>다음 아티클<ChevronRight size={16}/></button></nav>
+  </article></>}
+ </section>
+}

@@ -1,0 +1,90 @@
+/* Single source for V03 workspace, public entry and static tools. */
+html[data-design=v02][data-refinement=v03],html[data-ledger-public]{
+ --site-width:1320px;--site-gutter:24px;--site-header-height:64px;
+ --brand-forest:#184c3b;--brand-on-forest:#f4f6ef;--brand-on-forest-muted:#d4e7da;--brand-forest-rule:#527c69;--paper:#f5f6f4;--sheet:#fff;--ink:#202923;--muted:#536259;--line:#dbe1db;--soft:#eff2ef;--accent:#17684e;--accent-ink:#fff;--tint:#e2f0e8;
+ --radius:12px;--control-radius:8px;--control-height:44px;--page-title:24px;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
+ --ledger-font:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+ color-scheme:light;
+}
+html.dark[data-design=v02][data-refinement=v03],html.dark[data-ledger-public]{
+ --brand-forest:#234e3d;--brand-on-forest:#f2f7f1;--brand-on-forest-muted:#d5e5d8;--brand-forest-rule:#638a77;--paper:#181d1b;--sheet:#222825;--ink:#eef2ee;--muted:#b6c3ba;--line:#3c4640;--soft:#2b3530;--accent:#a5e3c1;--accent-ink:#173c2a;--tint:#304a3c;color-scheme:dark;
+}
+@media(max-width:900px){html[data-design=v02][data-refinement=v03],html[data-ledger-public]{--site-gutter:16px}}
+@media(max-width:700px){html[data-design=v02][data-refinement=v03],html[data-ledger-public]{--site-gutter:12px;--site-header-height:52px;--page-title:20px}}
+.ledger-site-frame{width:100%;max-width:var(--site-width);margin-inline:auto;padding-inline:var(--site-gutter);box-sizing:border-box;min-width:0}
+.ledger-public-header{background:var(--sheet);border-bottom:1px solid var(--line);color:var(--ink)}
+.ledger-public-header>.ledger-site-frame{height:var(--site-header-height);display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+/* Prevent outer frame shifts when one page scrolls and another fits. */
+@media(min-width:701px){html[data-design=v02][data-refinement=v03],html[data-ledger-public]{scrollbar-gutter:stable}}
+html[data-design=v02][data-refinement=v03]::-webkit-scrollbar,html[data-ledger-public]::-webkit-scrollbar{width:8px;height:8px}
+html[data-design=v02][data-refinement=v03]::-webkit-scrollbar-track,html[data-ledger-public]::-webkit-scrollbar-track{background:var(--paper)}
+html[data-design=v02][data-refinement=v03]::-webkit-scrollbar-thumb,html[data-ledger-public]::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+
+/* Shared type, spatial hierarchy and motion. Values are role based,
+   not viewport-proportional scaling. Compact geometry is an explicit exception. */
+html[data-design=v02][data-refinement=v03],html[data-ledger-public]{
+ --space-0:0px;--space-7:28px;--space-8:32px;--space-9:36px;
+ --space-10:40px;--space-11:44px;--space-12:48px;--space-14:56px;--space-16:64px;
+ --space-micro:2px;--space-item:4px;--space-related:8px;--space-group:12px;
+ --space-section:24px;--space-panel:16px;--space-page:32px;
+ --radius-panel:12px;--radius-control:8px;--radius-inset:4px;
+ --radius:var(--radius-panel);--control-radius:var(--radius-control);
+ --control-compact:36px;--control-height:44px;--control-large:48px;
+ --icon-small:16px;--icon-standard:20px;--icon-large:24px;
+ --type-dense:.6875rem;--type-caption:.75rem;--type-label:.875rem;
+ --type-control:.9375rem;--type-body:1rem;--type-reading:1.0625rem;
+ --type-section:1.125rem;--type-title:1.5rem;--type-number:1.75rem;
+ --type-meta:.75rem;--type-compact-control:.8125rem;--type-chart:.75rem;
+ --type-date:1rem;--type-badge:.6875rem;
+ --leading-body:1.6;--leading-label:1.4;--leading-title:1.35;
+ --motion-press:80ms;--motion-release:200ms;--motion-state:140ms;
+ --motion-route:180ms;--motion-dialog:240ms;--motion-chart:280ms;
+ --ease-settle:cubic-bezier(.16,1,.3,1);--ease-press:cubic-bezier(.2,.7,.3,1);
+ --ease-state:cubic-bezier(.2,0,.2,1);--press-scale:.975;
+ --page-title:var(--type-title);--section-title:var(--type-section);
+ --overlay-shadow:0 12px 40px rgba(15,28,20,.15);
+ --notice-success:#17684e;--notice-error:#a43e35;--notice-info:#45584e;
+ font-size:100%;
+}
+@media(min-width:600px){
+ html[data-design=v02][data-refinement=v03],html[data-ledger-public]{
+ --type-caption:.8125rem;--type-control:1rem;--type-body:1.0625rem;
+ --type-reading:1.125rem;--type-title:1.625rem;--type-number:2rem;
+ --type-date:1.125rem;--type-meta:.8125rem;--space-panel:20px;
+ }
+}
+@media(min-width:1000px){
+ html[data-design=v02][data-refinement=v03],html[data-ledger-public]{
+ --type-label:.9375rem;--type-section:1.25rem;--type-title:1.75rem;--type-number:2.25rem;
+ --space-section:32px;--space-panel:24px;--space-page:40px;
+ }
+}
+@media(max-width:700px){
+ html[data-design=v02][data-refinement=v03],html[data-ledger-public]{
+ --space-section:20px;--space-page:24px;--space-panel:12px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-design=v02][data-refinement=v03],html[data-ledger-public]{
+ --motion-press:0ms;--motion-release:0ms;--motion-state:0ms;--motion-route:0ms;
+ --motion-dialog:0ms;--motion-chart:0ms;--press-scale:1;
+ }
+}
+/* Shared control mechanics across the React ledger and standalone calculator. */
+:is(html[data-design=v02][data-refinement=v03],html[data-ledger-public]) :is(button,a.sigub-secondary,input,select,textarea,summary){
+ -webkit-tap-highlight-color:transparent;
+}
+:is(html[data-design=v02][data-refinement=v03],html[data-ledger-public]) :is(button,a.sigub-secondary,summary):focus-visible{
+ outline:2px solid var(--accent);outline-offset:2px;
+}
+:is(html[data-design=v02][data-refinement=v03],html[data-ledger-public]) :is(button,a.sigub-secondary):not(:disabled){
+ touch-action:manipulation;
+ transition:transform var(--motion-release) var(--ease-settle),background-color var(--motion-state) var(--ease-state),color var(--motion-state) var(--ease-state),border-color var(--motion-state) var(--ease-state);
+}
+:is(html[data-design=v02][data-refinement=v03],html[data-ledger-public]) :is(button,a.sigub-secondary):not(:disabled):active{
+ transform:scale(var(--press-scale));transition-duration:var(--motion-press);transition-timing-function:var(--ease-press);
+}
+@media(prefers-reduced-motion:reduce){
+ :is(html[data-design=v02][data-refinement=v03],html[data-ledger-public]) :is(button,a.sigub-secondary,input,select,textarea,summary){transition:none!important;animation:none!important}
+}

@@ -6,7 +6,20 @@ export function koreaToday(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now)
   return ["year","month","day"].map(type=>parts.find(p=>p.type===type).value).join("-")
 }
+export function customPeriodError(start,end,today=koreaToday()){
+ const valid=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&dayjs(v).isValid()&&dayjs(v).format("YYYY-MM-DD")===v
+ if(!valid(start)||!valid(end))return "시작일과 종료일을 입력해 주세요."
+ if(start>end)return "종료일은 시작일 이후여야 합니다."
+ if(end>today)return "오늘 이후 날짜는 조회할 수 없습니다."
+ if(dayjs(end).diff(dayjs(start),"month")>=120)return "한 번에 최대 10년까지 조회할 수 있습니다."
+ return ""
+}
 export function periodBounds(period, today=koreaToday()) {
+  if(period&&typeof period==="object"){
+   const error=customPeriodError(period.start,period.end,today)
+   if(error)throw new RangeError(error)
+   return {start:period.start,end:period.end}
+  }
   return {start:dayjs(today).subtract((PERIOD_MONTHS[period]||3)-1,"month").startOf("month").format("YYYY-MM-DD"),end:today}
 }
 export function median(values) {
@@ -33,11 +46,11 @@ export function analyzeRecords(records,period,today=koreaToday()){
   const bounds=periodBounds(period,today), months=new Map(), jobs=new Map(), daily=new Map()
   const weekdays=Array.from({length:7},(_,i)=>({...group(),day:i,dayName:["일","월","화","수","목","금","토"][i]}))
   const starts=Array.from({length:24},(_,hour)=>({...group(),hour}))
-  for(let m=dayjs(bounds.start);!m.isAfter(dayjs(today),"month");m=m.add(1,"month"))months.set(m.format("YYYY-MM"),group())
+  for(let m=dayjs(bounds.start).startOf("month");!m.isAfter(dayjs(bounds.end),"month");m=m.add(1,"month"))months.set(m.format("YYYY-MM"),group())
   const all=group(), durations=[], seen=new Set(), normalized=[]
   let missingWages=0,missingDurations=0
   for(const r of records||[]){
-    if(!r||typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||dayjs(r.date).format("YYYY-MM-DD")!==r.date||r.date<bounds.start||r.date>today)continue
+    if(!r||typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||dayjs(r.date).format("YYYY-MM-DD")!==r.date||r.date<bounds.start||r.date>bounds.end)continue
     if(r.id!=null&&seen.has(r.id))continue
     if(r.id!=null)seen.add(r.id)
     const income=amount(r.daily_wage), meal=amount(r.meal_allowance)
@@ -49,7 +62,7 @@ export function analyzeRecords(records,period,today=koreaToday()){
     const row={...r,income,hours,baseWage}
     normalized.push(row);add(all,row);add(months.get(r.date.slice(0,7)),row)
     const id=r.job_id||"unassigned"
-    if(!jobs.has(id))jobs.set(id,{...group(),jobId:id,jobName:r.jobs?.job_name||"직업 미설정"})
+    if(!jobs.has(id))jobs.set(id,{...group(),jobId:id,jobName:r.jobs?.job_name||"직업 미설정",jobColor:r.jobs?.color||null})
     add(jobs.get(id),row)
     if(!daily.has(r.date))daily.set(r.date,group())
     add(daily.get(r.date),row);add(weekdays[dayjs(r.date).day()],row)
@@ -57,12 +70,12 @@ export function analyzeRecords(records,period,today=koreaToday()){
   }
   const dailyTotals=completeDaily([...daily.values()])
   const monthlyTrends=[...months.entries()].map(([month,g])=>({month,income:g.income,hours:g.hours,workDays:g.days.size,records:g.records}))
-  const jobAnalytics=[...jobs.values()].map(g=>({jobId:g.jobId,jobName:g.jobName,totalIncome:g.income,totalHours:g.hours,workDays:g.days.size,records:g.records,avgHourlyRate:weighted(g)})).sort((a,b)=>b.totalIncome-a.totalIncome)
+  const jobAnalytics=[...jobs.values()].map(g=>({jobId:g.jobId,jobName:g.jobName,jobColor:g.jobColor,totalIncome:g.income,totalHours:g.hours,workDays:g.days.size,records:g.records,avgHourlyRate:weighted(g)})).sort((a,b)=>b.totalIncome-a.totalIncome)
   const weekdayAnalysis=weekdays.map(g=>{
     const values=completeDaily([...g.days].map(d=>daily.get(d)))
     return {day:g.day,dayName:g.dayName,income:g.income,hours:g.hours,count:g.days.size,avgIncome:mean(values),avgHours:g.days.size?g.hours/g.days.size:null,medianIncome:median(values)}
   })
-  const end=dayjs(today),prev=end.subtract(1,"month"), comparableDays=Math.min(end.date(),prev.daysInMonth())
+  const end=dayjs(bounds.end),prev=end.subtract(1,"month"), comparableDays=Math.min(end.date(),prev.daysInMonth())
   const sumWindow=(a,b)=>normalized.filter(r=>r.date>=a&&r.date<=b).reduce((s,r)=>s+(r.income??0),0)
   const priorStart=prev.startOf("month").format("YYYY-MM-DD")
   const current=sumWindow(end.startOf("month").format("YYYY-MM-DD"),end.date(comparableDays).format("YYYY-MM-DD"))
@@ -76,20 +89,4 @@ export function analyzeRecords(records,period,today=koreaToday()){
   let maxStreak=0,streak=0,last=null
   for(const d of sortedDates){streak=last&&dayjs(d).diff(dayjs(last),"day")===1?streak+1:1;maxStreak=Math.max(maxStreak,streak);last=d}
   return {bounds,overallStats:{totalIncome:all.income,totalHours:all.hours,totalRecords:all.records,uniqueWorkDays:daily.size,avgDailyIncome:mean(dailyTotals),medianDailyIncome:median(dailyTotals),avgHourlyRate:weighted(all),missingWages,missingDurations,completeDays:dailyTotals.length},monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis:{avgSessionLength:mean(durations)??0,medianSessionLength:median(durations),bestHour,maxStreak,totalSessions:durations.length,consistency:sortedDates.length?maxStreak/sortedDates.length*100:0}}
-}
-export async function fetchAnalyticsRecords(client,userId,bounds){
-  if(!userId)throw new Error("Authentication required")
-  const result=[],pageSize=500
-  let expectedCount=null
-  for(let offset=0;;offset+=pageSize){
-    const {data,error,count}=await client.from("work_records").select("id,date,job_id,wage_type,daily_wage,meal_allowance,start_time,end_time,jobs(job_name)",{count:"exact"})
-      .eq("user_id",userId).gte("date",bounds.start).lte("date",bounds.end).order("date",{ascending:true}).order("id",{ascending:true}).range(offset,offset+pageSize-1)
-    if(error)throw error
-    if(!Array.isArray(data))throw new Error("Unexpected records response")
-    if(count!=null){if(expectedCount!==null&&expectedCount!==count)throw new Error("Record count changed during pagination; retry");expectedCount=count}
-    result.push(...data)
-    if(data.length<pageSize)break
-  }
-  if((expectedCount!==null&&expectedCount!==result.length)||new Set(result.map(r=>r.id)).size!==result.length)throw new Error("Records changed during pagination; retry")
-  return result
 }

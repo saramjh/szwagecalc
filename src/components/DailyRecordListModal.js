@@ -1,17 +1,19 @@
-import { fetchHourlyRateMap } from "../utils/rateLookup"
+import {useDialogPresence} from "./hooks/useDialogPresence"
+import {useDailyRecords} from "../features/records/useDailyRecords"
+import {deleteRecord,setJobAbsence} from "../features/records/recordRepository"
+import {useReportCache} from "../contexts/ReportCacheContext"
 import { storedWage } from "../utils/payroll"
-import React, { useState, useEffect, useCallback } from "react"
+import React, { useState } from "react"
 import dayjs from "dayjs"
 import { parseHHmm } from "../utils/time"
 import { calculateWorkAndBreakTime, formatBreakTime } from "../utils/breakTime"
-import { useModalManager } from "../utils/modalManager"
 import { supabase } from "../supabaseClient"
 import DailyRecordModal from "./DailyRecordModal"
 import { useConfirm } from "../contexts/ConfirmContext"
 import { useToast } from "../contexts/ToastContext"
 // 🚀 트리셰이킹 최적화: 개별 import
 import { PencilIcon, Trash2Icon, PlusIcon } from "lucide-react"
-import { getJobChipStyle } from "../constants/JobColors"
+import {JobIdentity} from "./JobIdentity"
 
 const formatDuration = (start_time, end_time) => {
 	if (!start_time || !end_time) return "0시간 0분"
@@ -40,78 +42,12 @@ const formatDuration = (start_time, end_time) => {
 const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) => {
 	const showConfirm = useConfirm()
 	const showToast = useToast()
-	const { openModal, closeModal } = useModalManager()
-	const [dailyRecords, setDailyRecords] = useState([])
+	const {dailyRecords,hourlyRatesMap,fetchDailyRecords}=useDailyRecords(session?.user?.id,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen)
+ const {clearCache:clearReportCache}=useReportCache()
 	const [isDailyRecordModalOpen, setIsDailyRecordModalOpen] = useState(false)
 	const [selectedRecordForEdit, setSelectedRecordForEdit] = useState(null) // 편집할 기록
 
-
-	const [showModal, setShowModal] = useState(false) // 모달의 실제 렌더링 여부
-	const [animateModal, setAnimateModal] = useState(false) // 애니메이션 클래스 적용 여부
-
-	const fetchDailyRecords = useCallback(async () => {
-		if (!session || !selectedDate) return
-
-        const formattedDate = dayjs(selectedDate).format("YYYY-MM-DD")
-		const { data, error } = await supabase
-			.from("work_records")
-			.select("*, jobs(job_name, color, break_time_enabled, break_time_paid, break_time_policies)") 
-			.eq("date", formattedDate)
-			.eq("user_id", session.user.id)
-			.order("start_time", { ascending: true })
-
-		if (error) {
-			console.error("Error fetching daily records:", error)
-		} else {
-			setDailyRecords(data)
-		}
-	}, [session, selectedDate])
-
-	// 🎯 각 기록별 실제 시급을 저장할 Map
-	const [hourlyRatesMap, setHourlyRatesMap] = useState(new Map())
-
-	// 시급 정보 일괄 조회
-	const fetchHourlyRates = useCallback(async () => {
-		if (!session || !dailyRecords.length || !selectedDate) { setHourlyRatesMap(new Map()); return }
-		try { setHourlyRatesMap(await fetchHourlyRateMap(supabase, session.user.id, dailyRecords)) }
-		catch (error) { setHourlyRatesMap(new Map()); console.error("Rate estimate unavailable", error) }
-	}, [session, dailyRecords, selectedDate])
-
-	// dailyRecords가 변경될 때마다 시급 정보 조회 (모달이 열려있을 때만)
-	useEffect(() => {
-		if (isOpen && dailyRecords.length > 0) {
-			fetchHourlyRates()
-		}
-	}, [fetchHourlyRates, isOpen, dailyRecords.length])
-
-	useEffect(() => {
-		let animationTimer
-		if (isOpen) {
-			setShowModal(true) // 모달을 DOM에 렌더링 시작
-			animationTimer = setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
-			openModal() // 🎯 모달 매니저로 헤더 숨김 관리
-			fetchDailyRecords()
-		} else {
-			setAnimateModal(false) // 애니메이션 역재생 시작
-			animationTimer = setTimeout(() => {
-				setShowModal(false) // DOM에서 제거
-				setHourlyRatesMap(new Map()) // 시급 맵 초기화
-			}, 300) // 애니메이션 완료 후
-			closeModal() // 🎯 모달 매니저로 헤더 복원 관리
-		}
-		return () => clearTimeout(animationTimer)
-	}, [isOpen, fetchDailyRecords, openModal, closeModal])
-
-	// 컴포넌트 언마운트 시 클린업 (혹시 모를 경우 대비)
-	useEffect(() => {
-		return () => {
-			closeModal() // 🎯 모달 매니저로 정리
-		}
-	}, [closeModal])
-
-
-
-
+ const {showModal,animateModal}=useDialogPresence(isOpen)
 
 	const handleAddRecord = () => {
 		setSelectedRecordForEdit(null) // 새 기록 추가 모드
@@ -126,19 +62,19 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 	const handleDeleteRecord = async (recordId) => {
 		if (!session) return
 
-		showConfirm("정말 삭제하시겠어요?", async () => {
-			const { error } = await supabase.from("work_records").delete().eq("id", recordId).eq("user_id", session.user.id)
-
-			if (error) {
-				console.error("Error deleting record:", error)
-				showToast("삭제하지 못했어요", "error")
-			} else {
-                
-				showToast("삭제했어요", "success")
-				fetchDailyRecords() // 목록 새로고침
-			}
-		})
-	}
+    showConfirm("정말 삭제하시겠어요?",async()=>{
+      try{
+        await deleteRecord(supabase,session.user.id,recordId)
+        showToast("삭제했어요","success")
+        clearReportCache()
+        fetchDailyRecords()
+        window.dispatchEvent(new Event("work-records-changed"))
+      }catch(error){
+        console.error("Error deleting record:",error)
+        showToast("삭제하지 못했어요","error")
+      }
+    })
+  }
 
 	const handleDailyRecordModalClose = () => {
 		setIsDailyRecordModalOpen(false)
@@ -150,256 +86,55 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 	// 직업별 무단결근 처리 함수
 	const handleJobAbsenceToggle = async (jobId, isChecked) => {
 		if (!session || !selectedDate || !jobId) return
-		
+
 		const formattedDate = dayjs(selectedDate).format("YYYY-MM-DD")
 		const selectedJob = jobs.find(job => job.id === jobId)
-		
-		if (isChecked) {
-			// 특정 직업에 대한 무단결근 기록 생성
-			const { error } = await supabase
-				.from("work_records")
-				.insert({
-					user_id: session.user.id,
-					job_id: jobId,
-					date: formattedDate,
-					start_time: null,
-					end_time: null,
-					daily_wage: 0,
-					meal_allowance: 0,
-					notes: `${selectedJob?.job_name || '직업'} 무단결근`,
-					wage_type: "daily",
-					work_description: "무단결근",
-					is_unexcused_absence: true
-				})
 
-			if (error) {
-				console.error("Error creating absence record:", error)
-				showToast("무단결근 기록에 실패했어요", "error")
-			} else {
-				showToast(`${selectedJob?.job_name || '직업'} 무단결근으로 기록했어요`, "success")
-				fetchDailyRecords()
-				try { window.dispatchEvent(new Event('work-records-changed')) } catch (_) {}
-			}
-		} else {
-			// 특정 직업의 무단결근 기록 삭제
-			const { error } = await supabase
-				.from("work_records")
-				.delete()
-				.eq("user_id", session.user.id)
-				.eq("job_id", jobId)
-				.eq("date", formattedDate)
-				.eq("is_unexcused_absence", true)
-
-			if (error) {
-				console.error("Error removing absence record:", error)
-				showToast("무단결근 해제에 실패했어요", "error")
-			} else {
-				showToast(`${selectedJob?.job_name || '직업'} 무단결근을 해제했어요`, "success")
-				fetchDailyRecords()
-				try { window.dispatchEvent(new Event('work-records-changed')) } catch (_) {}
-			}
-		}
-	}
+    const name=selectedJob?.job_name||"직업"
+    try{
+      await setJobAbsence(supabase,session.user.id,jobId,formattedDate,name,isChecked)
+      showToast(name+(isChecked?" 무단결근으로 기록했어요":" 무단결근을 해제했어요"),"success")
+      clearReportCache()
+      fetchDailyRecords()
+      window.dispatchEvent(new Event("work-records-changed"))
+    }catch(error){
+      console.error("Error changing absence record:",error)
+      showToast(isChecked?"무단결근 기록에 실패했어요":"무단결근 해제에 실패했어요","error")
+    }
+  }
 
 	if (!showModal) return null
 
 	return (
 		<>
-			<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center p-4 transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal`}>
-				<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-lg max-h-[90dvh] overflow-y-auto p-6 transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"}`}>
+			<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center p-4 transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal ledger-dialog-overlay`}>
+				<div role="dialog" aria-modal="true" aria-labelledby="day-dialog-title" className={`ledger-dialog-panel ledger-record-list bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-lg max-h-[90dvh] overflow-y-auto p-6 transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"}`}>
 					{/* 헤더 */}
-					<div className="flex justify-between items-center mb-6">
-						<h2 className="text-xl font-bold text-dark-navy dark:text-white">
-							{selectedDate && dayjs(selectedDate).isValid() 
-								? dayjs(selectedDate).format("YYYY년 M월 D일 (ddd)") 
+					<div className="ledger-dialog-heading flex justify-between items-center mb-6">
+						<h2 id="day-dialog-title" className="text-xl font-bold text-dark-navy dark:text-white">
+							{selectedDate && dayjs(selectedDate).isValid()
+								? dayjs(selectedDate).format("YYYY년 M월 D일 (ddd)")
 								: "날짜 선택"
 							}
 						</h2>
-						<button onClick={onClose} className="text-medium-gray dark:text-light-gray hover:text-dark-navy dark:hover:text-white text-2xl transition-all duration-200 ease-in-out transform hover:scale-105">
-							&times;
+						<button aria-label="닫기" onClick={onClose} className="text-medium-gray dark:text-light-gray hover:text-dark-navy dark:hover:text-white text-2xl transition-all duration-200 ease-in-out transform hover:scale-105">
+							<span aria-hidden="true" className="ledger-close-mark">×</span>
 						</button>
 					</div>
-                            
-					{/* 직업별 주휴수당 현황 */}
-					{jobs && jobs.length > 0 && (
-						<div className="mb-6">
-							<h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-								직업별 주휴수당 적용 현황
-							</h3>
-                            		<div className="grid grid-cols-1 gap-2">
-                            			{jobs.map(job => {
-                            				const isAbsent = dailyRecords.some(record => 
-                            					record.job_id === job.id && record.is_unexcused_absence
-                            				)
-                            				const hasNormalRecord = dailyRecords.some(record => 
-                            					record.job_id === job.id && !record.is_unexcused_absence
-                            				)
-                            				
-                            				return (
-                            					<div key={job.id} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
-                            						{/* 상단: 직업명과 상태 */}
-                            						<div className="flex items-center justify-between mb-2">
-                            							<div className="flex items-center gap-2 flex-1 min-w-0">
-                            								<div 
-                            									className="w-3 h-3 rounded-full flex-shrink-0"
-                            									style={{ backgroundColor: job.color || '#6B7280' }}
-                            								></div>
-                            								<span className="text-sm text-gray-700 dark:text-gray-300 font-medium truncate">
-                            									{job.job_name}
-                            								</span>
-                            								{hasNormalRecord && (
-                            									<span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 px-2 py-0.5 rounded-full whitespace-nowrap">
-                            										근무
-                            									</span>
-                            								)}
-                            							</div>
-                            						</div>
-                            						
-                            						{/* 하단: 무단결근 체크박스와 주휴수당 상태 */}
-                            						<div className="flex items-center justify-between">
-                            							<div className="flex items-center gap-2">
-                            								{!hasNormalRecord && (
-                            									<label className="flex items-center gap-1.5 cursor-pointer">
-                            										<input
-                            											type="checkbox"
-                            											checked={isAbsent}
-                            											className="w-3.5 h-3.5 text-gray-600 bg-gray-100 border-gray-300 rounded focus:ring-gray-500 dark:focus:ring-gray-600 dark:ring-offset-gray-800 focus:ring-1 dark:bg-gray-700 dark:border-gray-600"
-                            											onChange={(e) => handleJobAbsenceToggle(job.id, e.target.checked)}
-                            										/>
-                            										<span className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                            											무단결근
-                            										</span>
-                            									</label>
-                            								)}
-                            							</div>
-                            							
-                            							{/* 주휴수당 상태 */}
-                            							<div className="flex-shrink-0">
-                            								{job.weekly_allowance_enabled ? (
-                            									isAbsent ? (
-                            										<span className="text-xs text-red-500 dark:text-red-400 whitespace-nowrap">주휴수당 ✕</span>
-                            									) : (
-                            										<span className="text-xs text-blue-500 dark:text-blue-400 whitespace-nowrap">주휴수당 ○</span>
-                            									)
-                            								) : (
-                            									<span className="text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap">주휴수당 미적용</span>
-                            								)}
-                            							</div>
-                            						</div>
-                            					</div>
-                            				)
-                            			})}
-                            		</div>
-                            		{/* 간단한 안내 메시지 */}
-                            		{jobs.some(job => job.weekly_allowance_enabled) && (
-                            			<p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                                            결근 표시는 해당 직업의 기록 기반 추정액에 반영됩니다
-                            			</p>
-							)}
-						</div>
-					)}
 
-					{/* 근무 기록 목록 */}
-					<div className="space-y-6">
-						{dailyRecords.length === 0 ? (
-							<div className="text-center py-12">
-								<p className="text-medium-gray dark:text-light-gray text-lg">기록된 근무가 없습니다.</p>
-								<p className="text-sm text-medium-gray dark:text-light-gray mt-2">지금 바로 첫 근무를 추가해보세요!</p>
-							</div>
-						) : (
-							dailyRecords.map((record) => (
-								<div key={record.id} className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-5 border border-gray-200 dark:border-gray-700 hover:shadow-md transition-all duration-200">
-									<div className="flex justify-between items-start mb-3">
-										{/* 직업 정보 */}
-										<div className="flex-1">
-											{record.jobs?.job_name && (
-												<span 
-													className="inline-block px-3 py-1 rounded-full text-sm font-medium mb-2"
-													style={getJobChipStyle(record.jobs, true)}
-												>
-													{record.jobs.job_name}
-												</span>
-											)}
-											{/* 일급 표시 */}
-											<div className="text-2xl font-bold text-green-600 dark:text-green-400 mb-2">
-												+{storedWage(record).toLocaleString()}원
-											</div>
-											
-											{/* 근무 시간 */}
-											<div className="text-gray-600 dark:text-gray-400 space-y-1">
-												<p className="text-base">
-													{record.start_time?.slice(0, 5) || '--:--'} ~ {record.end_time?.slice(0, 5) || '--:--'}
-												</p>
-												<p className="text-sm">총 {formatDuration(record.start_time, record.end_time)}</p>
-												
-												{/* 휴게시간 정보 (있을 때만 표시) */}
-												{(() => {
-													if (!record.start_time || !record.end_time || !record.jobs) return null
-													const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
-													if (workAndBreakTime.breakTime.breakMinutes === 0) return null
-													
-													return (
-														<p className="text-sm text-blue-600 dark:text-blue-400">
-															⏰ 휴게시간 {formatBreakTime(workAndBreakTime.breakTime.breakMinutes)} 
-															<span className={`ml-1 text-xs ${workAndBreakTime.breakTime.isPaid ? 'text-green-600 dark:text-green-400' : 'text-orange-600 dark:text-orange-400'}`}>
-																({workAndBreakTime.breakTime.isPaid ? '유급' : '무급'})
-															</span>
-														</p>
-													)
-												})()}
-											</div>
-										</div>
-										
-										{/* 액션 버튼 */}
-										<div className="flex space-x-2">
-											<button
-												onClick={() => handleEditRecord(record)}
-												className="p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-											>
-												<PencilIcon size={16} />
-											</button>
-											<button
-												onClick={() => handleDeleteRecord(record.id)}
-												className="p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-											>
-												<Trash2Icon size={16} />
-											</button>
-										</div>
-									</div>
-										
-									
-									{/* 추가 정보 */}
-									{((record.meal_allowance || 0) > 0 || record.notes) && (
-										<div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600 space-y-2">
-											{(record.meal_allowance || 0) > 0 && (
-												<p className="text-sm text-gray-600 dark:text-gray-400">
-													💰 식대: {(record.meal_allowance || 0).toLocaleString()}원
-												</p>
-											)}
-											{record.notes && (
-												<p className="text-sm text-gray-600 dark:text-gray-400">
-													📝 {record.notes}
-												</p>
-											)}
-										</div>
-									)}
-									</div>
-							))
-						)}
-					</div>
-
-					{/* 일급 총합 정보 */}
+					<div className="ledger-dialog-body day-dialog-body">
+{/* 일급 총합 정보 */}
 					{dailyRecords.length > 0 && (
-						<div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
-							<h3 className="text-sm font-medium text-blue-800 dark:text-blue-300 mb-3">📊 오늘의 급여 요약</h3>
-							
+						<div className="ledger-day-pay-summary mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+							<h3 className="text-sm font-medium text-blue-800 dark:text-blue-300 mb-3">당일 기록 임금</h3>
+
 							{(() => {
 								// 기준 예상 금액 (휴게시간 포함 최대 가능)
 								const maxPossibleWage = dailyRecords.reduce((total, record) => {
 									if (record.wage_type === "daily") {
 										return total + storedWage(record)
 									}
-									
+
 									if (record.start_time && record.end_time && record.jobs) {
 										const actualHourlyRate = hourlyRatesMap.get(record.id) || 0
 										if (actualHourlyRate > 0) {
@@ -409,23 +144,23 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 											return total + Math.round(maxHours * actualHourlyRate) + Number(record.meal_allowance || 0)
 										}
 									}
-									
+
 									return total + storedWage(record)
 								}, 0)
-								
+
 								// 실제 받은 금액
 								const actualDailyWage = dailyRecords.reduce((total, record) => total + storedWage(record), 0)
-								
+
 								// 휴게시간으로 차감된 금액
 								const wageLoss = maxPossibleWage - actualDailyWage
-								
+
 								// 총 휴게시간
 								const totalBreakTime = dailyRecords.reduce((total, record) => {
 									if (!record.start_time || !record.end_time || !record.jobs) return total
 									const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
 									return total + workAndBreakTime.breakTime.breakMinutes
 								}, 0)
-								
+
 								return (
 									<div className="space-y-2">
 										{maxPossibleWage > actualDailyWage ? (
@@ -435,7 +170,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 													<span className="font-medium text-gray-700 dark:text-gray-300">{maxPossibleWage.toLocaleString()}원</span>
 												</div>
 												<div className="flex justify-between items-center">
-													<span className="text-sm text-green-700 dark:text-green-400">실제 받는 급여:</span>
+													<span className="text-sm text-green-700 dark:text-green-400">기록 임금:</span>
 													<span className="font-bold text-green-700 dark:text-green-400 text-lg">{actualDailyWage.toLocaleString()}원</span>
 												</div>
 												<div className="flex justify-between items-center">
@@ -445,11 +180,11 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 											</>
 										) : (
 											<div className="flex justify-between items-center">
-												<span className="text-sm text-green-700 dark:text-green-400">총 급여:</span>
+												<span className="text-sm text-green-700 dark:text-green-400">기록 임금:</span>
 												<span className="font-bold text-green-700 dark:text-green-400 text-lg">{actualDailyWage.toLocaleString()}원</span>
 											</div>
 										)}
-										
+
 										{totalBreakTime > 0 && (
 											<div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-700">
 												<span className="text-sm text-blue-600 dark:text-blue-400">총 휴게시간:</span>
@@ -462,8 +197,165 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 						</div>
 					)}
 
-					{/* 액션 버튼 */}
-					<div className="mt-6 flex gap-3">
+					{/* 근무 기록 목록 */}
+					<div className="day-record-rows space-y-6">
+						{dailyRecords.length === 0 ? (
+							<div className="text-center py-12">
+								<p className="text-medium-gray dark:text-light-gray text-lg">기록된 근무가 없습니다.</p>
+								<p className="text-sm text-medium-gray dark:text-light-gray mt-2">근무 추가로 기록을 남길 수 있습니다.</p>
+							</div>
+						) : (
+							dailyRecords.map((record) => (
+								<div key={record.id} className="day-record-row bg-gray-50 dark:bg-gray-800/50 rounded-xl p-5 border border-gray-200 dark:border-gray-700 hover:shadow-md transition-all duration-200">
+									<div className="flex justify-between items-start mb-3">
+										{/* 직업 정보 */}
+										<div className="flex-1">
+											{record.jobs?.job_name && (
+												<JobIdentity job={record.jobs} legacyClassName="inline-block px-3 py-1 rounded-full text-sm font-medium mb-2"/>
+											)}
+											{/* 일급 표시 */}
+											<div className="day-record-amount text-2xl font-bold text-green-600 dark:text-green-400 mb-2">
+												+{storedWage(record).toLocaleString()}원
+											</div>
+
+											{/* 근무 시간 */}
+											<div className="text-gray-600 dark:text-gray-400 space-y-1">
+												<p className="text-base">
+													{record.start_time?.slice(0, 5) || '--:--'} ~ {record.end_time?.slice(0, 5) || '--:--'}
+												</p>
+												<p className="text-sm">총 {formatDuration(record.start_time, record.end_time)}</p>
+
+												{/* 휴게시간 정보 (있을 때만 표시) */}
+												{(() => {
+													if (!record.start_time || !record.end_time || !record.jobs) return null
+													const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
+													if (workAndBreakTime.breakTime.breakMinutes === 0) return null
+
+													return (
+														<p className="text-sm text-blue-600 dark:text-blue-400">
+															휴게시간 {formatBreakTime(workAndBreakTime.breakTime.breakMinutes)}
+															<span className={`ml-1 text-xs ${workAndBreakTime.breakTime.isPaid ? 'text-green-600 dark:text-green-400' : 'text-orange-600 dark:text-orange-400'}`}>
+																({workAndBreakTime.breakTime.isPaid ? '유급' : '무급'})
+															</span>
+														</p>
+													)
+												})()}
+											</div>
+										</div>
+
+{/* 액션 버튼 */}
+										<div className="flex space-x-2">
+											<button
+												aria-label="근무기록 편집" onClick={() => handleEditRecord(record)}
+												className="ledger-icon-action p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+											>
+												<PencilIcon size={16} />
+											</button>
+											<button
+												aria-label="근무기록 삭제" onClick={() => handleDeleteRecord(record.id)}
+												className="ledger-icon-action ledger-danger p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+											>
+												<Trash2Icon size={16} />
+											</button>
+										</div>
+									</div>
+
+									{/* 추가 정보 */}
+									{((record.meal_allowance || 0) > 0 || record.notes) && (
+										<div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600 space-y-2">
+											{(record.meal_allowance || 0) > 0 && (
+												<p className="text-sm text-gray-600 dark:text-gray-400">
+													식대: {(record.meal_allowance || 0).toLocaleString()}원
+												</p>
+											)}
+											{record.notes && (
+												<p className="text-sm text-gray-600 dark:text-gray-400">
+													{record.notes}
+												</p>
+											)}
+										</div>
+									)}
+									</div>
+							))
+						)}
+					</div>
+
+					{/* 직업별 주휴수당 현황 */}
+					{jobs && jobs.length > 0 && (
+						<div className="day-policy-section mb-6">
+							<h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+								직업별 주휴수당 적용 현황
+							</h3>
+		<div className="day-policy-list grid grid-cols-1 gap-2">
+			{jobs.map(job => {
+				const isAbsent = dailyRecords.some(record =>
+					record.job_id === job.id && record.is_unexcused_absence
+				)
+				const hasNormalRecord = dailyRecords.some(record =>
+					record.job_id === job.id && !record.is_unexcused_absence
+				)
+
+				return (
+					<div key={job.id} className="day-policy-row p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
+						{/* 상단: 직업명과 상태 */}
+						<div className="flex items-center justify-between mb-2">
+							<div className="flex items-center gap-2 flex-1 min-w-0">
+                                                        <JobIdentity job={job}/>
+								{hasNormalRecord && (
+									<span className="day-status text-xs bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 px-2 py-0.5 rounded-full whitespace-nowrap">
+										근무
+									</span>
+								)}
+							</div>
+						</div>
+
+						{/* 하단: 무단결근 체크박스와 주휴수당 상태 */}
+						<div className="flex items-center justify-between">
+							<div className="flex items-center gap-2">
+								{!hasNormalRecord && (
+									<label className="flex items-center gap-1.5 cursor-pointer">
+										<input
+											type="checkbox"
+											checked={isAbsent}
+											className="w-3.5 h-3.5 text-gray-600 bg-gray-100 border-gray-300 rounded focus:ring-gray-500 dark:focus:ring-gray-600 dark:ring-offset-gray-800 focus:ring-1 dark:bg-gray-700 dark:border-gray-600"
+											onChange={(e) => handleJobAbsenceToggle(job.id, e.target.checked)}
+										/>
+										<span className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
+											무단결근
+										</span>
+									</label>
+								)}
+							</div>
+
+							{/* 주휴수당 상태 */}
+							<div className="flex-shrink-0">
+								{job.weekly_allowance_enabled ? (
+									isAbsent ? (
+										<span className="day-status day-status-negative text-xs text-red-500 dark:text-red-400 whitespace-nowrap">주휴수당 ✕</span>
+									) : (
+										<span className="day-status text-xs text-blue-500 dark:text-blue-400 whitespace-nowrap">주휴수당 ○</span>
+									)
+								) : (
+                                <span className="ledger-allowance-unapplied text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap">주휴수당 미적용</span>
+								)}
+							</div>
+						</div>
+					</div>
+				)
+			})}
+		</div>
+		{/* 간단한 안내 메시지 */}
+		{jobs.some(job => job.weekly_allowance_enabled) && (
+			<p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
+                                            결근 표시는 해당 직업의 기록 기반 추정액에 반영됩니다
+			</p>
+							)}
+						</div>
+					)}
+
+</div>
+{/* 액션 버튼 */}
+					<div className="ledger-dialog-footer day-dialog-footer"><div className="ledger-dialog-actions ledger-list-actions mt-6 flex gap-3">
 						<button
 							onClick={handleAddRecord}
 							className="flex-1 bg-mint-green dark:bg-mint-green-dark text-white py-3 px-4 rounded-xl font-medium hover:bg-mint-green-dark dark:hover:bg-mint-green transition-all duration-200 flex items-center justify-center gap-2"
@@ -478,6 +370,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 							닫기
 						</button>
 					</div>
+                    </div>
 				</div>
 			</div>
 			{isDailyRecordModalOpen && (

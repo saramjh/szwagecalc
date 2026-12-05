@@ -1,0 +1,8 @@
+import React from "react"
+import {BookOpen,ChartNoAxesCombined,ReceiptText,Check,Clock,CalendarDays,PenLine} from "lucide-react"
+
+export default function AchievementSeal({badge,earned,compact=false}){
+ const Icon=badge.mark==="receipt"?ReceiptText:badge.mark==="chart"?ChartNoAxesCombined:badge.mark==="book"?BookOpen:badge.id==="clock-10"?Clock:badge.id==="weeks-4"||badge.id==="months-3"?CalendarDays:badge.id==="first"?PenLine:null
+ return <span className={"achievement-seal"+(earned?" is-earned":"")+(compact?" is-compact":"")} data-family={badge.metric==="records"?"record":["report","analytics","rights"].includes(badge.metric)?"care":"habit"} aria-hidden="true"><svg viewBox="0 0 68 76" fill="none">{badge.metric==="records"?<><path d="M34 2 64 15v30L34 72 4 45V15Z" fill="currentColor" fillOpacity=".07" stroke="currentColor" strokeWidth="1.4"/><path d="M34 9 57 19v23L34 63 11 42V19Z" stroke="currentColor" strokeOpacity=".35"/></>:["report","analytics","rights"].includes(badge.metric)?<><path d="M34 3 62 15V51L34 70 6 51V15Z" fill="currentColor" fillOpacity=".07" stroke="currentColor" strokeWidth="1.4"/><path d="M17 15V51L34 62 51 51V15" stroke="currentColor" strokeOpacity=".35"/></>:<><circle cx="34" cy="35" r="30" stroke="currentColor" strokeWidth="1.4" fill="currentColor" fillOpacity=".07"/><circle cx="34" cy="35" r="24" stroke="currentColor" strokeOpacity=".35"/><path d="M22 62v9l12-6 12 6v-9" stroke="currentColor" strokeWidth="1.4"/></>}<path d="M24 54h20" stroke="currentColor" strokeOpacity=".6"/></svg><span>{Icon?<Icon size={24} strokeWidth={1.7}/>:badge.mark}</span>{earned&&!compact&&<i><Check size={12} strokeWidth={2.4}/></i>}</span>
+}
+

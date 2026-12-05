@@ -1,387 +1,20 @@
-import { calculateHourlyWage, storedWage, hasUnchangedWageInputs, minimumWageForDate, recordedCalculation, makeCalculationSnapshot } from "../utils/payroll"
-import React, { useState, useEffect, useCallback, useMemo } from "react"
+import {useRecordEditor} from "../features/records/useRecordEditor"
+import {useDialogPresence} from "./hooks/useDialogPresence"
+import {JobChoice,JobIdentity} from "./JobIdentity"
+import {formatDurationMinutes} from "../utils/formatDuration"
+import ClockInput from "./ClockInput"
+import React from "react"
 import dayjs from "dayjs"
 import { DollarSign } from "lucide-react"
 import { parseHHmm, getShiftDurationMinutes } from "../utils/time"
-import { useModalManager } from "../utils/modalManager"
-import { supabase } from "../supabaseClient" // Supabase 클라이언트 임포트
-import { useToast } from "../contexts/ToastContext"
-import { useConfirm } from "../contexts/ConfirmContext"
-import { useReportCache } from "../contexts/ReportCacheContext";
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 import { getJobChipStyle } from "../constants/JobColors"
-import { calculateWorkAndBreakTime, formatBreakTime, calculateBreakTimeWageDifference } from "../utils/breakTime"
+import { formatBreakTime } from "../utils/breakTime"
 
-const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, recordToEdit, size = "medium", prefill }) => {
-	const showToast = useToast()
-	const showConfirm = useConfirm()
-	const { openModal, closeModal } = useModalManager()
-  const { clearCache: clearReportCache } = useReportCache();
-	const [startTime, setStartTime] = useState("")
-	const [endTime, setEndTime] = useState("")
-	const [mealAllowance, setMealAllowance] = useState(0)
-	const [notes, setNotes] = useState("")
-	const [dailyWage, setDailyWage] = useState(0)
-	const [recordId, setRecordId] = useState(null)
-	const [hourlyRateForDate, setHourlyRateForDate] = useState(0)
-	const [rateStatus, setRateStatus] = useState({key:null, status:"idle", rateId:null})
-	const [timeError, setTimeError] = useState(false)
-	const [selectedJobId, setSelectedJobId] = useState(null) // 선택된 직업 ID 상태
-	const [wageType, setWageType] = useState("hourly") // 급여 방식: "hourly" 또는 "daily"
-	const [fixedDailyWage, setFixedDailyWage] = useState(0) // 일급제 직접 입력 금액
-	const [breakTimeInfo, setBreakTimeInfo] = useState({ breakMinutes: 0, breakHours: 0, isPaid: false }) // 휴게시간 정보
-	const [showRecalculationNotice, setShowRecalculationNotice] = useState(false) // 재계산 안내 표시 여부
-	const [breakTimeWageDiff, setBreakTimeWageDiff] = useState({ breakTimePaid: 0, breakTimeUnpaid: 0, wageDifference: 0 }) // 휴게시간 차액 정보
-
-
-	const [showModal, setShowModal] = useState(false) // 모달의 실제 렌더링 여부
-	const [animateModal, setAnimateModal] = useState(false) // 애니메이션 클래스 적용 여부
-
-	const resetForm = useCallback(() => {
-		setStartTime("")
-		setEndTime("")
-		setMealAllowance(0)
-		setNotes("")
-		setDailyWage(0)
-		setRecordId(null)
-		setTimeError(false)
-		setWageType("hourly")
-		setFixedDailyWage(0)
-		setSelectedJobId(null)
-		setBreakTimeInfo({ breakMinutes: 0, breakHours: 0, isPaid: false })
-		setShowRecalculationNotice(false)
-		setBreakTimeWageDiff({ breakTimePaid: 0, breakTimeUnpaid: 0, wageDifference: 0 })
-
-	}, [])
-
-	// jobs가 변경될 때만 첫 번째 job으로 설정
-	useEffect(() => {
-		if (jobs.length > 0 && !selectedJobId) {
-			setSelectedJobId(jobs[0].id)
-		}
-	}, [jobs, selectedJobId])
-
-	useEffect(() => {
-		let animationTimer
-
-		if (isOpen) {
-			setShowModal(true) // 모달을 DOM에 렌더링 시작
-			animationTimer = setTimeout(() => setAnimateModal(true), 10) // 약간의 지연 후 애니메이션 시작
-			openModal() // 🎯 모달 매니저로 헤더 숨김 관리
-			
-			if (recordToEdit) {
-				// 수정 모드: 기존 레코드 데이터로 폼 초기화
-
-				setRecordId(recordToEdit.id)
-				setSelectedJobId(recordToEdit.job_id)
-				setStartTime(recordToEdit.start_time ? recordToEdit.start_time.slice(0, 5) : "")
-				setEndTime(recordToEdit.end_time ? recordToEdit.end_time.slice(0, 5) : "")
-				setMealAllowance(Number(recordToEdit.meal_allowance || 0))
-				setNotes(recordToEdit.notes || "")
-				setDailyWage(recordToEdit.daily_wage || 0)
-				setWageType(recordToEdit.wage_type || "hourly")
-
-				if (recordToEdit.wage_type === "daily") {
-					setFixedDailyWage(storedWage(recordToEdit) - Number(recordToEdit.meal_allowance || 0))
-				}
-
-			} else {
-				// 새 레코드 생성 모드: 폼 초기화 후 프리필 적용
-
-				resetForm()
-				if (jobs.length > 0) {
-					setSelectedJobId(jobs[0].id) // 초기화 시 첫 번째 직업으로 설정
-				}
-				// 프리필 값이 있으면 적용
-				if (prefill) {
-					if (prefill.jobId) setSelectedJobId(prefill.jobId)
-					if (prefill.start) setStartTime(prefill.start)
-					if (prefill.end) setEndTime(prefill.end)
-					if (prefill.wageType) setWageType(prefill.wageType)
-				}
-			}
-		} else {
-			setAnimateModal(false) // 애니메이션 역재생 시작
-			animationTimer = setTimeout(() => setShowModal(false), 300) // 애니메이션 완료 후 DOM에서 제거 (300ms는 transition-duration과 일치)
-			closeModal() // 🎯 모달 매니저로 헤더 복원 관리
-		}
-		return () => clearTimeout(animationTimer)
-	}, [isOpen, recordToEdit, prefill, jobs, resetForm, openModal, closeModal])
-
-	// 모달이 닫힐 때 폼 리셋 (별도 useEffect로 분리)
-	useEffect(() => {
-		if (!isOpen) {
-			const timer = setTimeout(() => resetForm(), 350)
-			return () => clearTimeout(timer)
-		}
-	}, [isOpen, resetForm])
-
-	// 컴포넌트 언마운트 시 클린업 (혹시 모를 경우 대비)
-	useEffect(() => {
-		return () => {
-			closeModal() // 🎯 모달 매니저로 정리
-		}
-	}, [closeModal])
-
-	// Ignore stale responses when the selected job/date changes.
-	const rateKey = [session?.user?.id, selectedJobId, dayjs(selectedDate).format("YYYY-MM-DD")].join("|")
-	useEffect(() => {
-		let cancelled = false
-		setHourlyRateForDate(0)
-		setRateStatus({key:rateKey,status:"loading"})
-		const fetchHourlyRateForDate = async () => {
-			if (!session || !selectedJobId || !selectedDate) return
-			const date = dayjs(selectedDate).format("YYYY-MM-DD")
-			const { data, error } = await supabase.from("hourly_rate_history")
-				.select("id,hourly_rate").eq("user_id", session.user.id).eq("job_id", selectedJobId)
-				.lte("effective_date", date).or("end_date.gte."+date+",end_date.is.null")
-				.order("effective_date", { ascending: false }).limit(2)
-			if (cancelled) return
-			const rate = Number(data?.[0]?.hourly_rate)
-			const status = error ? "error" : data?.length>1 ? "ambiguous" : data?.length===1 && Number.isFinite(rate) && rate>0 ? "ready" : "missing"
-			setRateStatus({key:rateKey,status,rateId:status==="ready"?data[0].id:null})
-			setHourlyRateForDate(status==="ready" ? rate : 0)
-		}
-		fetchHourlyRateForDate().catch(error => {
-			if (!cancelled) { setRateStatus({key:rateKey,status:"error"}); console.error("Rate lookup failed",error) }
-		})
-		return () => { cancelled = true }
-	}, [session, selectedJobId, selectedDate, rateKey])
-
-	// 현재 선택된 직업 정보 메모이제이션
-	const currentJob = useMemo(() => {
-		return jobs.find(job => job.id === selectedJobId)
-	}, [jobs, selectedJobId])
-
-	const recordDate = dayjs(selectedDate).format("YYYY-MM-DD")
-	const existingCalculation = recordedCalculation(recordToEdit, selectedJobId, recordDate)
-	const lockedHourly = wageType==="hourly" && existingCalculation?.wage_type==="hourly" && Number(existingCalculation.hourly_rate)>0
-	const appliedRate = lockedHourly ? Number(existingCalculation.hourly_rate) : hourlyRateForDate
-	const appliedRateId = lockedHourly ? existingCalculation.rate_history_id : rateStatus.rateId
-	const calculationJob = useMemo(()=>existingCalculation?.policy && existingCalculation.wage_type===wageType ? {...currentJob,...existingCalculation.policy} : currentJob,[currentJob,existingCalculation,wageType])
-	const effectiveStart = recordToEdit && (recordToEdit.start_time || "").slice(0,5)===startTime ? recordToEdit.start_time:startTime
-	const effectiveEnd = recordToEdit && (recordToEdit.end_time || "").slice(0,5)===endTime ? recordToEdit.end_time:endTime
-	const preserveWage = hasUnchangedWageInputs(recordToEdit, {
-		jobId: selectedJobId, date: recordDate, start: startTime, end: endTime, wageType, fixedDailyWage
-	})
-	const preservedWage = preserveWage ? storedWage(recordToEdit) - Number(recordToEdit.meal_allowance || 0) + Number(mealAllowance) : null
-	const legalMinimum = minimumWageForDate(recordDate)
-
-	// 시간 또는 시급이 변경될 때 일급과 휴게시간을 계산하는 useEffect
-	useEffect(() => {
-		
-		if (wageType === "hourly") {
-			// 시급제: 시간 기반 계산
-			if (startTime && endTime && (Number(appliedRate) > 0 || preserveWage)) {
-                const startMoment = parseHHmm(startTime)
-                let endMoment = parseHHmm(endTime)
-                if (!startMoment || !endMoment) {
-                    setDailyWage(0)
-                    setBreakTimeInfo({ breakMinutes: 0, breakHours: 0, isPaid: false })
-                    return
-                }
-                if (getShiftDurationMinutes(startTime, endTime) === 0) {
-                    setTimeError(true)
-                    setDailyWage(0)
-                    setBreakTimeInfo({ breakMinutes: 0, breakHours: 0, isPaid: false })
-                    return
-                }
-				setTimeError(false)
-
-				// 휴게시간 포함 계산
-				const workAndBreakTime = calculateWorkAndBreakTime(effectiveStart, effectiveEnd, calculationJob)
-				setBreakTimeInfo(workAndBreakTime.breakTime)
-
-				// 💰 휴게시간 차액 계산
-				const wageDiff = calculateBreakTimeWageDifference(effectiveStart, effectiveEnd, calculationJob, appliedRate)
-				setBreakTimeWageDiff(wageDiff)
-
-				const calculatedWage = preserveWage ? preservedWage : calculateHourlyWage(effectiveStart, effectiveEnd, calculationJob, appliedRate, mealAllowance)
-				
-				// 편집 모드에서 기존 급여와 새 계산이 다른 경우 안내 표시
-				if (recordId && recordToEdit && !preserveWage && Math.abs(calculatedWage - storedWage(recordToEdit)) > 0) {
-					setShowRecalculationNotice(true)
-				} else {
-					setShowRecalculationNotice(false)
-				}
-				
-				setDailyWage(calculatedWage ?? 0)
-			} else {
-				setDailyWage(0)
-				setBreakTimeInfo({ breakMinutes: 0, breakHours: 0, isPaid: false })
-				setBreakTimeWageDiff({ breakTimePaid: 0, breakTimeUnpaid: 0, wageDifference: 0 })
-			}
-		} else if (wageType === "daily") {
-			// 일급제: 고정 일급 + 식대
-			setTimeError(false)
-			setDailyWage(preserveWage ? preservedWage : Number(fixedDailyWage) + Number(mealAllowance))
-			
-			// 일급제에서도 휴게시간 정보 표시
-			if (startTime && endTime) {
-				const workAndBreakTime = calculateWorkAndBreakTime(effectiveStart, effectiveEnd, calculationJob)
-				setBreakTimeInfo(workAndBreakTime.breakTime)
-				// 일급제에서는 차액 정보 초기화
-				setBreakTimeWageDiff({ breakTimePaid: 0, breakTimeUnpaid: 0, wageDifference: 0 })
-			} else {
-				setBreakTimeInfo({ breakMinutes: 0, breakHours: 0, isPaid: false })
-				setBreakTimeWageDiff({ breakTimePaid: 0, breakTimeUnpaid: 0, wageDifference: 0 })
-			}
-		}
-	}, [wageType, startTime, endTime, hourlyRateForDate, mealAllowance, fixedDailyWage, calculationJob, recordId, recordToEdit, preserveWage, preservedWage, effectiveStart, effectiveEnd, appliedRate])
-
-	const handleSave = async () => {
-		if (!session || !selectedJobId || !selectedDate) {
-			showToast("필수 정보를 입력해주세요.", "error")
-			return
-		}
-
-		// 급여 방식별 유효성 검사
-		if (wageType === "hourly") {
-			// 시급제 유효성 검사
-			if (!startTime || !endTime) {
-				showToast("시간을 입력해주세요.", "error")
-				return
-			}
-			if (!preserveWage && !lockedHourly && (rateStatus.key !== rateKey || rateStatus.status !== "ready" || Number(hourlyRateForDate) <= 0)) {
-				showToast(rateStatus.status === "ambiguous" ? "시급 적용 기간이 겹칩니다. 기존 기록 보존을 위해 새 계산을 중단했어요." : rateStatus.status === "loading" || rateStatus.key !== rateKey ? "시급을 확인하고 있어요. 다시 시도해주세요." : "해당 직업의 시급을 확인해주세요.", "error")
-				return
-			}
-			// 시간 유효성 검사
-            const startMoment = parseHHmm(startTime)
-            const endMoment = parseHHmm(endTime)
-            if (!startMoment || !endMoment) {
-                showToast("시간 형식을 확인해주세요.", "error")
-                return
-            }
-			if (getShiftDurationMinutes(startTime, endTime) === 0) {
-				showToast("출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.", "error")
-				return
-			}
-		} else if (wageType === "daily") {
-			// 일급제 유효성 검사
-			if (!preserveWage && fixedDailyWage <= 0) {
-				showToast("일급을 입력해주세요.", "error")
-				return
-			}
-			// 시간 입력 검사 (일급제에서도 근무시간 기록)
-			if (!startTime || !endTime) {
-				showToast("근무시간을 입력해주세요.", "error")
-				return
-			}
-			// 시간 유효성 검사
-            const startMoment = parseHHmm(startTime)
-            const endMoment = parseHHmm(endTime)
-            if (!startMoment || !endMoment) {
-                showToast("시간 형식을 확인해주세요.", "error")
-                return
-            }
-			if (getShiftDurationMinutes(startTime, endTime) === 0) {
-				showToast("출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.", "error")
-				return
-			}
-		}
-
-		// 급여 방식별 저장 데이터 준비
-		let newRecord = {
-			user_id: session.user.id,
-			job_id: selectedJobId,
-            date: dayjs(selectedDate).format("YYYY-MM-DD"),
-			meal_allowance: mealAllowance,
-			notes: notes,
-			wage_type: wageType,
-			work_description: notes,
-
-		}
-
-		if (wageType === "hourly") {
-			const calculatedDailyWage = preserveWage ? preservedWage : calculateHourlyWage(effectiveStart, effectiveEnd, calculationJob, appliedRate, mealAllowance)
-			if (calculatedDailyWage === null) {
-				showToast("급여 입력값을 확인해주세요.", "error")
-				return
-			}
-			
-			newRecord = {
-				...newRecord,
-				start_time: startTime,
-				end_time: endTime,
-				daily_wage: calculatedDailyWage,
-			}
-		} else if (wageType === "daily") {
-			// 일급제: 고정 일급 + 식대 (시간도 기록)
-			newRecord = {
-				...newRecord,
-				start_time: startTime,
-				end_time: endTime,
-				daily_wage: preserveWage ? preservedWage : Number(fixedDailyWage) + Number(mealAllowance),
-			}
-		}
-
-		// Preserve original second-level clocks on an unchanged historical edit.
-		if (recordToEdit && (recordToEdit.start_time || "").slice(0,5) === startTime) newRecord.start_time = recordToEdit.start_time
-		if (recordToEdit && (recordToEdit.end_time || "").slice(0,5) === endTime) newRecord.end_time = recordToEdit.end_time
-		if (!Number.isFinite(newRecord.daily_wage) || newRecord.daily_wage < 0 || !Number.isFinite(Number(mealAllowance)) || Number(mealAllowance) < 0) {
-			showToast("급여 입력값을 확인해주세요.", "error")
-			return
-		}
-
-		if (!preserveWage) {
-			const snapshot=makeCalculationSnapshot({
-				date:recordDate,start:newRecord.start_time,end:newRecord.end_time,
-				job:calculationJob,rate:appliedRate,rateId:appliedRateId,
-				wageType,baseWage:newRecord.daily_wage-Number(mealAllowance)
-			})
-			if (!snapshot) {showToast("계산 근거를 확인해주세요.", "error"); return}
-			newRecord.calculation_snapshot=snapshot
-		}
-
-		try {
-            if (recordId) {
-				// 기존 기록 업데이트
-				const { error } = await supabase.from("work_records").update(newRecord).eq("id", recordId).eq("user_id", session.user.id)
-				if (error) throw error
-				showToast("수정했어요", "success")
-			} else {
-				// 새 기록 삽입
-				const { error } = await supabase.from("work_records").insert([newRecord])
-				if (error) throw error
-				showToast("저장했어요", "success")
-			}
-            clearReportCache(); // 보고서 캐시 무효화
-            // Broadcast change for screens not subscribed or throttled
-            try { window.dispatchEvent(new Event('work-records-changed')) } catch (_) {}
-            onClose()
-            resetForm()
-		} catch (error) {
-			console.error("근무 기록 저장 오류:", error)
-			showToast("저장하지 못했어요", "error")
-		}
-	}
-
-	const handleDelete = async () => {
-		if (!recordId) {
-			showToast("삭제할 기록이 없어요", "error")
-			return
-		}
-
-		showConfirm("정말 삭제하시겠어요?", async () => {
-			try {
-				const { error } = await supabase.from("work_records").delete().eq("id", recordId).eq("user_id", session.user.id)
-
-				if (error) {
-					throw error
-				}
-
-				showToast("삭제했어요", "success")
-        clearReportCache(); // 보고서 캐시 무효화
-				onClose() // 모달 닫기
-				resetForm() // 폼 초기화
-			} catch (error) {
-				console.error("근무 기록 삭제 오류:", error)
-				showToast("삭제하지 못했어요", "error")
-			}
-		})
-	}
+const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, recordToEdit, size = "medium", prefill, onSaved }) => {
+ const {showModal,animateModal}=useDialogPresence(isOpen)
+ const {startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,isSaving,handleSave,handleDelete}=useRecordEditor({selectedDate,isOpen,onClose,session,jobs,recordToEdit,prefill,onSaved,strictClock:document.documentElement.dataset.refinement==="v03"})
 
     if (!showModal) return null
     const modalSizeClass = {
@@ -391,13 +24,62 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
         full: "max-w-full",
     }[size]
 
+    if(document.documentElement.dataset.refinement==="v03"){
+      const duration=getShiftDurationMinutes(startTime,endTime)
+      const validDuration=Number.isFinite(duration)&&duration>0
+      const currentJob=jobs.find(j=>j.id===selectedJobId)
+      return <div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex justify-center items-center z-layer-modal ledger-dialog-overlay ${animateModal?"opacity-100 pointer-events-auto":"opacity-0 pointer-events-none"}`}>
+        <div role="dialog" aria-modal="true" aria-labelledby="shift-editor-title" className="ledger-dialog-panel ledger-record-editor shift-editor">
+          <header className="shift-header">
+            <div><h2 id="shift-editor-title">{recordToEdit?"근무기록 편집":"새 근무기록"}</h2><p>{dayjs(selectedDate).format("YYYY년 M월 D일")}</p></div>
+            <button type="button" className="shift-close" aria-label="닫기" onClick={onClose}><span aria-hidden="true">×</span></button>
+          </header>
+          <div className="shift-body">
+            <section className="shift-section">
+              <h3>직업</h3>
+              <div className="shift-job-options" role="group" aria-label="직업 선택">
+                {jobs.length?jobs.map(job=><JobChoice key={job.id} job={job} selected={selectedJobId===job.id} onClick={()=>setSelectedJobId(job.id)}/>):<p>직업을 먼저 추가해 주세요.</p>}
+              </div>
+            </section>
+            <section className="shift-section">
+              <h3>근무시간</h3>
+              <div className="shift-time-pair">
+                <div className="shift-field"><label htmlFor="startTime">출근</label><ClockInput id="startTime" value={startTime} onChange={setStartTime}/></div>
+                <div className="shift-field"><label htmlFor="endTime">퇴근</label><ClockInput id="endTime" value={endTime} onChange={setEndTime}/></div>
+              </div>
+              {timeError?<p className="shift-warning" role="alert">출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.</p>:validDuration&&<p className="shift-time-detail" aria-live="polite">출퇴근 간격 <b>{formatDurationMinutes(duration)}</b>{endTime<startTime?" · 퇴근 시간은 다음 날입니다":""}</p>}
+            </section>
+            <section className="shift-section">
+              <div className="shift-section-title"><h3>임금 조건</h3><div className="shift-segment" role="group" aria-label="급여 방식"><button type="button" aria-pressed={wageType==="hourly"} onClick={()=>setWageType("hourly")}>시급제</button><button type="button" aria-pressed={wageType==="daily"} onClick={()=>setWageType("daily")}>일급제</button></div></div>
+              <div className="shift-money-pair">
+                <div className="shift-field"><label htmlFor={wageType==="hourly"?"hourlyRateDisplay":"fixedDailyWage"}>{wageType==="hourly"?(lockedHourly?"저장 당시 시급":recordToEdit&&preserveWage?"시급 이력 조회값":"적용 시급"):"일급"}</label>
+                  {wageType==="hourly"?<input id="hourlyRateDisplay" readOnly value={appliedRate!=null?appliedRate.toLocaleString()+"원":"—"}/>:<div className="shift-money-input"><input id="fixedDailyWage" type="number" inputMode="numeric" min="0" value={fixedDailyWage||""} onChange={e=>setFixedDailyWage(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div>}
+                </div>
+                <div className="shift-field"><label htmlFor="mealAllowance">식대 (선택)</label><div className="shift-money-input"><input id="mealAllowance" type="number" min="0" inputMode="numeric" value={mealAllowance||""} onChange={e=>setMealAllowance(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div></div>
+              </div>
+              {wageType==="hourly"&&legalMinimum!==null&&<p className={Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?"shift-warning":"shift-hint"}>{recordDate.slice(0,4)}년 최저임금 {legalMinimum.toLocaleString()}원/시간{Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?" · 설정 시급이 기준보다 낮습니다. 적용 대상 및 임금 구성을 확인하세요.":""}</p>}
+              {recordToEdit&&preserveWage&&!existingCalculation&&<p className="shift-hint">과거 계산 근거가 저장되지 않아 기존 임금액을 유지합니다.</p>}
+              {breakTimeInfo.breakMinutes>0&&<dl className="shift-break"><div><dt>예상 휴게시간</dt><dd>{formatBreakTime(breakTimeInfo.breakMinutes)} · {breakTimeInfo.isPaid?"유급":"무급"}</dd></div><div><dt>임금 반영</dt><dd>{wageType==="daily"?"일급에 영향 없음":breakTimeInfo.isPaid?"포함 "+breakTimeWageDiff.breakTimePaid.toLocaleString()+"원":"−"+breakTimeWageDiff.wageDifference.toLocaleString()+"원"}</dd></div></dl>}
+            </section>
+            <section className="shift-section shift-note"><label htmlFor="notes">메모 (선택)</label><textarea id="notes" rows="2" placeholder="근무 관련 메모" value={notes||""} onChange={e=>setNotes(e.target.value)}/></section>
+            {showRecalculationNotice&&<p className="shift-warning" role="status">근무 조건 변경으로 임금이 다시 계산됩니다. 기존 {(recordToEdit?.daily_wage||0).toLocaleString()}원 → {dailyWage.toLocaleString()}원</p>}
+            {imported&&<div className="calculator-import-review"><strong>계산기 입력값 확인</strong><p>시급 {imported.rate.toLocaleString()}원 · 무급 휴게 {imported.breakMinutes}분 · {imported.amount.toLocaleString()}원</p><p>장부 계산값: {dailyWage.toLocaleString()}원. 실제 저장은 선택한 직업의 시급·휴게 정책을 적용합니다.</p><label><input type="checkbox" checked={importConfirmed} onChange={e=>setImportConfirmed(e.target.checked)}/> 계산 조건과 저장 금액을 확인했습니다.</label></div>}
+          </div>
+          <footer className="shift-footer">
+            <div className="shift-total" aria-live="polite"><div><span>{recordToEdit&&preserveWage?"기록 임금":"예상 기록 임금"}</span>{currentJob&&<JobIdentity job={currentJob} variant="plain"/>}</div><strong>{dailyWage.toLocaleString()}<small>원</small></strong></div>
+            <div className="shift-actions">{recordId?<button type="button" className="shift-danger" onClick={handleDelete} disabled={isSaving}>삭제</button>:<button type="button" className="shift-reset" onClick={resetForm} disabled={isSaving}>초기화</button>}<div><button type="button" className="sigub-secondary" onClick={onClose} disabled={isSaving}>취소</button><button type="button" className="sigub-primary" onClick={handleSave} disabled={isSaving} aria-busy={isSaving}>{isSaving?"저장 중":"저장"}</button></div></div>
+          </footer>
+        </div>
+      </div>
+    }
+
 	return (
-		<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex justify-center items-center transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} overflow-y-auto p-4 z-layer-modal`}>
-			<div className={`bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 p-4 sm:p-6 w-full min-w-0 max-h-[calc(100dvh-2rem)] overflow-y-auto ${modalSizeClass} transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"} my-auto`}>
-				<div className="flex justify-between items-start mb-4">
+		<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex justify-center items-center transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} overflow-y-auto p-4 z-layer-modal ledger-dialog-overlay`}>
+			<div className={`ledger-dialog-panel ledger-record-editor bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 p-4 sm:p-6 w-full min-w-0 max-h-[calc(100dvh-2rem)] overflow-y-auto ${modalSizeClass} transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"} my-auto`}>
+				<div className="ledger-dialog-heading flex justify-between items-start mb-4">
 					<h2 className="text-xl font-bold text-dark-navy dark:text-white">{recordToEdit ? "근무 기록 편집" : "새 근무 기록"}</h2>
-					<button onClick={onClose} className="text-medium-gray dark:text-light-gray hover:text-dark-navy dark:hover:text-white text-2xl transition-all duration-200 ease-in-out transform hover:scale-105">
-						&times;
+					<button aria-label="닫기" onClick={onClose} className="text-medium-gray dark:text-light-gray hover:text-dark-navy dark:hover:text-white text-2xl transition-all duration-200 ease-in-out transform hover:scale-105">
+						<span aria-hidden="true" className="ledger-close-mark">×</span>
 					</button>
 				</div>
 				<div className="space-y-4">
@@ -494,7 +176,7 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 							<label htmlFor="startTime" className="block text-sm font-medium text-medium-gray dark:text-light-gray">
 								출근 시간
 							</label>
-                            <DatePicker
+                            {document.documentElement.dataset.refinement === "v03" ? <ClockInput id="startTime" value={startTime} onChange={setStartTime}/> : <DatePicker
 								id="startTime"
                                 selected={/^\d{2}:\d{2}$/.test(startTime) ? (parseHHmm(startTime)?.toDate() || null) : null}
                                 onChange={(date) => {
@@ -510,13 +192,13 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 								timeFormat="HH:mm"
 								className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-md focus:outline-none focus:ring-mint-green focus:border-mint-green sm:text-sm bg-white dark:bg-charcoal-gray text-dark-navy dark:text-white"
 								inputProps={{ autoComplete: "off" }}
-							/>
+							/>}
 						</div>
 						<div className="flex-1">
 							<label htmlFor="endTime" className="block text-sm font-medium text-medium-gray dark:text-light-gray">
 								퇴근 시간
 							</label>
-                            <DatePicker
+                            {document.documentElement.dataset.refinement === "v03" ? <ClockInput id="endTime" value={endTime} onChange={setEndTime}/> : <DatePicker
 								id="endTime"
                                 selected={/^\d{2}:\d{2}$/.test(endTime) ? (parseHHmm(endTime)?.toDate() || null) : null}
                                 onChange={(date) => {
@@ -532,7 +214,7 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 								timeFormat="HH:mm"
 								className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-md focus:outline-none focus:ring-mint-green focus:border-mint-green sm:text-sm bg-white dark:bg-charcoal-gray text-dark-navy dark:text-white"
 								inputProps={{ autoComplete: "off" }}
-							/>
+							/>}
 						</div>
 					</div>
 					{timeError && <p className="text-red-500 text-xs mt-1" role="alert">출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.</p>}
@@ -554,7 +236,6 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 						/>
 					</div>
 
-					
 					<div>
 						<label htmlFor="notes" className="block text-sm font-medium text-medium-gray dark:text-light-gray">
 							비고
@@ -631,13 +312,18 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 					</div>
 				)}
 
-                <div className="mt-6 flex flex-col-reverse gap-3">
+                {imported&&<div className="calculator-import-review">
+                  <strong>계산기 입력값 확인</strong><p>시급 {imported.rate.toLocaleString()}원 · 무급 휴게 {imported.breakMinutes}분 · {imported.amount.toLocaleString()}원</p>
+                  <p>장부 계산값: {dailyWage.toLocaleString()}원. 실제 저장은 선택한 직업의 시급·휴게 정책을 적용합니다.</p>
+                  <label><input type="checkbox" checked={importConfirmed} onChange={e=>setImportConfirmed(e.target.checked)}/> 계산 조건과 저장 금액을 확인했습니다.</label>
+                </div>}
+                <div className="mt-6 flex flex-col-reverse gap-3 v02-record-actions ledger-dialog-actions">
 					{recordId && (
                         <button onClick={handleDelete} className="w-full px-6 py-3 text-white bg-coral-pink rounded-full font-medium hover:bg-coral-pink-dark focus:outline-none focus:ring-2 focus:ring-coral-pink focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
 							삭제
 						</button>
 					)}
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 v02-record-action-group">
                         <button onClick={onClose} className="w-full px-3 py-2 bg-medium-gray text-white rounded-full font-medium hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-medium-gray focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
 							취소
 						</button>
@@ -648,10 +334,10 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
 							초기화
 						</button>
 						<button
-							onClick={handleSave}
+							onClick={handleSave} disabled={isSaving} aria-busy={isSaving}
                             className="w-full px-3 py-2 bg-mint-green text-white rounded-full font-medium hover:bg-mint-green-dark focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-opacity-50 transition-all duration-200 
      ease-in-out transform hover:scale-105">
-							저장
+							{isSaving?"저장 중":"저장"}
 						</button>
 					</div>
 				</div>

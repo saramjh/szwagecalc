@@ -1,3 +1,4 @@
+import {JobIdentity} from "./JobIdentity"
 import React from "react"
 import { getCurrentWeekProgress, formatWeekRange } from "../utils/weeklyAllowance"
 import { Calendar, AlertTriangle } from "lucide-react"
@@ -33,7 +34,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
   const currentWeek = formatWeekRange(dayjs(selectedDate).startOf('isoWeek'), selectedDate)
 
   return (
-    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl p-4 border border-blue-200 dark:border-blue-700">
+    <div className="ledger-allowance bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl p-4 border border-blue-200 dark:border-blue-700">
       <div className="flex items-center justify-between mb-3">
       <h3 className="text-base font-semibold text-blue-900 dark:text-blue-100 flex items-center">
             <Calendar className="w-4 h-4 mr-2" />
@@ -63,16 +64,10 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
           const progressPercent = Math.min(100, (progress.totalWorkHours / minHours) * 100)
 
           return (
-            <div key={job.id} className="bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm">
+            <div key={job.id} className="ledger-allowance-job bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <div 
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: job.color }}
-                  ></div>
-                  <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                    {job.job_name}
-                  </span>
+                  <JobIdentity job={job}/>
                   {progress.hasUnexcusedAbsence && (
                     <span className="text-xs bg-red-100 text-red-800 px-1.5 py-0.5 rounded-full dark:bg-red-900/30 dark:text-red-400 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />

@@ -69,3 +69,14 @@ test('same start and end clock is blocked without any write',async()=>{
   expect(mockInsert).not.toHaveBeenCalled()
   expect(await screen.findByText('출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.')).toBeTruthy()
 })
+
+test('refreshing the jobs list does not discard an unsaved draft',async()=>{
+ const props={selectedDate:new Date('2026-12-03T08:00:00'),isOpen:true,onClose:jest.fn(),session:{user:{id:'test-user'}},jobs:[job],recordToEdit:null}
+ const {rerender}=render(<DailyRecordModal {...props}/>)
+ fireEvent.change(await screen.findByLabelText('startTime'),{target:{value:'08:30'}})
+ fireEvent.change(screen.getByLabelText('endTime'),{target:{value:'17:30'}})
+ rerender(<DailyRecordModal {...props} jobs={[{...job,job_name:'갱신된 직업'}]}/>)
+ expect(screen.getByLabelText('startTime').value).toBe('08:30')
+ expect(screen.getByLabelText('endTime').value).toBe('17:30')
+ expect(mockInsert).not.toHaveBeenCalled()
+})

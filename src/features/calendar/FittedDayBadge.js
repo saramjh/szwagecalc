@@ -1,0 +1,49 @@
+import React,{useLayoutEffect,useRef} from "react"
+import {formatDurationMinutes} from "../../utils/formatDuration"
+
+// Fit to the actual slot, not the screen width. Measure rendered glyphs, including
+// decimal digits and the unit. Keep the full value and a circular record count.
+// A rare long value gets a two-line badge rather than unreadably tiny type.
+export default function FittedDayBadge({count,hours,minutes}){
+ const pill=useRef(null),slot=useRef(null),value=useRef(null),counter=useRef(null)
+ useLayoutEffect(()=>{
+  const p=pill.current,s=slot.current,v=value.current,c=counter.current
+  if(!p||!s||!v||!c)return
+  let disposed=false
+  const fit=()=>{
+   if(disposed||p.clientWidth===0)return
+   p.dataset.stacked="false";p.dataset.wrapped="false"
+   const rootSize=parseFloat(getComputedStyle(document.documentElement).fontSize)||16
+   const countSize=rootSize*11/16
+   c.style.fontSize=countSize+"px"
+   c.style.setProperty("--badge-count-size",Math.max(countSize+4,Math.ceil(c.textContent.length*countSize*.72)+4)+"px")
+   const preferred=rootSize*(p.clientWidth>=72?13:12)/16
+   const floor=rootSize*11/16
+   v.style.fontSize=preferred+"px"
+   const fits=()=>v.getBoundingClientRect().width<=s.getBoundingClientRect().width+.2
+   v.textContent=formatDurationMinutes(minutes)
+   if(fits())return
+   v.textContent=hours+"h"
+   if(fits())return
+   v.style.fontSize=floor+"px"
+   if(fits())return
+   p.dataset.stacked="true"
+   v.style.fontSize=preferred+"px"
+   if(!fits())v.style.fontSize=floor+"px"
+   // Very large accessibility text may require a wrapped value. Never shrink
+   // below the minimum; the containing date cell can grow vertically.
+   p.dataset.wrapped=String(!fits())
+
+  }
+  fit()
+  const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(fit):null
+  observer?.observe(p.parentElement)
+  window.addEventListener("resize",fit)
+  document.fonts?.ready?.then(fit)
+  return()=>{disposed=true;observer?.disconnect();window.removeEventListener("resize",fit)}
+ },[count,hours,minutes])
+ return <span className="badge-pill fitted-day-badge" ref={pill}>
+  <span className="badge-count" ref={counter}>{count}</span>
+  <span className="badge-hours-slot" ref={slot}><span className="badge-text" ref={value}>{hours}h</span></span>
+ </span>
+}

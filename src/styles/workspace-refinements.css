@@ -1,0 +1,858 @@
+/* V03: accountable work ledger. Semantic mint, tabular figures, restrained motion.
+   Scoped so V02 and original baseline remain directly comparable. */
+html[data-refinement=v03]{
+
+ --v02-motion:cubic-bezier(.16,1,.3,1);--v02-press:80ms;--v02-release:240ms;
+
+}
+
+html[data-refinement=v03] body{font-family:var(--ledger-font);font-feature-settings:"tnum" 1;font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .sigub-brand{letter-spacing:-.04em;font-weight:750}
+html[data-refinement=v03] .v02-total strong{letter-spacing:-.045em;font-weight:700}
+html[data-refinement=v03] .v02-summary{padding-bottom:14px;gap:var(--space-4)}
+html[data-refinement=v03] .v02-month-meta{font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .v02-content{gap:var(--space-4)}
+html[data-refinement=v03] .v02-grid .calendar-cell-inner{transition:transform 240ms var(--v02-motion),border-color 120ms,background-color 140ms}
+html[data-refinement=v03] .v02-grid button:active{transform:scale(.955);transition:transform 80ms cubic-bezier(.2,.75,.4,1)}
+html[data-refinement=v03] .v02-grid .calendar-day{letter-spacing:-.025em}
+html[data-refinement=v03] .v02-grid .badge-pill{font-variant-numeric:tabular-nums}
+@media(min-width:1000px){
+ html[data-refinement=v03] .v02-workspace{padding-top:18px;gap:var(--space-6);grid-template-columns:192px minmax(0,1fr)}
+ html[data-refinement=v03] .v02-calendar{padding:var(--space-4)}
+ html[data-refinement=v03] .v02-grid .calendar-cell{height:clamp(74px,calc((100dvh - 410px)/6),100px)}
+ html[data-refinement=v03] .v02-day-details{bottom:6px;gap:2px}
+ html[data-refinement=v03] .v02-grid .calendar-day{padding-top:22px}
+}
+/* One scroll owner. Header/footer remain reachable at 320x568 or short landscape.
+   Long content intentionally scrolls vertically; no nested lists or fixed min width. */
+html[data-refinement=v03] .payroll-overlay{padding:clamp(4px,2vw,16px);align-items:center;overscroll-behavior:contain}
+html[data-refinement=v03] .payroll-panel{
+ display:flex;flex-direction:column;width:min(100%,520px);max-width:100%!important;min-width:0;max-height:calc(100dvh - 2*clamp(4px,2vw,16px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+ padding:0!important;margin:0!important;overflow:hidden!important;box-sizing:border-box;
+}
+html[data-refinement=v03] .payroll-header{flex:0 0 auto;gap:var(--space-2);margin:0;padding:clamp(10px,2.8vw,18px);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .payroll-header h2{font-size:clamp(16px,4.5vw,20px);line-height:1.3;min-width:0;overflow-wrap:anywhere}
+html[data-refinement=v03] .payroll-header button{flex:0 0 44px;width:44px;height:44px;font-size:var(--type-title);line-height:1;display:grid;place-items:center}
+html[data-refinement=v03] .payroll-body{min-width:0;min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:clamp(8px,3vw,18px);scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}
+html[data-refinement=v03] .payroll-body>*{min-width:0;max-width:100%}
+html[data-refinement=v03] .payroll-body .flex{gap:6px;min-width:0;flex-wrap:wrap}
+html[data-refinement=v03] .payroll-body .flex>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+html[data-refinement=v03] .payroll-body .whitespace-nowrap{white-space:normal}
+html[data-refinement=v03] .payroll-body .flex-shrink-0{flex-shrink:1}
+html[data-refinement=v03] .payroll-body .text-xl{font-size:clamp(15px,4.3vw,20px);line-height:1.35}
+html[data-refinement=v03] .payroll-body .text-lg{font-size:clamp(14px,3.9vw,18px);line-height:1.4}
+html[data-refinement=v03] .payroll-body .text-base{font-size:clamp(13px,3.7vw,16px);line-height:1.45}
+html[data-refinement=v03] .payroll-body .p-4{padding:clamp(8px,2.8vw,16px)}
+html[data-refinement=v03] .payroll-body .p-3{padding:clamp(8px,2.4vw,12px)}
+html[data-refinement=v03] .payroll-body .mb-6{margin-bottom:clamp(12px,3vw,20px)}
+html[data-refinement=v03] .payroll-body .shadow-sm{box-shadow:none}
+html[data-refinement=v03] .payroll-filters button{min-height:44px;padding:6px clamp(8px,2.8vw,14px);font-size:var(--type-control);white-space:normal;overflow-wrap:anywhere;text-align:start}
+html[data-refinement=v03] .payroll-record-list{max-height:none!important;overflow:visible!important;padding:0;border:0}
+html[data-refinement=v03] .payroll-footer{flex:0 0 auto;margin:0;padding:8px clamp(10px,3vw,18px);border-top:1px solid var(--line)}
+html[data-refinement=v03] .payroll-footer button{width:100%;min-height:44px;padding:9px;font-size:var(--type-body);line-height:1.4}
+@media(max-height:420px){html[data-refinement=v03] .payroll-header{padding:var(--space-1) 10px}html[data-refinement=v03] .payroll-footer{padding:var(--space-1) 10px}}
+/* A quiet editorial line below the ledger, not a new dashboard or blocking alert. */
+.rights-note{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0 var(--space-3);display:grid;gap:7px;color:var(--ink);min-width:0}
+.rights-top{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.rights-label{font-size:var(--type-label);font-weight:650;color:var(--muted);letter-spacing:-.015em}
+.rights-pager{display:flex;align-items:center;gap:2px;color:var(--muted);font-size:var(--type-caption)}
+.rights-pager button,.rights-dialog-header button,.rights-dialog-footer button{display:flex;align-items:center;justify-content:center;gap:var(--space-1);min-width:44px;min-height:44px;border-radius:8px;touch-action:manipulation;transition:transform 240ms var(--v02-motion),background 140ms}
+.rights-message{font-size:clamp(15px,3.7vw,17px);font-weight:650;line-height:1.55;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere;animation:rights-in 180ms var(--v02-motion)}
+.rights-link{justify-self:start;display:inline-flex;align-items:center;gap:3px;min-height:44px;color:var(--accent);font-size:var(--type-control);font-weight:600}
+.rights-dialog{padding:0;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:12px;width:min(520px,calc(100vw - 16px));max-height:calc(100dvh - 16px);margin:auto;box-shadow:0 18px 60px #0003;overflow:hidden}
+.rights-dialog[open]{display:flex;flex-direction:column;animation:rights-in 240ms var(--v02-motion)}
+.rights-dialog::backdrop{background:#10191477}
+.rights-dialog-header,.rights-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-2) 14px;flex:0 0 auto;border-bottom:1px solid var(--line);font-size:var(--type-control);color:var(--muted)}
+.rights-dialog-header{position:static}
+.rights-dialog-body{overflow-y:auto;min-height:0;overscroll-behavior:contain;padding:18px;display:grid;gap:var(--space-3);word-break:keep-all;overflow-wrap:anywhere}
+.rights-dialog h2{font-size:clamp(19px,5vw,23px);line-height:1.45;font-weight:700;letter-spacing:-.03em}
+.rights-dialog h3{font-size:var(--type-control);font-weight:650;color:var(--accent)}
+.rights-dialog p{font-size:var(--type-body);line-height:1.65}
+.rights-sources{display:grid;gap:var(--space-2);border-top:1px solid var(--line);padding-top:var(--space-3)}
+.rights-sources a{display:flex;align-items:center;gap:5px;color:var(--accent);font-size:var(--type-control);min-height:32px}
+.rights-sources small{font-size:var(--type-caption);color:var(--muted);line-height:1.5}
+.rights-dialog-footer{border-bottom:0;border-top:1px solid var(--line)}
+.rights-dialog-footer button:last-child{background:var(--tint);color:var(--accent);padding:0 var(--space-3);font-weight:600}
+.rights-note button:active,.rights-dialog button:active{transform:scale(.96);transition-duration:80ms}
+.rights-note button:focus-visible,.rights-dialog button:focus-visible,.rights-dialog a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes rights-in{from{opacity:.45;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(hover:hover){.rights-pager button:hover,.rights-dialog-header button:hover{background:var(--soft)}}
+@media(prefers-reduced-motion:reduce){html[data-refinement=v03] *,html[data-refinement=v03] *::before,html[data-refinement=v03] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Semantic ledger accents instead of the old high-saturation financial green.
+   Work-row backgrounds are shared surfaces, not independent decorative cards. */
+html[data-refinement=v03] .payroll-panel .text-mint-green,
+html[data-refinement=v03] .payroll-panel .text-green-600,
+html[data-refinement=v03] .payroll-panel .text-green-700{color:var(--accent)!important}
+html[data-refinement=v03] .payroll-body .bg-white,
+html[data-refinement=v03] .payroll-body .bg-gray-50{background:var(--soft)!important;border-radius:8px}
+html[data-refinement=v03] .payroll-record-list>div{background:transparent!important;border-radius:0!important;border-bottom:1px solid var(--line);margin-bottom:0;padding:var(--space-3) 6px}
+html[data-refinement=v03] .payroll-record-list>div:last-child{border-bottom:0}
+html[data-refinement=v03] .payroll-body .rounded-full{border-radius:5px!important}
+html[data-refinement=v03] .payroll-body .text-dark-navy{color:var(--ink)!important}
+html[data-refinement=v03] .payroll-body .text-medium-gray{color:var(--muted)!important}
+html[data-refinement=v03] .payroll-header button{color:var(--muted)}
+html[data-refinement=v03] .payroll-overlay .payroll-panel{font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .payroll-panel button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Calendar signature: circular count + exact hours, stretched to the cell's
+   inner horizontal width. The hours slot owns its available space. */
+html[data-refinement=v03] .v02-grid .calendar-badge{
+ left:2px;right:2px;top:1px;justify-content:stretch;
+}
+html[data-refinement=v03] :is(.v02-grid,.public-demo-calendar) .fitted-day-badge{
+ display:grid;grid-auto-flow:row;grid-template-columns:auto minmax(0,1fr);align-items:center;
+ width:100%;min-width:0;max-width:100%;height:auto;min-height:16px;
+ padding:1px;gap:1px;border-radius:9999px;
+ background:var(--sheet);color:var(--count-ink);transform:none;
+ line-height:1;box-sizing:border-box;
+}
+html[data-refinement=v03] :is(.v02-grid,.public-demo-calendar) .fitted-day-badge .badge-count{
+ display:grid;place-items:center;width:var(--badge-count-size,12px);
+ height:var(--badge-count-size,12px);min-width:0;padding:0;aspect-ratio:1;
+ border-radius:50%;line-height:1;font-weight:650;box-sizing:border-box;
+}
+html[data-refinement=v03] .badge-hours-slot{
+ display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;
+}
+html[data-refinement=v03] .fitted-day-badge .badge-text{
+ display:inline-block;flex:0 0 auto;white-space:nowrap;line-height:1;
+ letter-spacing:0;font-variant-numeric:tabular-nums;font-weight:600;
+}
+html[data-refinement=v03] :is(.v02-grid,.public-demo-calendar) .fitted-day-badge[data-stacked=true]{
+ grid-template-columns:minmax(0,1fr);justify-items:center;gap:1px;
+ border-radius:7px;padding:2px 1px;
+}
+html[data-refinement=v03] .fitted-day-badge[data-stacked=true] .badge-hours-slot{width:100%}
+/* Exceptional overflow layout only: make space instead of clipping or hiding a value.
+   Normal cells preserve the owner's central date and full-width top badge. */
+html[data-refinement=v03] .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:76px}
+html[data-refinement=v03] .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{padding-top:var(--space-6)}
+@media(min-width:701px){
+ html[data-refinement=v03] .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .v02-day-details{display:none}
+}
+/* A tall exceptional badge must never transfer its height into column width
+   through the legacy cell aspect ratio. Keep all seven tracks aligned. */
+html[data-refinement=v03] .v02-grid .calendar-cell{width:100%;max-width:100%;min-width:0}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-grid:has(.fitted-day-badge[data-stacked=true]) .calendar-cell{
+  aspect-ratio:auto;height:76px;min-height:76px;
+ }
+}
+
+/* Fold-first ledger: monthly summary + subordinate one-line article link.
+   The seven columns and actual recorded figures remain the primary interface. */
+html[data-refinement=v03] .v02-summary{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--space-3);
+ padding:var(--space-1) 0 var(--space-2);
+}
+html[data-refinement=v03] .v02-month-meta{justify-content:space-between;gap:var(--space-3);width:100%;margin:0;justify-self:stretch}
+html[data-refinement=v03] .v02-month-meta>div{min-width:0}
+html[data-refinement=v03] .v02-month-meta dd{white-space:normal;overflow-wrap:anywhere}
+html[data-refinement=v03] .rights-note-compact{
+ display:flex;align-items:center;gap:var(--space-2);padding:0;border:0;border-bottom:1px solid var(--line);
+ min-width:0;min-height:36px;margin-top:-8px;
+}
+html[data-refinement=v03] .rights-note-compact .rights-label{flex:0 0 auto;font-size:var(--type-caption)}
+html[data-refinement=v03] .rights-note-compact .rights-link{
+ flex:1 1 auto;min-width:0;min-height:36px;justify-content:flex-start;color:var(--muted);font-size:var(--type-label);font-weight:500;
+}
+html[data-refinement=v03] .rights-note-compact .rights-link span{min-width:0;overflow:visible;text-overflow:clip;white-space:normal}
+html[data-refinement=v03] .rights-note-compact .rights-link svg{flex-shrink:0}
+html[data-refinement=v03] .rights-note-compact .rights-pager{flex-shrink:0;gap:0}
+html[data-refinement=v03] .rights-note-compact .rights-pager button{min-width:32px;min-height:36px}
+html[data-refinement=v03] .v03-weekly{min-width:0;display:grid;gap:var(--space-2)}
+html[data-refinement=v03] .v03-weekly>div:first-child{margin-top:0}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-workspace{padding-top:var(--space-1)}
+ html[data-refinement=v03] .v02-content{gap:var(--space-1)}
+ html[data-refinement=v03] .v02-summary{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:var(--space-2);padding:0 0 var(--space-1)}
+ html[data-refinement=v03] .v02-total{gap:2px}
+ html[data-refinement=v03] .v02-total>span{font-size:var(--type-caption)}
+ html[data-refinement=v03] .v02-total strong{font-size:clamp(20px,6.1vw,30px);letter-spacing:-.04em;line-height:1.16}
+ html[data-refinement=v03] .v02-total small{font-size:var(--type-caption);margin-left:2px}
+ html[data-refinement=v03] .v02-month-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;align-content:center;justify-items:stretch}
+ html[data-refinement=v03] .v02-month-meta>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:var(--space-1);width:100%}
+ html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-dense);min-width:0;white-space:nowrap}
+ html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-caption);font-weight:600;text-align:right;line-height:1.25;margin:0;min-width:0;max-width:100%;justify-self:end}
+ html[data-refinement=v03] .rights-note-compact{margin-top:0;min-height:32px;gap:var(--space-1)}
+ html[data-refinement=v03] .rights-note-compact .rights-link{min-height:32px;font-size:var(--type-caption)}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{min-height:32px}
+ html[data-refinement=v03] .v02-month-controls{margin-bottom:var(--space-1)}
+ html[data-refinement=v03] .v02-month-controls h1{font-size:var(--type-section)}
+ html[data-refinement=v03] .v02-month-controls button{min-height:36px}
+ html[data-refinement=v03] .v02-weekdays{padding-bottom:var(--space-1);font-size:var(--type-caption)}
+ html[data-refinement=v03] .v02-grid .calendar-cell,
+ html[data-refinement=v03] .v02-grid:has(.fitted-day-badge[data-stacked=true]) .calendar-cell{
+  aspect-ratio:auto;height:100%;min-height:0;
+ }
+ html[data-refinement=v03] .v02-grid{grid-auto-rows:minmax(var(--fit-row,52px),auto)}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:60px}
+ html[data-refinement=v03] .v02-grid .calendar-day{top:16px;padding:0;align-items:center}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:30px;padding:0}
+ html[data-refinement=v03] .v02-legend{margin-top:0;gap:6px}
+ html[data-refinement=v03] .v03-weekly{margin-top:var(--space-2)}
+}
+
+/* Exact-minute keyboard input and optional native picker. */
+html[data-refinement=v03] .sigub-clock-input{min-width:0;display:grid;gap:var(--space-1);margin-top:var(--space-1)}
+html[data-refinement=v03] .sigub-clock-line{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--sheet);min-width:0}
+html[data-refinement=v03] .sigub-clock-line:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+html[data-refinement=v03] .sigub-clock-line input{min-width:0;width:100%;min-height:44px;border:0!important;box-shadow:none!important;outline:none;padding:6px var(--space-2);font-size:var(--type-body);letter-spacing:.03em;font-variant-numeric:tabular-nums;background:transparent!important}
+html[data-refinement=v03] .sigub-clock-line button{display:grid;place-items:center;min-height:44px;color:var(--muted)}
+html[data-refinement=v03] .sigub-clock-picker{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1)}
+html[data-refinement=v03] .sigub-clock-picker input{min-width:0;max-width:100%;min-height:44px;font-size:var(--type-body)}
+html[data-refinement=v03] .sigub-clock-picker button{min-height:44px;padding:var(--space-1) var(--space-2)}
+html[data-refinement=v03] .sigub-clock-input small{font-size:var(--type-caption);color:#a64b42}
+html.dark[data-refinement=v03] .sigub-clock-input small{color:#e6a49a}
+
+/* Reports are document-flow pages, not overlays. Shared domain components
+   retain their calculations, filtering and export actions. */
+html[data-refinement=v03] .v03-route-content{min-width:0}
+html[data-refinement=v03] .v03-route-content[hidden]{display:none}
+html[data-refinement=v03] .v03-route-page{min-width:0;color:var(--ink);animation:rights-in 180ms var(--v02-motion)}
+html[data-refinement=v03] .payroll-page .payroll-panel{width:100%;max-width:none!important;max-height:none!important;overflow:visible!important;border:0;background:transparent;box-shadow:none;margin:0}
+html[data-refinement=v03] .payroll-page .payroll-body{overflow:visible;flex:initial;padding:var(--space-3) 0}
+html[data-refinement=v03] .payroll-page .payroll-header{padding:6px 0 var(--space-3)}
+html[data-refinement=v03] .payroll-page .payroll-header h2{font-size:clamp(19px,5vw,26px)}
+html[data-refinement=v03] .analytics-page-panel{min-width:0}
+html[data-refinement=v03] .analytics-page .analytics-header{padding:6px 0 var(--space-3);overflow:hidden}
+html[data-refinement=v03] .analytics-page .analytics-header h2{color:var(--ink)}
+html[data-refinement=v03] .analytics-page .analytics-header>div:first-child{display:none}
+html[data-refinement=v03] .analytics-page .analytics-header>div:nth-child(2){color:var(--ink)}
+html[data-refinement=v03] .analytics-page .analytics-period,html[data-refinement=v03] .analytics-page .analytics-tabs{background:transparent;padding-inline:0}
+html[data-refinement=v03] .analytics-page .analytics-period>div,html[data-refinement=v03] .analytics-page .analytics-tabs>div{flex-wrap:wrap;overflow:visible;gap:var(--space-1)}
+html[data-refinement=v03] .analytics-page .analytics-page-content{padding-inline:0;min-width:0}
+html[data-refinement=v03] .analytics-page .analytics-footer{padding-inline:0;background:transparent}
+html[data-refinement=v03] .rights-article-page{max-width:720px;margin:0 auto;padding:var(--space-2) 0 var(--space-6)}
+html[data-refinement=v03] .rights-breadcrumb{display:flex;align-items:center;gap:var(--space-2);font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rights-breadcrumb button{display:flex;align-items:center;gap:3px;min-height:44px}
+html[data-refinement=v03] .rights-article-page h1{font-size:clamp(23px,5vw,32px);line-height:1.35;letter-spacing:-.035em;font-weight:700;margin:var(--space-3) 0 var(--space-5)}
+html[data-refinement=v03] .rights-article-page h2{font-size:var(--type-section);line-height:1.4;font-weight:650;margin:26px 0 var(--space-2)}
+html[data-refinement=v03] .rights-article-page p{font-size:var(--type-body);line-height:1.8;overflow-wrap:anywhere;word-break:keep-all}
+html[data-refinement=v03] .rights-article-page .rights-editorial-note,html[data-refinement=v03] .rights-article-page small{font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rights-article-sources{display:grid;gap:var(--space-1);margin-bottom:var(--space-4)}
+html[data-refinement=v03] .rights-article-sources a{display:flex;align-items:center;gap:5px;min-height:36px;color:var(--accent);font-size:var(--type-body);overflow-wrap:anywhere}
+html[data-refinement=v03] .rights-discussion-placeholder{border-top:1px solid var(--line);margin-top:var(--space-7)}
+html[data-refinement=v03] .rights-article-next{display:flex;justify-content:space-between;gap:var(--space-2);border-top:1px solid var(--line);margin-top:var(--space-6)}
+html[data-refinement=v03] .rights-article-next button{display:flex;align-items:center;gap:var(--space-1);min-height:44px;font-size:var(--type-control);color:var(--accent)}
+html[data-refinement=v03] .rights-article-index{display:grid;margin-top:var(--space-4)}
+html[data-refinement=v03] .rights-article-index button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:var(--space-1);border-bottom:1px solid var(--line);padding:14px 0}
+html[data-refinement=v03] .rights-article-index button small{grid-column:1/-1}
+
+/* Keep the established top-right management entry. No redundant fourth tab. */
+html[data-refinement=v03] .sigub-preview-account{display:flex;align-items:center;gap:10px;min-width:0}
+html[data-refinement=v03] .sigub-profile{position:relative;flex-shrink:0}
+html[data-refinement=v03] .sigub-profile-trigger{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);transition:transform 240ms var(--v02-motion)}
+html[data-refinement=v03] .sigub-profile-trigger:active{transform:scale(.94)}
+html[data-refinement=v03] .sigub-avatar{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--tint);color:var(--accent);overflow:hidden}
+html[data-refinement=v03] .sigub-avatar img{width:100%;height:100%;object-fit:cover}
+html[data-refinement=v03] .sigub-profile-menu{position:absolute;top:calc(100% + 4px);right:0;width:min(248px,calc(100vw - 24px));max-height:calc(100dvh - 66px);overflow:auto;overscroll-behavior:contain;z-index:60;padding:var(--space-1);background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 36px #0002;animation:rights-in 180ms var(--v02-motion)}
+html[data-refinement=v03] .sigub-profile-identity{display:grid;gap:var(--space-1);padding:var(--space-3);border-bottom:1px solid var(--line);margin-bottom:0}
+html[data-refinement=v03] .sigub-profile-identity strong{font-size:var(--type-body);overflow-wrap:anywhere}
+html[data-refinement=v03] .sigub-profile-identity small{font-size:var(--type-caption);color:var(--muted)}
+html[data-refinement=v03] .sigub-profile-menu button{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);min-height:var(--control-height);width:100%;font-size:var(--type-control);text-align:left;border-radius:var(--control-radius)}
+html[data-refinement=v03] .sigub-profile-menu button:hover{background:var(--soft)}
+html[data-refinement=v03] .sigub-profile-menu button:focus-visible,html[data-refinement=v03] .sigub-profile-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-refinement=v03] .sigub-profile-menu p{font-size:var(--type-caption);color:var(--muted);padding:var(--space-2)}
+html[data-refinement=v03] .sigub-profile-logout{color:var(--muted)}
+html.dark[data-refinement=v03] .sigub-profile-logout{color:var(--muted)}
+html[data-refinement=v03] .v02-nav button:last-child{margin-top:0}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-refinement=v03] .sigub-header-inner{padding-block:var(--space-1)}
+ html[data-refinement=v03] .sigub-preview-account{gap:2px}
+}
+html[data-refinement=v03] .rights-case{border-left:2px solid var(--accent);padding:var(--space-1) 0 var(--space-1) var(--space-3);display:grid;gap:6px}
+html[data-refinement=v03] .rights-case h3{font-size:var(--type-body);font-weight:650}
+html[data-refinement=v03] .rights-case a{display:flex;gap:var(--space-1);align-items:center;color:var(--accent);min-height:44px;font-size:var(--type-control)}
+
+/* Rights search lives only in the secondary editorial index, never on the ledger. */
+html[data-refinement=v03] .rights-search{margin-top:18px;display:grid;gap:var(--space-2);min-width:0}
+html[data-refinement=v03] .rights-search label{font-size:var(--type-control);font-weight:600;color:var(--ink)}
+html[data-refinement=v03] .rights-search-field{display:flex;align-items:center;gap:var(--space-2);min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:0 0 0 var(--space-3);color:var(--muted)}
+html[data-refinement=v03] .rights-search-field:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+html[data-refinement=v03] .rights-search-field>svg{flex:none}
+html[data-refinement=v03] .rights-search-field input{flex:1;min-width:0;width:100%;min-height:46px;font-size:var(--type-body);background:transparent;border:0;outline:none;box-shadow:none;color:var(--ink);padding:6px var(--space-2) 6px 0}
+html[data-refinement=v03] .rights-search-field input::-webkit-search-cancel-button{display:none}
+html[data-refinement=v03] .rights-search-field button{display:grid;place-items:center;width:44px;min-height:44px;flex:none}
+html[data-refinement=v03] .rights-search .rights-search-count{font-size:var(--type-label);color:var(--muted);line-height:1.4}
+html[data-refinement=v03] .rights-search+.rights-article-index{margin-top:var(--space-1)}
+html[data-refinement=v03] .rights-article-index button span{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+html[data-refinement=v03] .rights-search-empty{padding:22px 0}
+html[data-refinement=v03] .rights-search-empty p{font-size:var(--type-control);color:var(--muted);margin-top:6px}
+html[data-refinement=v03] .rights-search-empty button{display:inline-flex;min-height:44px;align-items:center;color:var(--accent);border:0;padding:var(--space-1) 0}
+
+/* Shared ledger language: semantic surfaces, one 4px rhythm, no decorative
+   elevation on document-flow content. Existing heatmap and job colors retain meaning. */
+html[data-refinement=v03]{
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
+ --radius:12px;--control-radius:8px;--section-title:16px;--page-title:24px;--control-height:44px;
+}
+html[data-refinement=v03] .sigub-header{background:var(--sheet);color:var(--ink);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .v03-route-page{width:100%;max-width:none;margin:0;padding:0 0 var(--space-6);color:var(--ink)}
+html[data-refinement=v03] .ledger-page-header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:0 0 var(--space-3)!important;margin:0 0 var(--space-3)!important;border-bottom:1px solid var(--line);background:transparent!important;background-image:none!important;color:var(--ink)!important;min-width:0}
+html[data-refinement=v03] .ledger-page-header h2,html[data-refinement=v03] .ledger-page-title{font-size:var(--page-title)!important;font-weight:650;line-height:1.35;letter-spacing:-.025em;color:var(--ink)!important;margin:0}
+html[data-refinement=v03] .analytics-page .ledger-page-header h2 svg{display:none}
+html[data-refinement=v03] .ledger-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);min-width:0}
+html[data-refinement=v03] .ledger-section-heading h2,html[data-refinement=v03] .ledger-section-heading h3{font-size:var(--section-title);font-weight:650;line-height:1.4;letter-spacing:-.02em}
+html[data-refinement=v03] .ledger-section-heading strong{font-size:var(--type-section);font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+html[data-refinement=v03] .ledger-section{display:grid;gap:var(--space-3);background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-4);min-width:0}
+html[data-refinement=v03] .ledger-period{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+html[data-refinement=v03] .ledger-period-label{font-size:var(--type-body);font-weight:600;font-variant-numeric:tabular-nums;text-align:center;min-width:0;padding-inline:var(--space-1);color:var(--ink)}
+html[data-refinement=v03] .ledger-control{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:var(--control-height);min-height:var(--control-height);padding:var(--space-2);background:var(--sheet);border:1px solid var(--line);border-radius:var(--control-radius);font-size:var(--type-control);color:var(--ink);transition:background 140ms,transform var(--v02-release) var(--v02-motion)}
+html[data-refinement=v03] .ledger-control:disabled{opacity:.35;cursor:default;transform:none}
+html[data-refinement=v03] .ledger-control:not(:disabled):hover{background:var(--soft)}
+html[data-refinement=v03] .ledger-period-today{margin-left:auto}
+html[data-refinement=v03] .ledger-week-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+html[data-refinement=v03] .ledger-week-day{display:grid;grid-template-rows:88px auto auto;justify-items:center;align-items:end;gap:var(--space-1);min-width:0;padding:var(--space-1);border-radius:var(--control-radius);border:1px solid transparent;color:var(--muted);font-size:var(--type-caption);line-height:1.35}
+html[data-refinement=v03] .ledger-week-day[aria-pressed=true]{border-color:var(--line);background:var(--tint);color:var(--ink)}
+html[data-refinement=v03] .ledger-week-track{display:flex;align-items:end;justify-content:center;width:100%;height:100%;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),var(--line) calc(25% - 1px),var(--line) 25%)}
+html[data-refinement=v03] .ledger-week-stack{display:flex;flex-direction:column-reverse;width:min(28px,75%);overflow:hidden;border-radius:4px 4px 0 0;transition:height 220ms var(--v02-motion)}
+html[data-refinement=v03] .ledger-week-stack>span{min-height:0}
+html[data-refinement=v03] .ledger-week-date{font-size:var(--type-label);font-weight:600;color:var(--ink)}
+html[data-refinement=v03] .ledger-week-detail{border-top:1px solid var(--line);padding-top:var(--space-3);display:grid;gap:var(--space-2)}
+html[data-refinement=v03] .ledger-value-row{display:flex;justify-content:space-between;gap:var(--space-2);font-size:var(--type-control)}
+html[data-refinement=v03] .ledger-value-row span:first-child{min-width:0;overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-value-row span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .payroll-page .payroll-body{padding:var(--space-4) 0 0}
+html[data-refinement=v03] .ledger-report-summary,html[data-refinement=v03] .ledger-analytic-section{background:var(--sheet)!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;padding:var(--space-4)!important;box-shadow:none!important;min-width:0}
+html[data-refinement=v03] .ledger-report-summary p,html[data-refinement=v03] .ledger-analytic-section h3{color:var(--ink)}
+html[data-refinement=v03] .ledger-report-summary .text-mint-green{color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section .ledger-metric-icon{background:transparent!important;padding:0!important;color:var(--muted)}
+html[data-refinement=v03] .analytics-page .ledger-metric-icon svg{color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section [class*="bg-gradient-to-"]{background-image:none!important;background-color:var(--tint)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section [class*="from-mint-green"]:not([class*="from-mint-green/"]){background-color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .analytics-period,html[data-refinement=v03] .analytics-page .analytics-tabs{padding:var(--space-2) 0!important;border-color:var(--line)}
+html[data-refinement=v03] .analytics-page .analytics-period button,html[data-refinement=v03] .analytics-page .analytics-tabs button,html[data-refinement=v03] .payroll-page .payroll-filters button{border-radius:var(--control-radius)!important;min-height:var(--control-height);background:var(--sheet)!important;color:var(--muted)!important;border:1px solid var(--line)!important;box-shadow:none!important;padding:var(--space-2) var(--space-3)!important;margin:0!important}
+html[data-refinement=v03] .analytics-page .analytics-period button[aria-pressed=true],html[data-refinement=v03] .analytics-page .analytics-tabs button[aria-pressed=true],html[data-refinement=v03] .payroll-page .payroll-filters button[aria-pressed=true]{background:var(--tint)!important;border-color:var(--accent)!important;color:var(--accent)!important;font-weight:650}
+html[data-refinement=v03] .analytics-page .analytics-page-content{padding:var(--space-4) 0!important}
+html[data-refinement=v03] .analytics-page .analytics-footer button{border-radius:var(--control-radius);min-height:var(--control-height)}
+html[data-refinement=v03] .rights-article-page .rights-breadcrumb{gap:var(--space-2);margin-bottom:var(--space-2)}
+html[data-refinement=v03] .rights-article-page>.ledger-page-title{padding-bottom:var(--space-3);border-bottom:1px solid var(--line);margin-bottom:var(--space-3)}
+html[data-refinement=v03] .rights-article-page article{max-width:720px;min-width:0}
+html[data-refinement=v03] .rights-article-page article h1{margin:var(--space-3) 0 var(--space-5)}
+html[data-refinement=v03] .rights-search{max-width:720px}
+html[data-refinement=v03] .rights-article-index{max-width:720px}
+html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-3)!important;overscroll-behavior:contain}
+html[data-refinement=v03] .ledger-dialog-panel{max-height:calc(100dvh - 2 * var(--space-3))!important;min-width:0;max-width:min(100%, 560px);margin:0!important;color:var(--ink);border-radius:var(--radius)!important}
+html[data-refinement=v03] .ledger-dialog-panel:not(:has(>.flex-1.overflow-y-auto)){padding:var(--space-4)!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-heading{align-items:center;gap:var(--space-2);border-bottom:1px solid var(--line);padding-bottom:var(--space-2);margin-bottom:var(--space-4)}
+html[data-refinement=v03] .ledger-dialog-heading h2{font-size:var(--type-section)!important;color:var(--ink)!important;line-height:1.4;min-width:0}
+html[data-refinement=v03] .ledger-dialog-heading>button{display:grid;place-items:center;flex:0 0 var(--control-height);min-height:var(--control-height);color:var(--muted)!important}
+html[data-refinement=v03] .ledger-dialog-panel :is(input,select,textarea){min-width:0;max-width:100%;border-color:var(--line);color:var(--ink);font-size:var(--type-body);box-shadow:none}
+html[data-refinement=v03] .ledger-dialog-panel button:not(.sigub-clock-line button){min-height:36px}
+html[data-refinement=v03] .ledger-dialog-panel :is(button.bg-mint-green,button.bg-mint-green-dark),html[data-refinement=v03] .analytics-page .analytics-footer button.bg-mint-green{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:var(--control-radius)!important}
+html[data-refinement=v03] .ledger-dialog-panel :is(.shadow,.shadow-sm,.shadow-lg,.shadow-md){box-shadow:none}
+html[data-refinement=v03] .ledger-dialog-panel :is(.bg-gray-50,.bg-white):not(button){background:var(--soft)}
+html[data-refinement=v03] .ledger-dialog-panel :is(.text-dark-navy,.text-gray-800){color:var(--ink)}
+html[data-refinement=v03] .ledger-dialog-panel :is(.text-medium-gray,.text-gray-600){color:var(--muted)}
+html[data-refinement=v03] .ledger-loading{color:var(--muted);padding:var(--space-4) 0;font-size:var(--type-body)}
+@media(max-width:700px){
+ html[data-refinement=v03]{--page-title:20px}
+ html[data-refinement=v03] .ledger-section{padding:var(--space-3)}
+ html[data-refinement=v03] .ledger-period-label{font-size:var(--type-label)}
+ html[data-refinement=v03] .ledger-period-today{font-size:var(--type-label)}
+ html[data-refinement=v03] .ledger-week-day{padding:2px;grid-template-rows:76px auto auto}
+ html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-2)!important}
+ html[data-refinement=v03] .ledger-dialog-panel{max-height:calc(100dvh - 2 * var(--space-2))!important}
+ html[data-refinement=v03] .ledger-dialog-panel:not(:has(>.flex-1.overflow-y-auto)){padding:var(--space-3)!important}
+}
+@media(prefers-reduced-motion:reduce){html[data-refinement=v03] .ledger-week-stack{transition:none}}
+html[data-refinement=v03] :is(.ledger-allowance,.ledger-allowance-summary){background:var(--sheet)!important;background-image:none!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;box-shadow:none!important}
+html[data-refinement=v03] .ledger-allowance h3{color:var(--ink)!important}
+html[data-refinement=v03] .ledger-allowance-job{background:var(--soft)!important;border-radius:var(--control-radius);box-shadow:none}
+html[data-refinement=v03] .ledger-confirm-panel{max-width:min(100%,320px)}
+html[data-refinement=v03] .ledger-guide-panel{min-height:0!important;padding:0!important}
+html[data-refinement=v03] .ledger-guide-panel>div:first-child{background:var(--sheet)!important;background-image:none!important;color:var(--ink)!important;border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .ledger-guide-panel>div:first-child>.absolute{display:none}
+html[data-refinement=v03] .ledger-guide-panel>div:first-child p{color:var(--muted)}
+html[data-refinement=v03] .ledger-guide-panel button[class*="bg-gradient-to-"]{background:var(--accent)!important;color:var(--accent-ink)!important}
+/* Same left/title baseline for each top-level page. Secondary breadcrumb is
+   subordinate, not a full additional title band. */
+html[data-refinement=v03] .analytics-page :is(.analytics-period,.analytics-tabs){background:transparent!important}
+html[data-refinement=v03] .analytics-page .ledger-metric-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-2)}
+html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:var(--space-3)!important;grid-column:auto;min-width:0}
+html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section>div{display:block;text-align:left}
+html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section>div>div{margin:0;text-align:left}
+html[data-refinement=v03] .analytics-page .ledger-metric-group .ledger-metric-icon{display:none}
+html[data-refinement=v03] .analytics-page .ledger-metric-group .ledger-analytic-section p:last-child{font-size:var(--type-section);color:var(--ink);word-break:normal;overflow-wrap:anywhere;line-height:1.45}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section h3 svg{color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section [class*="bg-gray-200"]{background:var(--soft)!important}
+html[data-refinement=v03] .rights-article-page>.ledger-page-title{margin:0 0 var(--space-2);padding:0 0 var(--space-3)}
+html[data-refinement=v03] .rights-article-page>.rights-breadcrumb{margin:0 0 var(--space-2)}
+html[data-refinement=v03] .rights-article-page>.rights-breadcrumb button{min-height:36px}
+html[data-refinement=v03] .payroll-page .ledger-report-summary{background:var(--sheet)!important}
+html[data-refinement=v03] .payroll-page .payroll-filters>div{display:flex;gap:var(--space-2)}
+html[data-refinement=v03] .payroll-page .payroll-filters button{flex:0 1 auto}
+html[data-refinement=v03] .ledger-week-day:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(min-width:1000px){
+ html[data-refinement=v03] .analytics-page .ledger-metric-group{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-refinement=v03] .analytics-page .ledger-metric-group-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section+div{border-left:1px solid var(--line)!important}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .analytics-page .ledger-metric-group .ledger-analytic-section p:last-child{font-size:var(--type-body)}
+ html[data-refinement=v03] .payroll-page .payroll-filters>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-refinement=v03] .payroll-page .payroll-filters button{text-align:center;min-width:0}
+}
+
+/* Account menu: task groups, not an arbitrary flat list. Sign-out is not destructive deletion. */
+html[data-refinement=v03] .sigub-profile-group{padding-block:var(--space-1)}
+html[data-refinement=v03] .sigub-profile-group+.sigub-profile-group{border-top:1px solid var(--line)}
+html[data-refinement=v03] .sigub-profile-group button>svg{flex-shrink:0}
+html[data-refinement=v03] .sigub-profile-group button>span{min-width:0;overflow-wrap:anywhere}
+
+/* Full carousel title: all slides share one grid track, hidden slides reserve the
+   longest title's natural height. No ellipsis, no marquee or automatic timer. */
+html[data-refinement=v03] .rights-note-compact{min-height:36px;padding-block:2px}
+html[data-refinement=v03] .rights-note-compact .rights-link{min-height:32px;line-height:1.4;text-align:left;gap:var(--space-1)}
+html[data-refinement=v03] .rights-note-compact .rights-title-track{display:grid;flex:1;min-width:0;overflow:visible;white-space:normal;text-overflow:clip}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide{grid-area:1/1;visibility:hidden;white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{visibility:visible;animation:rights-in 180ms var(--v02-motion)}
+@media(max-width:700px){html[data-refinement=v03] .rights-note-compact .rights-label{display:none}html[data-refinement=v03] .rights-note-compact .rights-link{font-size:var(--type-caption)}html[data-refinement=v03] .rights-note-compact .rights-pager button{min-height:36px}}
+/* Public entry shares the ledger tokens, not a second marketing design system. */
+html[data-refinement=v03] .App:has(.sigub-public),html[data-refinement=v03] .App:has(.sigub-auth-pending){padding-top:0!important}
+.sigub-auth-pending{padding:var(--space-8) var(--space-4);color:var(--muted)}
+.sigub-public{margin:auto;padding-bottom:var(--space-10);color:var(--ink)}
+.public-top{display:flex;align-items:center;justify-content:space-between}
+.public-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--space-6);padding:var(--space-6) 0}
+.public-pitch{display:grid;justify-items:start;gap:var(--space-4);min-width:0}
+.public-eyebrow{font-size:var(--type-control);font-weight:600;color:var(--accent)}
+.public-pitch h1{font-size:clamp(26px,3vw,38px);font-weight:700;line-height:1.2;letter-spacing:-.045em;word-break:keep-all}
+.public-pitch>p:not(.public-eyebrow){font-size:var(--type-body);line-height:1.7;color:var(--muted);max-width:34ch;word-break:keep-all}
+.public-pitch small{font-size:var(--type-caption);color:var(--muted)}
+.public-tool-link{display:inline-flex;align-items:center;gap:var(--space-2);color:var(--accent);min-height:44px;font-size:var(--type-body);font-weight:600}
+.public-demo{border:1px solid var(--line);background:var(--sheet);border-radius:var(--radius);padding:var(--space-4);min-width:0;display:grid;gap:var(--space-4)}
+.public-demo-label{display:flex;justify-content:space-between;color:var(--muted);font-size:var(--type-label)}
+.public-demo-total{display:flex;justify-content:space-between;gap:var(--space-3);align-items:center}
+.public-demo-total>div{display:grid;gap:var(--space-1)}
+.public-demo-total>div span,.public-demo-total dt{font-size:var(--type-label);color:var(--muted)}
+.public-demo-total strong{font-size:clamp(20px,3vw,30px);font-weight:700}
+.public-demo-total dl{display:grid;gap:var(--space-1);font-size:var(--type-label)}
+.public-demo-total dl>div{display:flex;gap:var(--space-2);justify-content:space-between}
+.public-demo-total dd{font-weight:600;text-align:right}
+.public-demo-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-1);border-block:1px solid var(--line);padding:var(--space-1) 0}
+.public-demo-tabs button{display:flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:44px;color:var(--muted);font-size:var(--type-label);border-radius:var(--control-radius)}
+.public-demo-tabs button[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:600}
+.public-demo-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+.public-demo-calendar .public-weekday{text-align:center;font-size:var(--type-caption);color:var(--muted)}
+.public-demo-calendar button{display:grid;align-content:center;justify-items:center;position:relative;min-height:48px;border-radius:var(--v02-cell-radius);background:var(--soft);border:1px solid var(--line);font-size:var(--type-body)}
+.public-demo-calendar button.worked{background:var(--heat3);padding-top:14px}
+.public-demo-calendar button[aria-pressed=true]{border-color:var(--accent);outline:1px solid var(--accent)}
+.public-day-badge{position:absolute;top:2px;left:1px;right:1px;font-size:var(--type-dense);line-height:1.3;background:var(--sheet);color:var(--ink);border-radius:4px;white-space:nowrap}
+.public-demo-detail{display:grid;gap:var(--space-2);padding-top:var(--space-3);border-top:1px solid var(--line);font-size:var(--type-control);min-height:76px}
+.public-demo-detail>span{color:var(--muted)}
+.public-demo-stat>div:last-child{background:var(--soft);border-radius:4px;overflow:hidden;height:8px;margin-top:var(--space-1)}
+.public-demo-stat i{display:block;background:var(--accent);height:100%}
+.public-why{border-top:1px solid var(--line);padding:var(--space-6) 0}
+.public-why h2,.public-last h2{font-size:var(--type-title);font-weight:650;letter-spacing:-.025em}
+.public-reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-6);margin-top:var(--space-5)}
+.public-reasons section{display:grid;gap:var(--space-2)}
+.public-reasons svg{color:var(--accent)}
+.public-reasons h3{font-size:var(--type-body);font-weight:650}
+.public-reasons p{font-size:var(--type-body);line-height:1.7;color:var(--muted);word-break:keep-all}
+.public-last{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-6) 0;border-top:1px solid var(--line)}
+@media(max-width:700px){.sigub-public{padding-bottom:var(--space-6)}.public-top{min-height:52px}.public-hero{grid-template-columns:1fr;gap:var(--space-6);padding:var(--space-6) 0}.public-pitch{gap:var(--space-3)}.public-pitch h1{font-size:1.625rem}.public-demo{padding:var(--space-3);gap:var(--space-3)}.public-day-badge{font-size:var(--type-dense)}.public-demo-tabs button{font-size:var(--type-caption)}.public-reasons{grid-template-columns:1fr;gap:var(--space-5)}.public-last{align-items:start;flex-direction:column}.public-demo-total strong{font-size:var(--type-title)}}
+
+/* Contrast remediation: preserve heat ranking while keeping both day and
+   secondary labels readable on every dark surface. */
+html.dark[data-refinement=v03]{--heat1:#253b30;--heat2:#2e4739;--heat3:#365344;--heat4:#3d5e4c;--heat5:#456852}
+html.dark[data-refinement=v03] .v02-grid .v02-day-details span{color:var(--ink)}
+html[data-refinement=v03] .ledger-income-metric{background:var(--soft)!important}
+html[data-refinement=v03] .ledger-allowance-unapplied{color:var(--muted)!important}
+html[data-refinement=v03] .ledger-guide-benefit{background:var(--tint)!important}
+html[data-refinement=v03] .ledger-guide-benefit p{color:var(--ink)!important}
+html[data-refinement=v03] .ledger-day-pay-summary{background:var(--soft)!important;background-image:none!important;border-color:var(--line)!important}
+html[data-refinement=v03] .public-demo-calendar button{min-width:0}
+html[data-refinement=v03] .public-demo-calendar .public-day-badge{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+html[data-refinement=v03] .public-demo-tabs button{min-width:0}
+@media(max-width:360px){html[data-refinement=v03] .public-demo-calendar button.worked{padding-top:var(--space-6)}html[data-refinement=v03] .public-demo-calendar button{min-height:54px}html[data-refinement=v03] .public-demo-tabs button svg{display:none}}
+/* Full headline costs eight pixels on the smallest portrait. Recover the
+   noninteractive gaps rather than reducing day targets or hiding text. */
+@media(max-width:360px) and (max-height:620px){
+ html[data-refinement=v03] .v02-content{gap:2px}
+ html[data-refinement=v03] .v02-workspace{padding-top:2px}
+ html[data-refinement=v03] .v02-month-controls{margin-bottom:2px}
+}
+
+html[data-refinement=v03] .sigub-header-inner,html[data-refinement=v03] .v02-workspace{max-width:var(--site-width)!important;padding-inline:var(--site-gutter)}
+html[data-refinement=v03] .sigub-header-inner{height:var(--site-header-height)}
+html[data-refinement=v03] .public-hero{align-items:start}
+html[data-refinement=v03] .public-reasons{gap:0;grid-template-columns:1fr;margin-top:var(--space-3)}
+html[data-refinement=v03] .public-reasons section{grid-template-columns:20px minmax(0,1fr);gap:var(--space-1) var(--space-3);padding:var(--space-3) 0;border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .public-reasons section p{grid-column:2}
+html[data-refinement=v03] .public-reasons section:last-child{border-bottom:0}
+html[data-refinement=v03] .public-demo-total{border-bottom:1px solid var(--line);padding-bottom:var(--space-3)}
+/* One rights hub, separate editorial and community lanes. */
+html[data-refinement=v03] .rights-hub-tabs{display:flex;gap:var(--space-2);margin:0 0 var(--space-4);border-bottom:1px solid var(--line);padding-bottom:var(--space-2)}
+html[data-refinement=v03] .rights-hub-tabs .ledger-control[aria-current=page]{background:var(--tint);color:var(--accent);border-color:var(--accent);font-weight:650}
+html[data-refinement=v03] .rights-community{min-width:0;display:grid;gap:var(--space-3)}
+html[data-refinement=v03] .rights-community-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+html[data-refinement=v03] .rights-community-heading h2,html[data-refinement=v03] .rights-compose h2{margin:0;font-size:var(--type-section)}
+html[data-refinement=v03] .rights-community-meta{font-size:var(--type-label)!important;line-height:1.6!important;color:var(--muted)}
+html[data-refinement=v03] .rights-community-search,html[data-refinement=v03] .rights-compose label{display:grid;gap:6px;font-size:var(--type-control);font-weight:600;min-width:0}
+html[data-refinement=v03] :is(.rights-community-search,.rights-compose) :is(input:not([type=checkbox]),textarea,select){width:100%;min-width:0;padding:var(--space-2) var(--space-3);min-height:44px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:var(--type-body);border-radius:var(--control-radius)}
+html[data-refinement=v03] .rights-compose textarea{resize:vertical;line-height:1.6}
+html[data-refinement=v03] .rights-privacy-confirm{display:flex!important;align-items:flex-start;gap:var(--space-2);font-weight:500!important}
+html[data-refinement=v03] .rights-privacy-confirm input{accent-color:var(--accent);width:18px;height:18px;flex-shrink:0}
+html[data-refinement=v03] .rights-compose-actions{display:flex;justify-content:flex-end;gap:var(--space-2);flex-wrap:wrap}
+html[data-refinement=v03] .rights-compose-error{color:#a64b42}
+html.dark[data-refinement=v03] .rights-compose-error{color:#e6a49a}
+html[data-refinement=v03] .rights-question-row{display:grid;gap:var(--space-1);border-bottom:1px solid var(--line);text-align:left;padding:var(--space-3) 0;color:var(--ink);min-width:0}
+html[data-refinement=v03] .rights-question-row strong{overflow-wrap:anywhere}
+html[data-refinement=v03] .rights-question-row span{display:flex;align-items:center;gap:var(--space-1);font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rights-community-empty{padding:var(--space-6) 0;border-top:1px solid var(--line)}
+html[data-refinement=v03] .rights-question-detail,.rights-discussion{border-top:1px solid var(--line);padding-top:var(--space-4);margin-top:var(--space-4)}
+html[data-refinement=v03] .rights-question-body,.rights-reply p{white-space:pre-wrap;overflow-wrap:anywhere}
+html[data-refinement=v03] .rights-reply{padding:var(--space-3) 0;border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .rights-delete{font-size:var(--type-label);color:var(--muted);min-height:44px}
+html[data-refinement=v03] .rights-discussion .rights-compose{margin-top:var(--space-3)}
+html[data-refinement=v03] .rights-new-question{justify-self:start;margin-top:var(--space-3);white-space:normal}
+
+html[data-refinement=v03] .public-demo-calendar .badge-count{background:var(--count-ink);color:var(--sheet)}
+html[data-refinement=v03] .public-demo-calendar .public-day-badge{display:flex;align-items:center;padding:0;background:transparent;border-radius:0}
+html[data-refinement=v03] .public-demo-calendar button:has(.fitted-day-badge[data-stacked=true]){min-height:66px;padding-top:30px}
+html[data-refinement=v03] .v03-route-page :is(h1,h2)[tabindex="-1"]:focus{outline:none}
+
+/* Public entry: product evidence, not a second pretend app. The real workspace
+   is played in a single bounded mobile viewport, with explicit pause/replay. */
+html[data-refinement=v03] .public-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,72px);padding-block:var(--space-6)}
+html[data-refinement=v03] .public-pitch{gap:var(--space-4)}
+html[data-refinement=v03] .public-pitch h1{font-size:clamp(30px,4vw,48px);line-height:1.2;letter-spacing:-.045em}
+html[data-refinement=v03] .public-actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
+html[data-refinement=v03] .public-benefits{display:grid;width:100%;gap:0;border-top:1px solid var(--line)}
+html[data-refinement=v03] .public-benefits>div{padding:var(--space-3) 0;border-bottom:1px solid var(--line);display:grid;gap:var(--space-1)}
+html[data-refinement=v03] .public-benefits dt{font-size:var(--type-body);font-weight:650}
+html[data-refinement=v03] .public-benefits dd{font-size:var(--type-control);color:var(--muted);line-height:1.6;word-break:keep-all}
+html[data-refinement=v03] .public-live-demo{width:100%;max-width:420px;margin-inline:auto;min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+html[data-refinement=v03] .demo-chrome{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .demo-chrome strong{font-size:var(--type-control);font-weight:650}
+html[data-refinement=v03] .demo-chrome>div{display:flex;gap:var(--space-1)}
+html[data-refinement=v03] .demo-viewport{height:650px;overflow:hidden;position:relative;background:var(--paper)}
+html[data-refinement=v03] .demo-viewport iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+html[data-refinement=v03] .demo-caption{display:flex;justify-content:space-between;gap:var(--space-2);min-height:44px;align-items:center;padding:var(--space-2) var(--space-3);color:var(--muted);font-size:var(--type-label);border-top:1px solid var(--line)}
+html[data-refinement=v03] .public-import-preview{display:grid;gap:var(--space-1);background:var(--tint);padding:var(--space-3);border-radius:var(--control-radius);border:1px solid var(--line);width:100%}
+html[data-refinement=v03] .public-import-preview p{font-size:var(--type-control);color:var(--muted)}
+html[data-demo=true] .v02-preview-label{font-size:var(--type-dense)}
+html[data-demo=true] .sigub-header-inner{padding-inline:var(--space-3)}
+@media(max-width:700px){
+ html[data-refinement=v03] .public-hero{grid-template-columns:1fr;gap:var(--space-5);padding-block:var(--space-5)}
+ html[data-refinement=v03] .public-pitch h1{font-size:1.875rem}
+ html[data-refinement=v03] .public-live-demo{max-width:none}
+ html[data-refinement=v03] .demo-viewport{height:620px}
+}
+html[data-refinement=v03] .calculator-import{margin-bottom:var(--space-1)}
+html[data-refinement=v03] .calculator-import dl{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+html[data-refinement=v03] .calculator-import dl>div{display:grid;gap:var(--space-1)}
+html[data-refinement=v03] .calculator-import dt,html[data-refinement=v03] .calculator-import p{font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .calculator-import dd{font-size:var(--type-body);font-weight:600}
+html[data-refinement=v03] .calculator-import-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-2)}
+html[data-refinement=v03] .calculator-import-fields label{display:grid;gap:var(--space-1);font-size:var(--type-control);min-width:0}
+html[data-refinement=v03] .calculator-import-fields :is(input,select){width:100%;min-width:0;min-height:44px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--control-radius);padding:var(--space-2);font-size:var(--type-body);color:var(--ink)}
+html[data-refinement=v03] .calculator-import-actions{display:flex;justify-content:flex-end;gap:var(--space-2);flex-wrap:wrap}
+html[data-refinement=v03] .calculator-import-actions button:disabled{opacity:.45}
+html[data-refinement=v03] .calculator-import-review{display:grid;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--line);background:var(--tint);border-radius:var(--control-radius);margin-top:var(--space-3);font-size:var(--type-control);color:var(--ink)}
+html[data-refinement=v03] .calculator-import-review p{font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .calculator-import-review label{display:flex;align-items:start;gap:var(--space-2)}
+html[data-refinement=v03] .calculator-import-review input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0}
+html[data-refinement=v03] .rights-guide-community-link{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);border-bottom:1px solid var(--line);padding:var(--space-1) 0 var(--space-3);margin-bottom:var(--space-3)}
+html[data-refinement=v03] .rights-guide-community-link>span{font-size:var(--type-label);color:var(--muted);min-width:0}
+html[data-refinement=v03] .rights-guide-community-link button{white-space:normal;flex-shrink:0}
+html[data-refinement=v03] .rights-author-mark{margin-left:6px;font-size:var(--type-caption);color:var(--accent);font-weight:650}
+html[data-refinement=v03] .rights-reply strong small{font-size:var(--type-caption);color:var(--muted);font-weight:400}
+html[data-refinement=v03] .public-live-demo{max-width:392px}
+html[data-refinement=v03] .demo-viewport iframe{transform-origin:top left;max-width:none}
+html[data-demo=true] .demo-touch-marker{position:fixed;z-index:999999;pointer-events:none;width:26px;height:26px;border:2px solid var(--accent);background:var(--tint);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent);transition:left .26s cubic-bezier(.2,.75,.3,1),top .26s cubic-bezier(.2,.75,.3,1)}
+html[data-demo=true] .demo-touch-pulse{animation:demo-touch .5s ease-out}
+@keyframes demo-touch{0%{transform:translate(-50%,-50%) scale(.65)}50%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){html[data-demo=true] .demo-touch-marker{transition:none;animation:none}}
+html[data-refinement=v03] .public-hero{grid-template-columns:minmax(0,1fr) minmax(0,440px);grid-template-areas:"pitch demo" "benefits demo";align-items:start;row-gap:var(--space-5)}
+html[data-refinement=v03] .public-pitch{grid-area:pitch;align-self:end}
+html[data-refinement=v03] .public-live-demo{grid-area:demo;justify-self:end;margin-inline:0}
+html[data-refinement=v03] .public-benefits{grid-area:benefits;align-self:start}
+@media(max-width:700px){html[data-refinement=v03] .public-hero{grid-template-columns:1fr;grid-template-areas:"pitch" "demo" "benefits";gap:var(--space-5)}html[data-refinement=v03] .public-live-demo{justify-self:center}}
+
+/* Primary ledger tasks and two adjacent knowledge destinations: accessible
+   everywhere without opening the account popup. Same nav height on phones. */
+html[data-refinement=v03] .v02-nav .ledger-nav-short{display:none}
+html[data-refinement=v03] .v02-nav button[data-secondary=true]:not([data-secondary=true]+button){margin-top:var(--space-3)}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ html[data-refinement=v03] .v02-nav button{min-width:0;white-space:nowrap;font-size:var(--type-dense);padding-inline:1px;gap:3px}
+ html[data-refinement=v03] .v02-nav button[data-secondary=true]{margin-top:0!important}
+ html[data-refinement=v03] .v02-nav .ledger-nav-wide{display:none}
+ html[data-refinement=v03] .v02-nav .ledger-nav-short{display:inline}
+}
+html[data-refinement=v03] .ledger-insights{min-width:0;display:grid;gap:var(--space-2)}
+html[data-refinement=v03] .ledger-insights-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2)}
+html[data-refinement=v03] .ledger-insights-heading h3{font-size:var(--type-body);font-weight:650}
+html[data-refinement=v03] .ledger-insights-heading span,html[data-refinement=v03] .ledger-insights-note{font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .ledger-insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--sheet);overflow:hidden}
+html[data-refinement=v03] .ledger-insight{display:grid;align-content:start;gap:6px;text-align:left;min-width:0;padding:var(--space-4);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .ledger-insight:nth-child(odd){border-right:1px solid var(--line)}
+html[data-refinement=v03] .ledger-insight-label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:var(--type-control);font-weight:600;color:var(--muted)}
+html[data-refinement=v03] .ledger-insight-label svg{flex-shrink:0;color:var(--muted)}
+html[data-refinement=v03] .ledger-insight strong{font-size:var(--type-title);line-height:1.3;font-weight:650;letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-insight-detail{font-size:var(--type-label);line-height:1.55;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-insight:hover{background:var(--soft)}
+html[data-refinement=v03] .ledger-insight:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:700px){html[data-refinement=v03] .ledger-insight-grid{grid-template-columns:1fr}html[data-refinement=v03] .ledger-insight{padding:var(--space-3);gap:var(--space-1);border-right:0!important}html[data-refinement=v03] .ledger-insight strong{font-size:var(--type-section)}}
+@media(min-width:701px){html[data-refinement=v03] .v02-nav button[data-secondary=true]{margin-top:0}html[data-refinement=v03] .v02-nav button:not([data-secondary])+button[data-secondary=true]{margin-top:var(--space-3);border-top:1px solid var(--line);padding-top:var(--space-3)}}
+@media(max-width:700px){html[data-refinement=v03] .v02-nav button{font-size:var(--type-caption)}}
+
+/* R17: data graphics with a shared baseline, direct values and inspectable
+   observations, rather than a stack of generic gradient cards. */
+html[data-refinement=v03] .analytics-visuals{display:grid;gap:var(--space-4);min-width:0;--chart-job-0:#17684e;--chart-job-1:#567d9e;--chart-job-2:#98713f;--chart-job-3:#846893;--chart-job-4:#769b87}
+html.dark[data-refinement=v03] .analytics-visuals{--chart-job-0:#a5e3c1;--chart-job-1:#9ebedb;--chart-job-2:#dcb57d;--chart-job-3:#c7a8d8;--chart-job-4:#86ad96}
+html[data-refinement=v03] .analytics-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:var(--space-5);border-bottom:1px solid var(--line);padding-bottom:var(--space-4)}
+html[data-refinement=v03] .analytics-hero>div{display:grid;gap:var(--space-1)}
+html[data-refinement=v03] .analytics-hero>div>span{font-size:var(--type-control);color:var(--muted)}
+html[data-refinement=v03] .analytics-hero>div>strong{font-size:clamp(26px,3vw,40px);font-weight:750;letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere}
+html[data-refinement=v03] .visual-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);margin:0;padding:var(--space-3) 0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-refinement=v03] .visual-metrics>div{display:grid;gap:var(--space-1);padding-left:var(--space-3);border-left:1px solid var(--line);min-width:0}
+html[data-refinement=v03] .visual-metrics dt{font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .visual-metrics dd{margin:0;font-size:var(--type-section);font-weight:650;overflow-wrap:anywhere}
+html[data-refinement=v03] .visual-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--space-6)}
+html[data-refinement=v03] .visual-chart,html[data-refinement=v03] .visual-jobs{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:var(--space-3) 0!important;box-shadow:none!important;min-width:0;margin:0}
+html[data-refinement=v03] .visual-chart h3,html[data-refinement=v03] .visual-jobs h3{font-size:var(--type-body);font-weight:650;margin:0}
+html[data-refinement=v03] .visual-chart figcaption p,html[data-refinement=v03] .visual-jobs>p{font-size:var(--type-label);color:var(--muted);margin:var(--space-1) 0 var(--space-3)}
+html[data-refinement=v03] .chart-reading{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-1) 10px;min-height:32px;color:var(--muted);font-size:var(--type-label)}
+html[data-refinement=v03] .chart-reading strong{font-size:var(--type-section);letter-spacing:-.03em;color:var(--ink);font-weight:700}
+html[data-refinement=v03] .chart-reading small{font-size:var(--type-caption)}
+html[data-refinement=v03] .chart-field{display:grid;grid-template-columns:42px minmax(0,1fr);gap:var(--space-2);margin-top:var(--space-3);min-width:0}
+html[data-refinement=v03] .chart-axis{height:160px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:var(--type-dense);color:var(--muted);font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .chart-plot{position:relative;min-width:0}
+html[data-refinement=v03] .chart-rules{position:absolute;inset:0 0 24px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+html[data-refinement=v03] .chart-rules i{border-top:1px solid var(--line)}
+html[data-refinement=v03] .chart-columns{position:relative;display:grid;gap:3px;min-width:0}
+html[data-refinement=v03] .chart-column{display:grid;grid-template-rows:160px 24px;min-width:0;text-align:center;justify-items:stretch;border-radius:4px;color:var(--muted);font-size:var(--type-caption)}
+html[data-refinement=v03] .chart-column-track{display:flex;align-items:flex-end;justify-content:center;min-width:0}
+html[data-refinement=v03] .chart-column-track i{display:block;width:65%;max-width:48px;background:var(--accent);opacity:.58;border-radius:3px 3px 0 0;transition:height 200ms var(--v02-motion),opacity 150ms}
+html[data-refinement=v03] .chart-column[aria-pressed=true] .chart-column-track i{opacity:1}
+html[data-refinement=v03] .chart-column[aria-pressed=true] .chart-column-label{color:var(--accent);font-weight:700}
+html[data-refinement=v03] .chart-column-label{align-self:center;white-space:nowrap;font-size:var(--type-dense)}
+html[data-refinement=v03] .chart-column:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-refinement=v03] .chart-data,html[data-refinement=v03] .visual-definition{font-size:var(--type-label);color:var(--muted);margin-top:var(--space-2);border-top:1px solid var(--line)}
+html[data-refinement=v03] :is(.chart-data,.visual-definition) summary{cursor:pointer;min-height:40px;line-height:40px}
+html[data-refinement=v03] .chart-data dl>div{display:flex;justify-content:space-between;gap:var(--space-2);padding:var(--space-1) 0}
+html[data-refinement=v03] .chart-data dd{color:var(--ink);margin:0}
+html[data-refinement=v03] .job-distribution{display:flex;overflow:hidden;border-radius:4px;height:20px;margin:var(--space-4) 0}
+html[data-refinement=v03] .job-distribution span+span{border-left:2px solid var(--paper)}
+html[data-refinement=v03] .job-chart-row{display:grid;gap:3px;border-bottom:1px solid var(--line);padding:10px 0}
+html[data-refinement=v03] .job-chart-row>div{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;align-items:center;gap:var(--space-2);font-size:var(--type-control)}
+html[data-refinement=v03] .job-chart-row>div i{width:8px;height:8px;border-radius:2px}
+html[data-refinement=v03] .job-chart-row>div strong{overflow-wrap:anywhere;font-weight:600}
+html[data-refinement=v03] .job-chart-row b{font-weight:650;text-align:right}
+html[data-refinement=v03] .job-chart-row small,html[data-refinement=v03] .job-chart-row>div span{font-size:var(--type-caption);color:var(--muted)}
+html[data-refinement=v03] .job-chart-row small{padding-left:var(--space-4)}
+html[data-refinement=v03] .chart-mode{display:flex;justify-content:flex-end;gap:var(--space-1);margin-bottom:var(--space-2)}
+html[data-refinement=v03] .chart-mode button{padding:var(--space-1) 10px;min-height:40px;border-radius:var(--control-radius);font-size:var(--type-label);color:var(--muted);border:1px solid var(--line)}
+html[data-refinement=v03] .chart-mode button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+html[data-refinement=v03] .visual-note{font-size:var(--type-label);color:var(--muted);line-height:1.5}
+html[data-refinement=v03] .analytics-page .analytics-tabs button{background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important}
+html[data-refinement=v03] .analytics-page .analytics-tabs button[aria-pressed=true]{background:transparent!important;border-bottom-color:var(--accent)!important;color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .analytics-tabs button svg{display:none}
+html[data-refinement=v03] .analytics-page .analytics-tabs{padding:0!important}
+html[data-refinement=v03] .guide-start{display:grid;gap:var(--space-3);padding:var(--space-3) 0 var(--space-5);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .guide-start h3{font-size:var(--type-body);font-weight:650}
+html[data-refinement=v03] .guide-path{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);max-width:420px;color:var(--muted)}
+html[data-refinement=v03] .guide-path span{display:grid;justify-items:center;gap:6px;font-size:var(--type-control);color:var(--ink)}
+html[data-refinement=v03] .guide-path span svg{color:var(--accent)}
+html[data-refinement=v03] .guide-start p,html[data-refinement=v03] .guide-topic p,html[data-refinement=v03] .guide-extra p{font-size:var(--type-control);line-height:1.65;color:var(--muted);word-break:keep-all}
+html[data-refinement=v03] .guide-topic{display:grid;grid-template-columns:32px minmax(0,1fr);gap:var(--space-3);padding:var(--space-4) 0;border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .guide-step{font-size:var(--type-section);font-weight:650;color:var(--accent);font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .guide-topic h3{display:flex;align-items:center;gap:var(--space-2);font-size:var(--type-body);font-weight:650;margin:0 0 6px}
+html[data-refinement=v03] .guide-topic h3 svg{color:var(--accent)}
+html[data-refinement=v03] .guide-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--space-2)}
+html[data-refinement=v03] .guide-actions button{display:flex;align-items:center;gap:var(--space-2)}
+html[data-refinement=v03] .guide-extra{border-bottom:1px solid var(--line);padding:var(--space-2) 0}
+html[data-refinement=v03] .guide-extra summary{display:flex;align-items:center;gap:var(--space-2);font-size:var(--type-body);font-weight:600;cursor:pointer;min-height:44px}
+html[data-refinement=v03] .guide-extra summary:after{content:"+";margin-left:auto;color:var(--muted)}
+html[data-refinement=v03] .guide-extra[open] summary:after{content:"−"}
+@media(max-width:900px){html[data-refinement=v03] .visual-split{grid-template-columns:1fr;gap:var(--space-3)}}
+@media(max-width:700px){
+ html[data-refinement=v03] .analytics-hero{grid-template-columns:1fr;gap:var(--space-2);padding-bottom:var(--space-2)}
+ html[data-refinement=v03] .visual-metrics{gap:6px;padding:var(--space-2) 0!important}
+ html[data-refinement=v03] .visual-metrics>div{padding-left:6px}
+ html[data-refinement=v03] .visual-metrics dt{font-size:var(--type-caption)}
+ html[data-refinement=v03] .visual-metrics dd{font-size:var(--type-body)}
+ html[data-refinement=v03] .chart-field{grid-template-columns:32px minmax(0,1fr);gap:var(--space-1)}
+ html[data-refinement=v03] .chart-column-label{font-size:var(--type-dense)}
+ html[data-refinement=v03] .analytics-page .analytics-tabs>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-refinement=v03] .analytics-page .analytics-tabs button{justify-content:center;padding-inline:var(--space-1)!important;font-size:var(--type-label)}
+ html[data-refinement=v03] .guide-topic{grid-template-columns:24px minmax(0,1fr);gap:var(--space-2)}
+}
+@media(prefers-reduced-motion:reduce){html[data-refinement=v03] .chart-column-track i{transition:none}}
+html[data-refinement=v03] .chart-scroll{min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+html[data-refinement=v03] .chart-scroll-dense .chart-column{min-width:32px}
+html[data-refinement=v03] .chart-column-track i{opacity:.82}
+html[data-refinement=v03] .chart-column[aria-pressed=true] .chart-column-track i{outline:1px solid var(--accent);outline-offset:1px}
+html[data-refinement=v03] .guide-demo-toggle{justify-self:start}
+html[data-refinement=v03] .guide-start .public-live-demo{margin-inline:0;justify-self:start}
+@media(min-width:1000px){html[data-refinement=v03] .guide-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-6)}html[data-refinement=v03] .guide-topic{align-content:start}}
+@media(max-width:700px){html[data-refinement=v03] .analytics-page .analytics-page-content{padding-top:var(--space-2)!important}html[data-refinement=v03] .analytics-page .analytics-period{padding-block:var(--space-1)!important}}
+
+/* R18 semantic typography and recognition. Shared rem tokens, no viewport
+   dependent shrink-to-fit text. Increase row height / reflow when necessary. */
+html[data-refinement=v03]{--page-title:var(--type-title);--section-title:var(--type-section)}
+html[data-refinement=v03] body{font-size:var(--type-body);line-height:var(--leading-body);letter-spacing:-.01em}
+html[data-refinement=v03] .v02-preview-label{font-size:var(--type-caption);line-height:1.35}
+html[data-refinement=v03] .v02-nav button{font-size:var(--type-control);line-height:1.3}
+html[data-refinement=v03] .v02-total>span,html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-label);line-height:1.4}
+html[data-refinement=v03] .v02-total strong{font-size:var(--type-number);line-height:1.2}
+html[data-refinement=v03] .v02-total small,html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-control);line-height:1.4}
+html[data-refinement=v03] .v02-month-meta dd{overflow-wrap:anywhere}
+html[data-refinement=v03] .v02-month-controls h1{font-size:var(--type-title)}
+html[data-refinement=v03] .v02-month-controls button{min-height:44px;min-width:44px;font-size:var(--type-control)}
+html[data-refinement=v03] .v02-weekdays{font-size:var(--type-label);line-height:1.4}
+html[data-refinement=v03] .v02-legend{font-size:var(--type-caption);line-height:1.4}
+html[data-refinement=v03] .v02-grid .calendar-day{font-size:var(--type-date);line-height:1.25}
+html[data-refinement=v03] .v02-grid .calendar-cell{min-height:4.5rem}
+html[data-refinement=v03] .v02-grid .calendar-day{padding-top:1.5rem}
+html[data-refinement=v03] .v02-day-details strong{font-size:var(--type-label);line-height:1.25}
+html[data-refinement=v03] .v02-day-details span{font-size:var(--type-caption);line-height:1.25}
+html[data-refinement=v03] .v02-grid .fitted-day-badge{min-height:1.125rem}
+html[data-refinement=v03] .fitted-day-badge[data-wrapped=true] .badge-text{white-space:normal;overflow-wrap:anywhere;text-align:center;max-width:100%;line-height:1.15}
+html[data-refinement=v03] .rights-note-compact{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;border:1px solid var(--line);border-radius:var(--radius);background:var(--sheet);padding:var(--space-1) var(--space-2);margin:0;gap:var(--space-2);min-height:52px}
+html[data-refinement=v03] .rights-note-compact .rights-label{display:flex;align-items:center;gap:5px;font-size:var(--type-label);font-weight:650;color:var(--accent);white-space:nowrap}
+html[data-refinement=v03] .rights-note-compact .rights-link{font-size:var(--type-control);line-height:1.45;color:var(--ink);font-weight:500;min-height:44px;width:100%;padding:2px 0}
+html[data-refinement=v03] .rights-note-compact .rights-pager{border-left:1px solid var(--line);padding-left:var(--space-1)}
+html[data-refinement=v03] .rights-note-compact .rights-pager button{min-width:44px;min-height:44px;color:var(--muted)}
+html[data-refinement=v03] .rights-note-compact .rights-pager button svg{width:18px;height:18px}
+html[data-refinement=v03] .rights-title-track{word-break:keep-all}
+html[data-refinement=v03] .rights-article-page article p,html[data-refinement=v03] .rights-question-body,html[data-refinement=v03] .rights-reply p{font-size:var(--type-reading);line-height:1.75;letter-spacing:0}
+html[data-refinement=v03] .guide-topic p,html[data-refinement=v03] .guide-start p,html[data-refinement=v03] .guide-extra p{font-size:var(--type-body);line-height:1.65}
+html[data-refinement=v03] .guide-topic h3,html[data-refinement=v03] .visual-chart h3,html[data-refinement=v03] .visual-jobs h3{font-size:var(--type-section)}
+html[data-refinement=v03] .visual-metrics dd{font-size:var(--type-section);line-height:1.35}
+html[data-refinement=v03] .chart-axis,html[data-refinement=v03] .chart-column-label{font-size:var(--type-dense);line-height:1.3}
+html[data-refinement=v03] .analytics-page .analytics-tabs button,html[data-refinement=v03] .analytics-page .analytics-period button{font-size:var(--type-label);white-space:normal;line-height:1.4}
+html[data-refinement=v03] :is(.v03-route-page,.ledger-dialog-panel,.v03-weekly) .text-xs{font-size:var(--type-caption)!important;line-height:1.45}
+html[data-refinement=v03] :is(.v03-route-page,.ledger-dialog-panel,.v03-weekly) .text-sm{font-size:var(--type-label)!important;line-height:1.5}
+html[data-refinement=v03] :is(.v03-route-page,.ledger-dialog-panel,.v03-weekly) .text-base{font-size:var(--type-body)!important;line-height:1.5}
+html[data-refinement=v03] .ledger-dialog-panel :is(input,select,textarea){font-size:var(--type-body)!important}
+html[data-refinement=v03] .ledger-dialog-panel label{font-size:var(--type-label);line-height:1.45}
+html[data-refinement=v03] .sigub-profile-menu button{font-size:var(--type-body);line-height:1.4}
+html[data-refinement=v03] .sigub-profile-menu{max-height:calc(100dvh - var(--site-header-height) - 16px);overflow-y:auto}
+html[data-refinement=v03] .chart-reading strong{font-size:var(--type-section)}
+html[data-refinement=v03] .chart-field{grid-template-columns:3.2rem minmax(0,1fr)}
+html[data-refinement=v03] .chart-column-label{white-space:normal;overflow-wrap:anywhere}
+html[data-refinement=v03] .chart-scroll-dense .chart-plot{min-width:calc(12 * 2.5rem)!important}
+html[data-refinement=v03] .chart-column{grid-template-rows:160px minmax(2.25rem,auto)}
+html[data-refinement=v03] .chart-rules{bottom:2.25rem}
+html[data-refinement=v03] .public-pitch h1{font-size:clamp(1.875rem,4vw,3rem)}
+html[data-refinement=v03] .public-pitch>p:not(.public-eyebrow){font-size:var(--type-body)}
+html[data-refinement=v03] .public-benefits dd{font-size:var(--type-body)}
+@media(max-width:900px){
+ html[data-refinement=v03] .v02-day-details{display:none}
+ html[data-refinement=v03] .v02-grid .calendar-day{padding-top:0;align-items:center;top:1.2rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:2.3rem;padding:0}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:4.6rem}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-content{gap:6px}
+ html[data-refinement=v03] .v02-summary{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);padding:var(--space-1) 0 var(--space-2);gap:var(--space-2)}
+ html[data-refinement=v03] .v02-month-meta dt{white-space:normal;line-height:1.3;font-size:var(--type-caption)}
+ html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-label);line-height:1.35}
+ html[data-refinement=v03] .v02-total strong{font-size:1.625rem}
+ html[data-refinement=v03] .v02-nav button{font-size:var(--type-caption);white-space:normal;line-height:1.2;padding-inline:2px;min-height:56px}
+ html[data-refinement=v03] .v02-grid .calendar-cell{min-height:3rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:4.25rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-wrapped=true]){min-height:6rem}
+ html[data-refinement=v03] .v02-grid .calendar-day{top:1.1rem;padding:0}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:2.1rem;padding:0}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-wrapped=true]) .calendar-day{top:3.5rem}
+ html[data-refinement=v03] .rights-note-compact{grid-template-columns:minmax(0,1fr) auto;padding:var(--space-1) var(--space-2);gap:2px var(--space-1);align-items:center}
+ html[data-refinement=v03] .rights-note-compact .rights-label{grid-column:1;grid-row:1}
+ html[data-refinement=v03] .rights-note-compact .rights-pager{grid-column:2;grid-row:1;border:0;padding:0}
+ html[data-refinement=v03] .rights-note-compact .rights-link{grid-column:1/-1;grid-row:2;padding:0 0 5px;min-height:36px}
+ html[data-refinement=v03] .v02-month-controls h1{font-size:var(--type-section)}
+ html[data-refinement=v03] .v02-legend{gap:6px}
+ html[data-refinement=v03] .v02-heat-key{margin-left:0}
+ html[data-refinement=v03] .analytics-page .analytics-tabs button{font-size:var(--type-label)}
+ html[data-refinement=v03] .chart-field{grid-template-columns:2.75rem minmax(0,1fr)}
+ html[data-refinement=v03] .visual-metrics dd{font-size:var(--type-body)}
+ html[data-refinement=v03] .visual-metrics dt{font-size:var(--type-caption)}
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .v02-summary{grid-template-columns:1fr;gap:6px}
+ html[data-refinement=v03] .v02-total{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2)}
+ html[data-refinement=v03] .v02-month-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ html[data-refinement=v03] .v02-month-meta>div{display:grid;grid-template-columns:1fr;gap:2px;justify-items:start}
+ html[data-refinement=v03] .v02-month-meta dd{justify-self:start;text-align:left}
+ html[data-refinement=v03] .v02-preview-label{font-size:var(--type-dense);max-width:110px;white-space:normal;text-align:right}
+ html[data-refinement=v03] .v02-nav button{font-size:var(--type-dense)}
+}
+/* Keep the editorial bar compact: arrows share its full height on mobile,
+   rather than occupying a separate toolbar. */
+@media(max-width:700px){
+ html[data-refinement=v03] .rights-note-compact{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:var(--space-1);row-gap:2px;padding:6px var(--space-2)}
+ html[data-refinement=v03] .rights-note-compact .rights-label{grid-column:1;grid-row:1}
+ html[data-refinement=v03] .rights-note-compact .rights-link{grid-column:1;grid-row:2;min-height:32px;padding:0}
+ html[data-refinement=v03] .rights-note-compact .rights-pager{grid-column:2;grid-row:1/3;border-left:1px solid var(--line);padding-left:2px;align-self:center}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{min-width:36px;min-height:44px}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{width:44px}
+}
+
+/* R19: compact, single-line editorial strip. A separately edited, meaningful
+   headline is used in narrow windows; the article's complete headline is
+   still available via its accessible name, title and detail page. */
+html[data-refinement=v03] .rights-note-compact{display:flex;align-items:center;gap:6px;min-height:42px;padding:0 6px;border-radius:10px;margin:0;background:var(--sheet)}
+html[data-refinement=v03] .rights-note-compact .rights-label{font-size:var(--type-meta);gap:var(--space-1);flex:0 0 auto}
+html[data-refinement=v03] .rights-note-compact .rights-link{flex:1;min-width:0;width:auto;min-height:40px;padding:2px 0;font-size:var(--type-compact-control);line-height:1.35;gap:var(--space-1);letter-spacing:-.02em}
+html[data-refinement=v03] .rights-note-compact .rights-title-track{display:block;min-width:0;flex:1}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide{display:none;white-space:normal}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{display:block;visibility:visible}
+html[data-refinement=v03] .rights-note-compact .rights-title-short{display:none}
+html[data-refinement=v03] .rights-note-compact .rights-pager{border-left:1px solid var(--line);padding-left:2px;flex-shrink:0}
+html[data-refinement=v03] .rights-note-compact .rights-pager button{width:36px;min-width:36px;min-height:40px}
+html[data-refinement=v03] .rights-note-compact .rights-pager button svg{width:16px;height:16px}
+html[data-refinement=v03] .rights-category-filter{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-1);padding-block:var(--space-1)}
+html[data-refinement=v03] .rights-category-filter button{min-height:36px;padding:var(--space-1) 10px;border:1px solid var(--line);border-radius:var(--control-radius);font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rights-category-filter button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:650}
+html[data-refinement=v03] .v02-preview-label{font-size:var(--type-meta)}
+html[data-refinement=v03] .chart-axis,html[data-refinement=v03] .chart-column-label{font-size:var(--type-chart)}
+html[data-refinement=v03] .chart-reading small,html[data-refinement=v03] .job-chart-row small,html[data-refinement=v03] .visual-note{font-size:var(--type-meta)}
+html[data-refinement=v03] .v02-day-details span{font-size:var(--type-meta)}
+html[data-refinement=v03] .v02-legend{font-size:var(--type-meta)}
+html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-meta)}
+@media(max-width:1000px){
+ html[data-refinement=v03] .rights-note-compact .rights-title-full{display:none}
+ html[data-refinement=v03] .rights-note-compact .rights-title-short{display:inline}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-summary{padding:2px 0 5px;gap:6px}
+ html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-compact-control)}
+ html[data-refinement=v03] .v02-total>span{font-size:var(--type-label)}
+ html[data-refinement=v03] .v02-total small{font-size:var(--type-meta)}
+ html[data-refinement=v03] .v02-month-controls h1{font-size:1.25rem}
+ html[data-refinement=v03] .v02-month-controls button{min-height:38px;min-width:38px;font-size:var(--type-compact-control)}
+ html[data-refinement=v03] .v02-weekdays{font-size:var(--type-meta)}
+ html[data-refinement=v03] .v02-nav button{font-size:var(--type-caption)}
+ html[data-refinement=v03] .v02-grid .calendar-day{font-size:var(--type-date);top:1.05rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell{min-height:2.75rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:3.75rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:1.9rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-wrapped=true]){min-height:6rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-wrapped=true]) .calendar-day{top:3.5rem}
+ html[data-refinement=v03] .rights-note-compact .rights-link{font-size:var(--type-compact-control)}
+ html[data-refinement=v03] .rights-note-compact .rights-label svg{display:none}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{width:32px;min-width:32px;min-height:40px}
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .v02-summary{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ html[data-refinement=v03] .v02-total{display:grid;gap:2px}
+ html[data-refinement=v03] .v02-total strong{font-size:1.5rem}
+ html[data-refinement=v03] .v02-month-meta{grid-template-columns:1fr;gap:2px}
+ html[data-refinement=v03] .v02-month-meta>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px}
+ html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-meta)}
+ html[data-refinement=v03] .v02-month-meta dd{justify-self:end;text-align:right}
+ html[data-refinement=v03] .rights-note-compact{padding:0 5px;gap:var(--space-1)}
+ html[data-refinement=v03] .rights-note-compact .rights-link{letter-spacing:-.025em}
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .v02-content{gap:var(--space-1)}
+ html[data-refinement=v03] .v02-workspace{padding-top:2px}
+ html[data-refinement=v03] .v02-summary{padding-bottom:var(--space-1)}
+ html[data-refinement=v03] .v02-month-controls{margin-bottom:2px}
+}
+@media(max-width:360px){html[data-refinement=v03] .v02-content{gap:2px}}

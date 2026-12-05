@@ -1,0 +1,195 @@
+import {useState,useEffect,useRef} from "react"
+import {supabase} from "../../supabaseClient"
+import {useToast} from "../../contexts/ToastContext"
+import {useConfirm} from "../../contexts/ConfirmContext"
+import {useReportCache} from "../../contexts/ReportCacheContext"
+import {JOB_COLORS,resolveJobColor,jobColorKey,jobColorOwners,firstAvailableJobColor,isValidJobColor} from "../../constants/JobColors"
+import {DEFAULT_BREAK_POLICIES,normalizeBreakPolicies,clearBreakTimeCache} from "../../utils/breakTime"
+import {clearWeeklyAllowanceCache} from "../../utils/weeklyAllowance"
+import {queryReservedColors,saveJob,archiveJob} from "./jobRepository"
+export const colorPresets=JOB_COLORS.map(({name,value})=>({name,value}))
+
+export function useJobEditor({isOpen,session,jobs,fetchJobs}){
+
+	const showToast = useToast()
+	const showConfirm = useConfirm()
+  const { clearCache: clearReportCache } = useReportCache();
+	const [newJobName, setNewJobName] = useState("")
+	const [newJobDescription, setNewJobDescription] = useState("")
+	const [newPayday, setNewPayday] = useState("")
+	const [newColor, setNewColor] = useState(colorPresets[0].value)
+	const [paydayError, setPaydayError] = useState("")
+	const [editingJob, setEditingJob] = useState(null)
+	const [viewMode, setViewMode] = useState("list") // 'list', 'add', 'edit'
+	
+	// 휴게시간 정책 상태
+	const [breakTimeEnabled, setBreakTimeEnabled] = useState(true)
+	const [breakTimePaid, setBreakTimePaid] = useState(false)
+	const [breakTimePolicies, setBreakTimePolicies] = useState(DEFAULT_BREAK_POLICIES)
+	
+	// 주휴수당 정책 상태
+	const [weeklyAllowanceEnabled, setWeeklyAllowanceEnabled] = useState(true)
+	const [weeklyAllowanceMinHours, setWeeklyAllowanceMinHours] = useState(15)
+
+	const [reservedJobs,setReservedJobs]=useState(null)
+ const [colorLoadError,setColorLoadError]=useState(false)
+ const savingRef=useRef(false)
+ const [saving,setSaving]=useState(false)
+ const allColorJobs=reservedJobs||jobs
+ const colorConflict=newColor?jobColorOwners(allColorJobs,newColor,editingJob?.id):[]
+ const duplicateJobs=jobs.filter(j=>jobColorOwners(allColorJobs,j.color,j.id).length)
+ const loadColors=()=>queryReservedColors(supabase,session.user.id)
+ useEffect(()=>{
+  if(!isOpen||!session)return
+  let active=true
+  setReservedJobs(null);setColorLoadError(false)
+  queryReservedColors(supabase,session.user.id).then(data=>{
+    if(active)setReservedJobs(data)
+  }).catch(()=>{if(active)setColorLoadError(true)})
+  return()=>{active=false}
+ },[isOpen,session,jobs])
+
+ useEffect(()=>{
+   if(isOpen){setViewMode("list");return}
+   const timer=setTimeout(()=>{
+      setEditingJob(null);setNewJobName("");setNewJobDescription("");setNewPayday("")
+      setNewColor(colorPresets[0].value);setBreakTimeEnabled(true);setBreakTimePaid(false)
+      setBreakTimePolicies(DEFAULT_BREAK_POLICIES);setWeeklyAllowanceEnabled(true);setWeeklyAllowanceMinHours(15)
+      setPaydayError("");setViewMode("list")
+   },300)
+   return()=>clearTimeout(timer)
+ },[isOpen])
+
+	const handlePaydayChange = (e) => {
+		const value = e.target.value
+		// Allow empty string to clear the input, but validate numbers
+		if (value === "" || (Number(value) >= 1 && Number(value) <= 31)) {
+			setNewPayday(value)
+			setPaydayError("")
+		} else {
+			setPaydayError("월급일은 1에서 31 사이의 숫자여야 합니다.")
+		}
+	}
+
+	const handleSaveJob = async () => {
+        if(savingRef.current)return
+		if (!session || !newJobName.trim()) {
+			showToast("직업 이름은 필수입니다.", "error")
+			return
+		}
+		if (paydayError) {
+			showToast(paydayError, "error")
+			return
+		}
+
+        if(!isValidJobColor(newColor)){
+          showToast("사용하지 않는 직업 색상을 선택해 주세요.","error");return
+        }
+        savingRef.current=true;setSaving(true)
+        try {
+          const latest=await loadColors()
+          setReservedJobs(latest)
+          if(jobColorOwners(latest,newColor,editingJob?.id).length){
+            showToast("이미 다른 직업에서 사용하는 색상입니다.","error");return
+          }
+
+		const jobData = {
+			job_name: newJobName,
+			description: newJobDescription,
+			payday: newPayday ? parseInt(newPayday, 10) : null,
+			color: jobColorKey(newColor),
+			break_time_enabled: breakTimeEnabled,
+			break_time_paid: breakTimePaid,
+			break_time_policies: breakTimePolicies,
+			weekly_allowance_enabled: weeklyAllowanceEnabled,
+			weekly_allowance_min_hours: weeklyAllowanceMinHours,
+		}
+
+        try{
+          await saveJob(supabase,session.user.id,editingJob?.id,jobData)
+        }catch(error){
+          console.error("Error saving job:",error)
+          showToast(error.code==="23505"?"다른 직업에서 이미 사용하는 색상입니다.":editingJob?"수정하지 못했어요":"추가하지 못했어요","error")
+          return
+        }
+        showToast(editingJob?"직업 정보를 바꿨어요":"새로운 직업을 추가했어요","success")
+        clearBreakTimeCache()
+        clearWeeklyAllowanceCache()
+        clearReportCache()
+        setViewMode("list")
+        await fetchJobs()
+        try{setReservedJobs(await loadColors())}catch{setReservedJobs(null);setColorLoadError(true)}
+        window.dispatchEvent(new Event("work-records-changed"))
+
+        }catch(error){
+          console.error("Job save failed",error)
+          showToast("직업 색상이나 저장 상태를 확인하지 못했어요. 다시 시도해 주세요.","error")
+        }finally{savingRef.current=false;setSaving(false)}
+	}
+
+	const handleDeleteJob = async (jobId) => {
+    if(!session||jobs[0]?.id===jobId)return
+    showConfirm("정말 삭제하시겠어요? 관련 기록이 모두 사라져요.",async()=>{
+      try{
+        await archiveJob(supabase,session.user.id,jobId)
+        showToast("삭제했어요","success")
+        clearBreakTimeCache()
+        clearWeeklyAllowanceCache()
+        clearReportCache()
+        fetchJobs()
+        window.dispatchEvent(new Event("work-records-changed"))
+        handleCancelEdit()
+      }catch(error){
+        console.error("Error deleting job:",error)
+        showToast("삭제하지 못했어요","error")
+      }
+    })
+  }
+
+	const handleEditClick = (job) => {
+		setEditingJob(job)
+		setNewJobName(job.job_name)
+		setNewJobDescription(job.description || "")
+		setNewPayday(job.payday || "")
+		setNewColor(resolveJobColor(job.color))
+		setBreakTimeEnabled(job.break_time_enabled !== false) // 기본값 true
+		setBreakTimePaid(job.break_time_paid || false)
+		setBreakTimePolicies(normalizeBreakPolicies(job.break_time_policies))
+		setWeeklyAllowanceEnabled(job.weekly_allowance_enabled !== false) // 기본값 true
+		setWeeklyAllowanceMinHours(job.weekly_allowance_min_hours || 15)
+		setPaydayError("")
+		setViewMode("edit") // Switch to edit view
+	}
+
+	const handleCancelEdit = () => {
+		setEditingJob(null)
+		setNewJobName("")
+		setNewJobDescription("")
+		setNewPayday("")
+		setNewColor(colorPresets[0].value)
+		setBreakTimeEnabled(true)
+		setBreakTimePaid(false)
+		setBreakTimePolicies(DEFAULT_BREAK_POLICIES)
+		setWeeklyAllowanceEnabled(true)
+		setWeeklyAllowanceMinHours(15)
+		setPaydayError("")
+		setViewMode("list") // Switch back to list view
+	}
+
+	const handleAddJobClick = () => {
+		setEditingJob(null) // Ensure no job is being edited
+		setNewJobName("")
+		setNewJobDescription("")
+		setNewPayday("")
+		setNewColor(firstAvailableJobColor(allColorJobs))
+		setBreakTimeEnabled(true)
+		setBreakTimePaid(false)
+		setBreakTimePolicies(DEFAULT_BREAK_POLICIES)
+		setWeeklyAllowanceEnabled(true)
+		setWeeklyAllowanceMinHours(15)
+		setPaydayError("")
+		setViewMode("add") // Switch to add view
+	}
+
+ return {newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}
+}

@@ -1,4 +1,7 @@
 /* CRA webpack 설정 커스터마이즈: 3rd-party 소스맵 경고 억제 */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 function visitRules(rules) {
   if (!Array.isArray(rules)) return rules;
   return rules
@@ -37,6 +40,24 @@ module.exports = {
         return webpackConfig;
       }
       
+      // CRA's public directory is copied outside webpack, so Workbox does not
+      // automatically precache these shell dependencies. Revision each by content.
+      const inject = webpackConfig.plugins.find(plugin => plugin?.constructor?.name === 'InjectManifest');
+      if (inject) {
+        const shellAssets = ['brand-mark.svg', 'ledger-system.css', 'manifest.json',
+          'favicon.ico', 'logo192.png', 'logo512.png', 'apple-touch-icon.png',
+          'android-chrome-192x192.png', 'android-chrome-512x512.png',
+          'seo-preview/hourly-pay/index.html', 'seo-preview/hourly-pay.js',
+          'seo-preview/public-tools.css', 'seo-preview/theme.js'];
+        inject.config.additionalManifestEntries = [
+          ...(inject.config.additionalManifestEntries || []),
+          ...shellAssets.map(url => ({
+            url,
+            revision: crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'public', url))).digest('hex')
+          }))
+        ];
+      }
+
       // 프로덕션에서만 최적화 적용
       if (!webpackConfig.optimization) {
         webpackConfig.optimization = {};

@@ -1,4 +1,5 @@
-import {analyzeRecords,median,periodBounds,koreaToday,fetchAnalyticsRecords} from "./statistics"
+import {analyzeRecords,median,periodBounds,koreaToday} from "./statistics"
+import {fetchAnalyticsRecords} from "../features/reports/reportRepository"
 const row=(id,date,wage,start="09:00",end="10:00",meal=0,job="j")=>({id,date,daily_wage:wage,start_time:start,end_time:end,meal_allowance:meal,job_id:job,wage_type:"hourly",jobs:{job_name:"같은 이름"}})
 test("three, six, twelve calendar months including this month; KST date",()=>{
   expect(periodBounds("3months","2026-12-03")).toEqual({start:"2026-10-01",end:"2026-12-03"})
@@ -60,4 +61,16 @@ test("same job name does not merge distinct jobs; duplicate page IDs do not doub
 test("incomplete or changing pagination rejects partial statistics",async()=>{
  const q={select:jest.fn().mockReturnThis(),eq:jest.fn().mockReturnThis(),gte:jest.fn().mockReturnThis(),lte:jest.fn().mockReturnThis(),order:jest.fn().mockReturnThis(),range:jest.fn().mockResolvedValue({data:[{id:1}],count:2,error:null})}
  await expect(fetchAnalyticsRecords({from:()=>q},"u",{start:"2026-01-01",end:"2026-12-03"})).rejects.toThrow("Records changed")
+})
+test("custom bounds are inclusive and exclude future and out-of-range records",()=>{
+ const period={start:"2026-10-12",end:"2026-11-03"}
+ const r=analyzeRecords([row("before","2026-10-11",999),row("first","2026-10-12",100),row("last","2026-11-03",200),row("after","2026-11-04",999)],period,"2026-12-04")
+ expect(r.bounds).toEqual(period)
+ expect(r.overallStats.totalIncome).toBe(300)
+ expect(r.monthlyTrends.map(m=>[m.month,m.income])).toEqual([["2026-10",100],["2026-11",200]])
+ expect(r.incomeAnalysis.changePercent).toBeNull()
+})
+test("custom date range rejects invalid/reversed/future ranges",()=>{
+ for(const period of [{start:"2026-02-30",end:"2026-03-01"},{start:"2026-11-02",end:"2026-11-01"},{start:"2026-12-01",end:"2026-12-05"},{start:"2010-01-01",end:"2026-12-04"}])expect(()=>periodBounds(period,"2026-12-04")).toThrow(RangeError)
+ expect(periodBounds({start:"2026-12-04",end:"2026-12-04"},"2026-12-04")).toEqual({start:"2026-12-04",end:"2026-12-04"})
 })

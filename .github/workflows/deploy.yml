@@ -45,9 +45,18 @@ jobs:
         env:
           # 커스텀 도메인을 위한 PUBLIC_URL 설정
           PUBLIC_URL: /
+          REACT_APP_SIGUB_FIXTURE: "0"
+          REACT_APP_SIGUB_SERVER_BADGES: "1"
+          REACT_APP_SIGUB_QA_LOCAL: "0"
+          REACT_APP_SIGUB_COMMUNITY_QA: "0"
+          REACT_APP_SIGUB_SERVER_COMMUNITY: "0"
+          REACT_APP_SIGUB_PUBLIC_DEMO: "1"
           # GitHub Secrets에서 Supabase 환경 변수 주입
           REACT_APP_SUPABASE_URL: ${{ secrets.REACT_APP_SUPABASE_URL }}
           REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY }}
+
+      - name: Build isolated public demo
+        run: python3 design/build_public_demo.py build
 
       - name: Setup Pages
         uses: actions/configure-pages@v6.0.0

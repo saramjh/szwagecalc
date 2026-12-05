@@ -1,0 +1,24 @@
+/* Shared product base. Unslop attribution: Damir Sokolovsky, CC BY 4.0. */
+:root {--paper:#f5f5f1;--sheet:#fff;--ink:#202824;--muted:#5c6862;--line:#d9dfdb;--soft:#edf1ed;--accent:#08765b;--accent-ink:#fff;--tint:#e1eee7;--radius:12px;--control-radius:8px;--space:4px;--mark-ink:#fff}
+.dark{--paper:#161b18;--sheet:#202722;--ink:#edf2ed;--muted:#aebbb2;--line:#39453d;--soft:#2b352e;--accent:#8bd9b8;--accent-ink:#17372a;--tint:#2b4437;--mark-ink:#17372a}
+html:not([data-design=baseline]) body{background:var(--paper)!important;color:var(--ink);font-variant-numeric:tabular-nums}
+html:not([data-design=baseline]) .App{max-width:none!important;background:var(--paper)!important;display:block!important;min-height:100dvh;overflow:visible!important;padding:0!important;padding-top:76px!important}
+html:not([data-design=baseline]) .sigub-header{position:fixed;background:var(--sheet);border-bottom:1px solid var(--line);height:64px;top:0;z-index:40}
+html:not([data-design=baseline]) .sigub-header-inner{max-width:1440px!important;padding:12px 252px 12px 24px;height:64px}
+html:not([data-design=baseline]) .sigub-main{padding:0!important}
+.sigub-brand{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:21px;font-weight:600;white-space:nowrap}
+.sigub-mark{width:36px;height:36px;color:var(--accent)}
+.sigub-caption{font-size:13px;color:var(--muted)}
+.sigub-primary,.sigub-secondary{min-height:44px;padding:8px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--control-radius);font-size:14px;font-weight:500;white-space:nowrap}
+.sigub-primary{background:var(--accent);color:var(--accent-ink)}
+.sigub-secondary{background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+.sigub-primary:hover{filter:brightness(.94)}
+.sigub-brand:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sigub-panel{min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.sigub-section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:20px}
+.sigub-section-heading h2{font-size:17px;font-weight:600;line-height:1.4}.sigub-section-heading p{font-size:12px;color:var(--muted);margin-top:4px}.sigub-section-heading>strong{font-size:14px;font-weight:500}
+.record-list{max-height:400px;overflow-y:auto}.text-button{display:flex;align-items:center;gap:4px;color:var(--accent);font-size:12px;white-space:nowrap}
+.ledger-week-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.ledger-week-chart button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.ledger-week-chart span{font-size:10px;white-space:nowrap}.week-bar-track{height:92px;display:flex;align-items:flex-end;width:64%;background:var(--soft);border-radius:4px 4px 0 0}.week-bar-track i{width:100%;background:var(--accent);border-radius:4px 4px 0 0}.ledger-week-chart small{font-size:12px;color:var(--muted)}
+@media(max-width:640px){html:not([data-design=baseline]) .sigub-header-inner{padding:8px 12px;justify-content:space-between;gap:8px}.sigub-panel{padding:12px}.sigub-section-heading{margin-bottom:12px}.sigub-section-heading h2{font-size:16px}.sigub-section-heading p{font-size:11px}.ledger-week-chart{gap:4px}.ledger-week-chart span{font-size:9px}}
+@media(max-width:360px){.ledger-week-chart span{font-size:8px}.sigub-panel{padding:8px}}
+@media(prefers-reduced-motion:reduce){html:not([data-design=baseline]) *,html:not([data-design=baseline]) *:before,html:not([data-design=baseline]) *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
