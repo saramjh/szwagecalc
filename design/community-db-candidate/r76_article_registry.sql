@@ -1,0 +1,38 @@
+BEGIN;
+SET LOCAL lock_timeout='3s';
+INSERT INTO sigub_private.community_articles(id) VALUES
+ ('contractual-holiday-premium'),
+ ('wage-conditions-comparison'),
+ ('overpaid-wage-offset'),
+ ('retirement-pension-seizure'),
+ ('annual-leave-minimum-wage-time'),
+ ('age-peak-wage-discrimination'),
+ ('lawful-strike-annual-leave'),
+ ('meal-in-kind-average-wage'),
+ ('harassment-confidential-investigation'),
+ ('construction-direct-wage-inspection'),
+ ('late-wage-interest'),
+ ('public-holiday-substitution'),
+ ('emergency-wage-payment'),
+ ('employment-certificate'),
+ ('employment-interference'),
+ ('work-rules-access'),
+ ('flexible-working-agreement'),
+ ('outside-work-deemed-hours'),
+ ('imminent-danger-stop-work'),
+ ('customer-abuse-protection'),
+ ('occupational-safety-training'),
+ ('injury-claim-without-employer'),
+ ('injury-temporary-disability'),
+ ('injury-permanent-disability'),
+ ('injury-review-appeal'),
+ ('parental-leave-eligibility'),
+ ('childcare-shorter-hours'),
+ ('spouse-birth-leave'),
+ ('fertility-treatment-leave'),
+ ('family-care-leave'),
+ ('pregnancy-shorter-hours'),
+ ('prenatal-examination-time'),
+ ('nursing-time')
+ON CONFLICT(id) DO NOTHING;
+COMMIT;

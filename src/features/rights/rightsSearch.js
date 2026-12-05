@@ -3,6 +3,7 @@ import {rightsTips} from "./rightsTips"
 // Search aliases describe the topic, not a finding about the reader's legal status.
 // Add aliases alongside editorial review when the corpus grows.
 const aliases={
+ unemployment:["실업급여","구직급여"],
  severance:["퇴직금","퇴직급여"],
  "rest-time-001":["쉬는 시간","쉬는시간","쉬는시간 없이 일","휴게시간에 일","밥 먹는 시간","점심시간","대기시간","휴식시간","휴게시간 못 쉬어요"],
  contract:["근로계약서","근로계약서 안 써줌","계약서 안 받음","계약서 안 써줬어요","계약서 미작성","계약서 미교부","알바 계약서"],
