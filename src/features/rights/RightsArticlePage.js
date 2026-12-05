@@ -1,3 +1,4 @@
+import {COMMUNITY_ENABLED} from "../../app/runtime"
 import React,{useMemo,useRef,useState} from "react"
 import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X} from "lucide-react"
 import {rightsTips,reviewedAt,nextTip} from "./rightsTips"
@@ -58,7 +59,7 @@ export default function RightsArticlePage({route,navigate,store,setStore,userId}
    {tip.case&&<><h2>실제 사례</h2><div className="rights-case"><h3>{tip.case.title}</h3><small>{tip.case.date} · {tip.case.reference}</small><p>{tip.case.summary}</p><a href={tip.case.url} target="_blank" rel="noopener noreferrer">사례 원문 <ArrowUpRight size={15}/></a></div></>}
    <h2 className="editorial-source-heading">공식 출처</h2><div className="rights-article-sources">{tip.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<ArrowUpRight size={15}/></a>)}</div>
    <small>초안 검토일 {tip.reviewedAt||reviewedAt} · 적용 조건과 실제 권리 여부는 개인 상황에 따라 달라집니다.</small>
-   <ArticleDiscussion userId={userId} key={tip.id} articleId={tip.id} store={store} setStore={setStore} navigate={navigate}/>
+   {COMMUNITY_ENABLED&&<ArticleDiscussion userId={userId} key={tip.id} articleId={tip.id} store={store} setStore={setStore} navigate={navigate}/>}
    <nav className="rights-article-next"><button onClick={()=>navigate("rights/"+rightsTips[nextTip(index,-1)].id)}><ChevronLeft size={16}/>이전 아티클</button><button onClick={()=>navigate("rights/"+rightsTips[nextTip(index)].id)}>다음 아티클<ChevronRight size={16}/></button></nav>
   </article></>}
  </section>

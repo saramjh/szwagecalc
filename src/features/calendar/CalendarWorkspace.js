@@ -1,4 +1,4 @@
-import {COMMUNITY_ENABLED,RIGHTS_DRAFT_ENABLED} from "../../app/runtime"
+import {COMMUNITY_ENABLED,RIGHTS_ENABLED} from "../../app/runtime"
 import React,{useLayoutEffect,useRef} from "react"
 import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
@@ -38,7 +38,7 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
   {title:"월급 확인",Icon:ReceiptText,action:onReport,active:route==="payroll",tour:"monthly-report"},
   {title:"통계 분석",Icon:ChartNoAxesCombined,action:onAnalytics,active:route==="analytics"}
  ]
- if(RIGHTS_DRAFT_ENABLED)buttons.push({title:"권리 가이드",shortTitle:"권리",Icon:BookOpen,action:()=>navigate("rights"),active:route.startsWith("rights"),secondary:true})
+ if(RIGHTS_ENABLED)buttons.push({title:"권리 가이드",shortTitle:"권리",Icon:BookOpen,action:()=>navigate("rights"),active:route.startsWith("rights"),secondary:true})
  if(COMMUNITY_ENABLED)buttons.push({title:"커뮤니티",Icon:MessagesSquare,action:()=>navigate("community"),active:route.startsWith("community"),secondary:true})
  return <main className="v02-workspace" ref={workspace}>
   <aside className="v02-sidebar">
@@ -49,7 +49,7 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
    {importPanel}
    {route==="calendar"&&<>
     <div className="v02-summary"><div className="v02-total"><span>이달 기록 임금</span><strong>{(summary.totalIncome||0).toLocaleString("ko-KR")}<small>원</small></strong></div><dl className="v02-month-meta"><div><dt>근무기록</dt><dd>{rows.length}건</dd></div><div><dt>출퇴근 시간</dt><dd>{formatDurationMinutes(Math.round((summary.totalHours||0)*60))}</dd></div><div><dt>다음 급여일</dt><dd>{summary.nextPaydayText||"—"}</dd></div></dl></div>
-    {RIGHTS_DRAFT_ENABLED && <RightsNote compact onOpenArticle={id=>navigate("rights/"+id)}/>}
+    {RIGHTS_ENABLED && <RightsNote compact onOpenArticle={id=>navigate("rights/"+id)}/>}
     <section className="v02-calendar" aria-label="월간 근무 캘린더">
      <div className="v02-month-controls"><h1>{dayjs(date).format("YYYY년 M월")}</h1><div><button onClick={onPrev} aria-label="이전 달"><ChevronLeft/></button><button onClick={onToday}>오늘</button><button onClick={onNext} aria-label="다음 달"><ChevronRight/></button></div></div>
      <div className="v02-weekdays">{["일","월","화","수","목","금","토"].map(d=><span key={d}>{d}</span>)}</div>

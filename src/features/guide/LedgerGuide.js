@@ -1,4 +1,4 @@
-import {DEMO_ENABLED,BADGES_ENABLED,RIGHTS_DRAFT_ENABLED,FIXTURE_BUILD} from "../../app/runtime"
+import {DEMO_ENABLED,BADGES_ENABLED,RIGHTS_ENABLED,COMMUNITY_ENABLED,FIXTURE_BUILD} from "../../app/runtime"
 import React,{useState} from "react"
 import AnimatedLedgerDemo from "../public/AnimatedLedgerDemo"
 import {BriefcaseBusiness,Clock,CalendarDays,ReceiptText,ChevronRight,Play,UserRound} from "lucide-react"
@@ -10,9 +10,10 @@ export default function LedgerGuide({navigate,onJobs,onRates,onReport,onTour,pro
   {title:"날짜를 눌러 근무 기록",steps:["빈 날짜는 새 기록, 기록된 날짜는 목록이 열립니다.","직업과 출퇴근 시간을 입력합니다.","예상 임금을 확인하고 저장하세요."],detail:"같은 날 여러 기록을 추가하거나 수정·삭제할 수 있습니다. 넓은 화면의 직업 색상은 직업 관리에서 설정합니다. 계정 메뉴에서 직업명 표시로 바꿀 수 있습니다. 날짜의 녹색 농도는 기록 임금의 상대적 크기입니다.",actions:[["캘린더 열기",()=>navigate("calendar")]]},
   {title:"월급 확인",steps:["조회 월과 직업을 선택합니다.","급여명세서·실제 입금액과 대조하세요."],note:"주휴수당은 추정액이며 실제 지급액과 다를 수 있습니다.",actions:[["월급 확인",onReport]]},
   {title:"통계 분석",steps:["기간을 선택하거나 시작일·종료일을 지정합니다.","차트 막대를 눌러 수치를 확인합니다."],actions:[["통계 분석",()=>navigate("analytics")]]},
-  {title:"권리 가이드와 커뮤니티",steps:["권리 가이드에서 궁금한 주제를 검색합니다.","커뮤니티에서 익명으로 질문합니다."],note:"실명·사업장명 등 개인정보는 올리지 마세요.",detail:"캘린더의 권리 팁은 좌우 화살표로 넘기고 제목을 눌러 읽습니다.",actions:[["권리 가이드",()=>navigate("rights")],["커뮤니티",()=>navigate("community")]]},
+  ...(RIGHTS_ENABLED?[{title:"권리 가이드",steps:["권리 가이드에서 궁금한 주제를 검색합니다."],detail:"캘린더의 권리 팁 제목을 눌러 가이드를 읽습니다.",actions:[["권리 가이드",()=>navigate("rights")]]}]:[]),
+  ...(COMMUNITY_ENABLED?[{title:"커뮤니티",steps:["커뮤니티에서 익명으로 질문합니다."],note:"실명·사업장명 등 개인정보는 올리지 마세요.",actions:[["커뮤니티",()=>navigate("community")]]}]:[]),
   {title:"기록 내보내기",steps:["월급 보고서의 CSV: 선택한 월과 직업의 기록.","통계 분석의 CSV: 선택 기간의 집계표."],detail:"월급 보고서와 통계 분석에서 내려받은 CSV 파일은 엑셀 등에서 열 수 있습니다.",actions:[["월급 보고서",onReport],["통계 분석",()=>navigate("analytics")]]}
- ].filter(t=>RIGHTS_DRAFT_ENABLED||t.title!=="권리 가이드와 커뮤니티")
+ ]
  return <section className="v03-route-page ledger-guide-page guide-quick">
   <div className="guide-masthead"><span>시급이요 / 사용 가이드</span><h1>기록의 시작<span>.</span></h1><p>직업 설정부터 월급 확인까지.</p></div>
   <section className="guide-start">
