@@ -136,3 +136,18 @@ html[data-refinement=v03] .community-count-label{font-size:var(--type-caption);c
 html[data-refinement=v03] .community-new-reply{display:block;color:var(--accent);font-size:var(--type-caption);font-weight:650;margin-block:4px}
 html[data-refinement=v03] .community-reply-highlight{scroll-margin-top:calc(var(--site-header-height) + 16px);border-inline-start:3px solid var(--accent);padding-inline-start:10px}
 html[data-refinement=v03] .community-reply-highlight:focus{outline:2px solid var(--accent);outline-offset:3px}
+
+
+/* R66 — one compact action row above search, independent of account role. */
+html[data-refinement=v03] .editorial-v2 .community-main{container-type:inline-size}
+html[data-refinement=v03] .editorial-v2 .community-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+html[data-refinement=v03] .editorial-v2 .community-toolbar-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+html[data-refinement=v03] .editorial-v2 .community-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;height:44px;padding:0 9px;line-height:1;white-space:nowrap;font-size:.8125rem;flex:none;box-sizing:border-box;border-radius:var(--control-radius)}
+html[data-refinement=v03] .editorial-v2 .community-toolbar .community-create svg{flex:none}
+html[data-refinement=v03] .editorial-v2 .community-activity-button{position:relative}
+html[data-refinement=v03] .editorial-v2 .community-toolbar-badge{position:absolute;top:-5px;right:1px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 3px;border:1px solid var(--sheet);border-radius:8px;background:#c42b42;color:#fff;font-size:10px;font-weight:650;line-height:1;pointer-events:none}
+@container (max-width:310px){
+ html[data-refinement=v03] .editorial-v2 .community-toolbar{gap:4px}
+ html[data-refinement=v03] .editorial-v2 .community-toolbar button{font-size:.75rem;padding-inline:6px}
+ html[data-refinement=v03] .editorial-v2 .community-toolbar .community-create svg{display:none}
+}

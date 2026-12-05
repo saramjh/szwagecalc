@@ -67,9 +67,16 @@ function CommunityContent({route,navigate,store,setStore}){
 }
 function CommunityBoard({navigate,query,setQuery,topicFilter,setTopicFilter,results,server,page,moderator,unread,postingOpen=true}){ return <div className="rights-community community-board">
   <div className="community-main">
-  <div className="rights-community-heading"><h2>익명 질문</h2><button className="sigub-primary" disabled={!postingOpen} onClick={()=>navigate("community/new")}><Plus size={17}/>질문하기</button></div>
+  <h2 className="sr-only">익명 질문</h2>
+  <div className="community-toolbar" role="group" aria-label="커뮤니티 메뉴">
+   <button type="button" className="sigub-primary community-create" disabled={!postingOpen} onClick={()=>navigate("community/new")}><Plus size={15} aria-hidden="true"/><span>질문하기</span></button>
+   {server&&<div className="community-toolbar-actions">
+    <button type="button" className="sigub-secondary community-activity-button" aria-label={unread>0?"내 소식 미확인 답변 "+unread+"개":"내 소식"} onClick={()=>navigate("community/activity")}><span>내 소식</span>{unread>0&&<span className="community-toolbar-badge" aria-hidden="true">{unread>99?"99+":unread}</span>}</button>
+    <button type="button" className="sigub-secondary" onClick={()=>navigate("community/mine")}>내 글</button>
+    {moderator&&<button type="button" className="sigub-secondary" onClick={()=>navigate("community/moderation")}>게시 검토</button>}
+   </div>}
+  </div>
   {server&&!postingOpen&&<p className="rights-community-meta" role="status">게시 검토 준비가 완료되면 질문을 작성할 수 있습니다.</p>}
-  {server&&<div className="rights-compose-actions"><button className="sigub-secondary" onClick={()=>navigate("community/activity")}>내 소식{unread>0&&<span className="community-count-label">{unread>99?"99+":unread}</span>}</button><button className="sigub-secondary" onClick={()=>navigate("community/mine")}>내 글</button>{moderator&&<button className="sigub-secondary" onClick={()=>navigate("community/moderation")}>게시 검토</button>}</div>}
   <label className="rights-community-search"><span className="sr-only">질문 검색</span><Search size={18} aria-hidden="true"/><input type="search" placeholder="제목, 상황, 주제 검색" value={query} maxLength={150} onChange={e=>setQuery(e.target.value)}/></label>
   <div className="community-filter-row"><label>주제 <select value={topicFilter} onChange={e=>setTopicFilter(e.target.value)}>{["전체",...topics].map(t=><option key={t}>{t}</option>)}</select></label><p className="rights-community-meta" role="status">{server&&page?.hasMore?"조회한 ":""}{results.length}개의 질문</p></div>
   {server&&page?.loading&&!results.length?<p role="status">불러오는 중…</p>:server&&page?.error&&!results.length?<p role="alert">{page.error} <button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:results.length?results.map(q=><button className="rights-question-row" key={q.id} onClick={()=>navigate("community/"+(server?q.threadId:q.id))}><div className="community-question-copy"><small>{q.topic}</small><strong>{q.title}</strong><span>{server?"익명 "+q.aliasNo:participantLabel(q,q.authorKey)}{(server?q.isMine:q.authorKey===localParticipant)?" · 내 글":""}{server&&q.status!=="visible"?" · "+statusText(q.status):""}</span></div><span className="community-answer-count"><MessageSquare size={16}/>{server?q.answerCount:q.answers.length}<small>답변</small></span></button>):<div className="rights-community-empty"><div className="community-empty-mark" aria-hidden="true"><MessageSquare size={28} strokeWidth={1.3}/><span/></div><h3>{query?"일치하는 질문이 없습니다.":"아직 등록된 질문이 없습니다."}</h3><p>{query||topicFilter!=="전체"?"다른 검색어 또는 주제를 선택해 보세요.":server?"질문을 작성해 보세요.":"미리보기에서 질문을 작성해 볼 수 있습니다."}</p></div>}
