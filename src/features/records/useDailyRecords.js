@@ -27,7 +27,8 @@ export function useDailyRecords(userId,date,isOpen){
     const token={}
     active.current=token
     fetchDailyRecords()
-    return()=>{if(active.current===token)active.current=null}
+    window.addEventListener("work-records-changed",fetchDailyRecords)
+    return()=>{window.removeEventListener("work-records-changed",fetchDailyRecords);if(active.current===token)active.current=null}
   },[isOpen,fetchDailyRecords])
   const dailyRecords=snapshot?.key===key?snapshot.records:EMPTY
   useEffect(()=>{

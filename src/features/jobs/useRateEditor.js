@@ -5,6 +5,7 @@ import {minimumWageForDate} from "../../utils/payroll"
 import {queryLatestRate} from "./jobRepository"
 
 export function useRateEditor({isOpen,onClose,onSaveHourlyRate,session,jobs}){
+ const userId=session?.user?.id
 
 	const [hourlyRate, setHourlyRate] = useState(0)
 	const [saving, setSaving] = useState(false)
@@ -19,11 +20,11 @@ export function useRateEditor({isOpen,onClose,onSaveHourlyRate,session,jobs}){
 	useEffect(() => {
 		let canceled=false
         const fetchCurrentHourlyRate = async () => {
-			if (!session || !selectedJobId) return
+			if (!userId || !selectedJobId) return
             setRateLoading(true);setRateError(false)
 
             try{
-              const rate=await queryLatestRate(supabase,session.user.id,selectedJobId)
+              const rate=await queryLatestRate(supabase,userId,selectedJobId)
               if(canceled)return
               setHourlyRate(rate?.hourly_rate||0)
               setEffectiveDate(rate?.effective_date||dayjs().format("YYYY-MM-DD"))
@@ -37,11 +38,11 @@ export function useRateEditor({isOpen,onClose,onSaveHourlyRate,session,jobs}){
 
 		}
 
-		if (isOpen && session && selectedJobId) {
+		if (isOpen && userId && selectedJobId) {
 			fetchCurrentHourlyRate()
 		}
         return()=>{canceled=true}
-	}, [isOpen, session, selectedJobId])
+	}, [isOpen,userId,selectedJobId])
 
 	useEffect(() => {
 		if (isOpen && jobs.length > 0 && !selectedJobId) {

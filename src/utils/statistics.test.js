@@ -38,7 +38,7 @@ test("invalid duration and missing wages not coerced into paired rate or complet
  expect(r.productivityAnalysis.bestHour).toBeNull()
 })
 test("page beyond first 500 rows and correct user/time scope",async()=>{
- const range=jest.fn().mockResolvedValueOnce({data:Array.from({length:500},(_,i)=>({id:i})),error:null}).mockResolvedValueOnce({data:[{id:500}],error:null})
+ const range=jest.fn().mockResolvedValueOnce({data:Array.from({length:500},(_,i)=>({id:String(i)})),error:null,count:501}).mockResolvedValueOnce({data:[{id:"500"}],error:null,count:501})
  const q={select:jest.fn().mockReturnThis(),eq:jest.fn().mockReturnThis(),gte:jest.fn().mockReturnThis(),lte:jest.fn().mockReturnThis(),order:jest.fn().mockReturnThis(),range}
  const db={from:jest.fn().mockReturnValue(q)}
  expect(await fetchAnalyticsRecords(db,"u",{start:"2026-01-01",end:"2026-12-03"})).toHaveLength(501)

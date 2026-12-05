@@ -1,14 +1,14 @@
+import {readRecordPages} from "./readRecordPages"
+
 function requireOwner(userId){
   if(!userId)throw Error("Authentication required")
 }
 
 export async function queryDailyRecords(client,userId,date){
   requireOwner(userId)
-  const {data,error}=await client.from("work_records")
-    .select("*, jobs(job_name, color, break_time_enabled, break_time_paid, break_time_policies)")
-    .eq("date",date).eq("user_id",userId).order("start_time",{ascending:true})
-  if(error)throw error
-  return data||[]
+  return readRecordPages(()=>client.from("work_records")
+    .select("*, jobs(job_name, color, break_time_enabled, break_time_paid, break_time_policies)",{count:"exact"})
+    .eq("date",date).eq("user_id",userId).order("start_time",{ascending:true}).order("id",{ascending:true}))
 }
 
 export async function saveRecord(client,userId,recordId,record){

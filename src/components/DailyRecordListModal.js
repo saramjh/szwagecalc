@@ -1,7 +1,6 @@
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {useDailyRecords} from "../features/records/useDailyRecords"
 import {deleteRecord,setJobAbsence} from "../features/records/recordRepository"
-import {useReportCache} from "../contexts/ReportCacheContext"
 import { storedWage } from "../utils/payroll"
 import React, { useState } from "react"
 import dayjs from "dayjs"
@@ -42,8 +41,8 @@ const formatDuration = (start_time, end_time) => {
 const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) => {
 	const showConfirm = useConfirm()
 	const showToast = useToast()
-	const {dailyRecords,hourlyRatesMap,fetchDailyRecords}=useDailyRecords(session?.user?.id,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen)
- const {clearCache:clearReportCache}=useReportCache()
+	const {dailyRecords,hourlyRatesMap}=useDailyRecords(session?.user?.id,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen)
+
 	const [isDailyRecordModalOpen, setIsDailyRecordModalOpen] = useState(false)
 	const [selectedRecordForEdit, setSelectedRecordForEdit] = useState(null) // 편집할 기록
 
@@ -66,8 +65,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
       try{
         await deleteRecord(supabase,session.user.id,recordId)
         showToast("삭제했어요","success")
-        clearReportCache()
-        fetchDailyRecords()
+
         window.dispatchEvent(new Event("work-records-changed"))
       }catch(error){
         console.error("Error deleting record:",error)
@@ -79,8 +77,6 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 	const handleDailyRecordModalClose = () => {
 		setIsDailyRecordModalOpen(false)
 		setSelectedRecordForEdit(null)
-		fetchDailyRecords() // 기록 저장/삭제 후 목록 새로고침
-		try { window.dispatchEvent(new Event('work-records-changed')) } catch (_) {}
 	}
 
 	// 직업별 무단결근 처리 함수
@@ -94,8 +90,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
     try{
       await setJobAbsence(supabase,session.user.id,jobId,formattedDate,name,isChecked)
       showToast(name+(isChecked?" 무단결근으로 기록했어요":" 무단결근을 해제했어요"),"success")
-      clearReportCache()
-      fetchDailyRecords()
+
       window.dispatchEvent(new Event("work-records-changed"))
     }catch(error){
       console.error("Error changing absence record:",error)

@@ -6,8 +6,8 @@ import {buildAnalyticsExportRows} from "./analyticsExportModel"
 import {analyzeRecords} from "../../utils/statistics"
 
 function database(){
- const q={then(resolve){resolve({data:[],error:null})}}
- for(const m of ["select","eq","gte","lte","order"])q[m]=jest.fn(()=>q)
+ const q={then(resolve){resolve({data:[],error:null,count:0})}}
+ for(const m of ["select","eq","gte","lte","order","range"])q[m]=jest.fn(()=>q)
  return {client:{from:jest.fn(()=>q)},q}
 }
 test("report includes boundary weeks, export only selected month, both scoped to account and job",async()=>{

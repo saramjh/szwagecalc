@@ -22,7 +22,9 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
 	
 	const [selectedJobFilterId, setSelectedJobFilterId] = useState("all") // 선택된 직업 필터 ID 상태 ('all' 또는 job.id)
 
-  const { getCachedReport, setCachedReport } = useReportCache();
+  const {getCachedReport,setCachedReport,revision,getRevision}=useReportCache()
+  const userId=session?.user?.id
+  const month=dayjs(selectedMonth).format("YYYY-MM")
 
 	// 직업 ID로 빠른 조회를 위한 Map 생성 (메모이제이션)
 	const jobsMap = useMemo(() => {
@@ -40,11 +42,11 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
 
  const summary=useMemo(()=>summarizeMonthlyRecords(recordsForSelectedMonth,jobsMap,hourlyRatesMap),[recordsForSelectedMonth,jobsMap,hourlyRatesMap])
 
-  const reportKey=(session?.user?.id||"")+"|"+dayjs(selectedMonth).format("YYYY-MM")+"|"+selectedJobFilterId
+  const reportKey=JSON.stringify([userId,month,selectedJobFilterId,revision,refresh])
   const fetchMonthlyRecords = useCallback(async () => {
-    if (!session) return;
-    const seq=++requestSequence.current;setFailedKey("");
-    const monthStr = session.user.id + ':' + dayjs(selectedMonth).format('YYYY-MM');
+    if (!userId) return;
+    const seq=++requestSequence.current,epoch=getRevision();setFailedKey("");
+    const monthStr = userId + ':' + month;
     const cachedData = getCachedReport(monthStr, selectedJobFilterId);
 
     if (cachedData) {
@@ -52,8 +54,8 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
       return;
     }
 
-    const {data,error}=await queryMonthlyReport(supabase,session.user.id,selectedMonth,selectedJobFilterId).catch(error=>({data:null,error}))
-    if(seq!==requestSequence.current)return;
+    const {data,error}=await queryMonthlyReport(supabase,userId,month+"-01",selectedJobFilterId).catch(error=>({data:null,error}))
+    if(seq!==requestSequence.current||getRevision()!==epoch)return;
     if (error) {
       console.error("Error fetching monthly work records:", error);
       setMonthlyRecords([]);setFailedKey(reportKey);setLoadedKey("");
@@ -62,26 +64,25 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
       setCachedReport(monthStr, selectedJobFilterId, allFetchedRecords);
       setMonthlyRecords(allFetchedRecords);setLoadedKey(reportKey);
     }
-  }, [session, selectedMonth, selectedJobFilterId, getCachedReport, setCachedReport,reportKey]);
+  }, [userId,month,selectedJobFilterId,getCachedReport,setCachedReport,reportKey,getRevision]);
 
 	useEffect(() => {
-		if (isOpen && selectedMonth && session) {
+		if (isOpen && userId) {
 			fetchMonthlyRecords()
 		}
 	return invalidateReportRequest
-	}, [isOpen, selectedMonth, session, fetchMonthlyRecords, selectedJobFilterId,refresh,invalidateReportRequest])
+	}, [isOpen,userId,fetchMonthlyRecords,invalidateReportRequest])
 
   useEffect(()=>{
-    if(!session?.user?.id||!monthlyRecords.length||loadedKey!==reportKey||!isOpen)return
+    if(!userId||!monthlyRecords.length||loadedKey!==reportKey||!isOpen)return
     let active=true
-    const userId=session.user.id
     fetchHourlyRateMap(supabase,userId,monthlyRecords).then(map=>{
       if(active)setRates({userId,records:monthlyRecords,map})
     }).catch(error=>{
       if(active){console.error("Rate estimate unavailable",error);setRates({userId,records:monthlyRecords,map:EMPTY_RATES})}
     })
     return()=>{active=false}
-  },[monthlyRecords,session,loadedKey,reportKey,isOpen])
+  },[monthlyRecords,userId,loadedKey,reportKey,isOpen])
 
   const weeklyAllowanceSummary=useMemo(()=>calculateMonthlyWeeklyAllowance(monthlyRecords,jobs,selectedMonth),[monthlyRecords,jobs,selectedMonth])
 

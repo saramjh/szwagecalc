@@ -2,7 +2,6 @@ import {useState,useEffect,useRef} from "react"
 import {supabase} from "../../supabaseClient"
 import {useToast} from "../../contexts/ToastContext"
 import {useConfirm} from "../../contexts/ConfirmContext"
-import {useReportCache} from "../../contexts/ReportCacheContext"
 import {JOB_COLORS,resolveJobColor,jobColorKey,jobColorOwners,firstAvailableJobColor,isValidJobColor} from "../../constants/JobColors"
 import {DEFAULT_BREAK_POLICIES,normalizeBreakPolicies,clearBreakTimeCache} from "../../utils/breakTime"
 import {clearWeeklyAllowanceCache} from "../../utils/weeklyAllowance"
@@ -10,10 +9,11 @@ import {queryReservedColors,saveJob,archiveJob} from "./jobRepository"
 export const colorPresets=JOB_COLORS.map(({name,value})=>({name,value}))
 
 export function useJobEditor({isOpen,session,jobs,fetchJobs}){
+ const userId=session?.user?.id
 
 	const showToast = useToast()
 	const showConfirm = useConfirm()
-  const { clearCache: clearReportCache } = useReportCache();
+
 	const [newJobName, setNewJobName] = useState("")
 	const [newJobDescription, setNewJobDescription] = useState("")
 	const [newPayday, setNewPayday] = useState("")
@@ -40,14 +40,14 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
  const duplicateJobs=jobs.filter(j=>jobColorOwners(allColorJobs,j.color,j.id).length)
  const loadColors=()=>queryReservedColors(supabase,session.user.id)
  useEffect(()=>{
-  if(!isOpen||!session)return
+  if(!isOpen||!userId)return
   let active=true
   setReservedJobs(null);setColorLoadError(false)
-  queryReservedColors(supabase,session.user.id).then(data=>{
+  queryReservedColors(supabase,userId).then(data=>{
     if(active)setReservedJobs(data)
   }).catch(()=>{if(active)setColorLoadError(true)})
   return()=>{active=false}
- },[isOpen,session,jobs])
+ },[isOpen,userId,jobs])
 
  useEffect(()=>{
    if(isOpen){setViewMode("list");return}
@@ -115,7 +115,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
         showToast(editingJob?"직업 정보를 바꿨어요":"새로운 직업을 추가했어요","success")
         clearBreakTimeCache()
         clearWeeklyAllowanceCache()
-        clearReportCache()
+
         setViewMode("list")
         await fetchJobs()
         try{setReservedJobs(await loadColors())}catch{setReservedJobs(null);setColorLoadError(true)}
@@ -135,7 +135,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
         showToast("삭제했어요","success")
         clearBreakTimeCache()
         clearWeeklyAllowanceCache()
-        clearReportCache()
+
         fetchJobs()
         window.dispatchEvent(new Event("work-records-changed"))
         handleCancelEdit()

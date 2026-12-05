@@ -3,10 +3,10 @@ import {act,render,screen,waitFor} from "@testing-library/react"
 import {useMonthlyReport} from "./useMonthlyReport"
 import {useWorkRecordExport} from "./useWorkRecordExport"
 const mockMonthly=jest.fn(),mockExport=jest.fn(),mockRate=jest.fn(),mockDownload=jest.fn()
-const mockGet=jest.fn(),mockSet=jest.fn()
+const mockGet=jest.fn(),mockSet=jest.fn(),mockEpoch=()=>0
 jest.mock("../../supabaseClient",()=>({supabase:{}}))
 jest.mock("./reportRepository",()=>({queryMonthlyReport:(...args)=>mockMonthly(...args),queryExportRecords:(...args)=>mockExport(...args)}))
-jest.mock("../../contexts/ReportCacheContext",()=>({useReportCache:()=>({getCachedReport:mockGet,setCachedReport:mockSet})}))
+jest.mock("../../contexts/ReportCacheContext",()=>({useReportCache:()=>({getCachedReport:mockGet,setCachedReport:mockSet,revision:0,getRevision:mockEpoch})}))
 jest.mock("../../utils/rateLookup",()=>({fetchHourlyRateMap:(...args)=>mockRate(...args)}))
 jest.mock("../../utils/csv",()=>({...jest.requireActual("../../utils/csv"),downloadCsv:(...args)=>mockDownload(...args)}))
 const A={user:{id:"a"}},B={user:{id:"b"}},month=new Date(2026,11,1),jobs=[{id:"j",job_name:"검증용",break_time_enabled:false}]

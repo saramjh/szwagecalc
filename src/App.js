@@ -10,7 +10,7 @@ import React, { useState, useEffect, useCallback, Suspense, lazy } from "react"
 import CalendarView from "./components/CalendarView"
 import { ToastProvider, useToast } from "./contexts/ToastContext"
 import { ConfirmProvider } from "./contexts/ConfirmContext"
-import { ReportCacheProvider } from "./contexts/ReportCacheContext";
+import { ReportCacheProvider,useReportCache } from "./contexts/ReportCacheContext";
 
 const HourlyRateSettingModal = lazy(() => import("./components/HourlyRateSettingModal"))
 const JobManagementModal = lazy(() => import("./components/JobManagementModal"))
@@ -20,6 +20,8 @@ const AppContent = () => {
  const showToast=useToast()
  const {session,authReady,authFailed,handleGoogleLogin,handleLogout}=useAuthSession(showToast)
  const userId=session?.user?.id
+ const {clearCache}=useReportCache()
+ useEffect(()=>{clearCache()},[userId,clearCache])
  const [modal,setModal]=useState(null)
  useEffect(()=>{setModal(null)},[userId])
  const isHourlyRateModalOpen=modal?.userId===userId&&modal?.name==="rate"
@@ -56,7 +58,6 @@ const AppContent = () => {
 							isOpen={isHourlyRateModalOpen}
 							onClose={() => {
 								setIsHourlyRateModalOpen(false)
-                                fetchJobs() // 최신 직업/시급 반영
 							}}
 							onSaveHourlyRate={saveHourlyRate}
 							session={session}

@@ -36,7 +36,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
   onBadgeProfile?.(badgeCollection.active?{userId:session?.user?.id,receipt:badgeCollection.receipt}:null)
  },[onBadgeProfile,badgeCollection.active,badgeCollection.receipt,session?.user?.id])
  const [rightsStore,setRightsStore]=useState({questions:[],comments:{}})
- const {workRecords,loadedMonth,fetchWorkRecords}=useCalendarRecords(session,date)
+ const {workRecords,loadedMonth}=useCalendarRecords(session,date)
 	const [isDailyRecordListModalOpen, setIsDailyRecordListModalOpen] = useState(false)
 	const [selectedDateForDailyModal, setSelectedDateForDailyModal] = useState(null)
 	const [selectedMonthForMonthlyModal, setSelectedMonthForMonthlyModal] = useState(new Date())
@@ -124,7 +124,6 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
 
 	const handleDailyRecordListModalClose = () => {
 		setIsDailyRecordListModalOpen(false)
-		fetchWorkRecords()
 	}
 
     useEffect(()=>{

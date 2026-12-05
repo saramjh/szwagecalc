@@ -3,41 +3,62 @@ import dayjs from "../../utils/dayjsUtils"
 import {supabase} from "../../supabaseClient"
 import {queryCalendarRecords} from "./calendarRepository"
 
-const EMPTY=[]
+const EMPTY=[],COALESCE_MS=250,RESUME_TTL_MS=60000
 export function useCalendarRecords(session,date){
-  const userId=session?.user?.id
-  const month=dayjs(date).format("YYYY-MM")
-  const key=JSON.stringify([userId,month])
-  const currentKey=useRef(key)
-  currentKey.current=key
-  const generation=useRef(0)
-  const active=useRef(false)
-  const [snapshot,setSnapshot]=useState(null)
-  const fetchWorkRecords=useCallback(async()=>{
-    if(!userId||!active.current||currentKey.current!==key)return
-    const sequence=++generation.current
-    try{
-      const records=await queryCalendarRecords(supabase,userId,month+"-01")
-      if(active.current&&currentKey.current===key&&generation.current===sequence)setSnapshot({userId,month,records})
-    }catch(error){
-      if(active.current&&currentKey.current===key&&generation.current===sequence)console.error("Error fetching work records:",error)
-    }
-  },[userId,month,key])
-  useEffect(()=>{
-    active.current=true
-    if(!userId)return()=>{active.current=false}
-    fetchWorkRecords()
-    // Realtime supports a single equality filter. Keep owner scope on the
-    // subscription; every refresh applies the existing three-month bounds.
-    const channel=supabase.channel("work_records_"+userId+"_"+month)
-      .on("postgres_changes",{event:"*",schema:"public",table:"work_records",filter:"user_id=eq."+userId},fetchWorkRecords).subscribe()
-    window.addEventListener("work-records-changed",fetchWorkRecords)
-    return()=>{
-      active.current=false
-      window.removeEventListener("work-records-changed",fetchWorkRecords)
-      try{Promise.resolve(supabase.removeChannel(channel)).catch(()=>{})}catch{}
-    }
-  },[userId,month,fetchWorkRecords])
-  const own=snapshot?.userId===userId
-  return {workRecords:own?snapshot?.records||EMPTY:EMPTY,loadedMonth:own?snapshot?.month||null:null,fetchWorkRecords}
+ const userId=session?.user?.id,month=dayjs(date).format("YYYY-MM")
+ const key=JSON.stringify([userId,month])
+ const currentKey=useRef(key);currentKey.current=key
+ const current=useRef(null)
+ const [snapshot,setSnapshot]=useState(null)
+ const fetchWorkRecords=useCallback(()=>current.current?.invalidate(),[])
+ useEffect(()=>{
+  if(!userId)return
+  let active=true,inFlight=false,pending=false,timer=null,lastSuccess=-Infinity
+  const valid=()=>active&&currentKey.current===key
+  const clear=()=>{if(timer!==null){clearTimeout(timer);timer=null}}
+  function schedule(){
+   if(!valid()||inFlight||!pending||timer!==null)return
+   timer=setTimeout(()=>{timer=null;read()},COALESCE_MS)
+  }
+  async function read(){
+   if(!valid()||inFlight)return
+   clear();pending=false;inFlight=true
+   try{
+    const records=await queryCalendarRecords(supabase,userId,month+"-01")
+    if(valid()&&!pending){lastSuccess=Date.now();setSnapshot({userId,month,records})}
+   }catch(error){if(valid()&&!pending)console.error("Error fetching work records:",error)}
+   finally{inFlight=false;schedule()}
+  }
+  const scope={userId,invalidate:()=>{if(valid()){pending=true;schedule()}},resume:()=>{
+   if(valid()&&!document.hidden&&navigator.onLine!==false&&Date.now()-lastSuccess>=RESUME_TTL_MS&&!inFlight){
+    pending=true;schedule()
+   }
+  }}
+  current.current=scope
+  read()
+  return()=>{active=false;clear();if(current.current===scope)current.current=null}
+ },[key,userId,month])
+ useEffect(()=>{
+  if(!userId)return
+  const scope=()=>current.current?.userId===userId?current.current:null
+  const refresh=()=>scope()?.invalidate()
+  const resume=()=>scope()?.resume()
+  // work_records is not in the production Realtime publication. Do not open
+  // an unused websocket subscription. Local mutations invalidate directly;
+  // foreground returns refresh stale data from another device.
+  window.addEventListener("work-records-changed",refresh)
+  window.addEventListener("focus",resume)
+  window.addEventListener("pageshow",resume)
+  window.addEventListener("online",resume)
+  document.addEventListener("visibilitychange",resume)
+  return()=>{
+   window.removeEventListener("work-records-changed",refresh)
+   window.removeEventListener("focus",resume)
+   window.removeEventListener("pageshow",resume)
+   window.removeEventListener("online",resume)
+   document.removeEventListener("visibilitychange",resume)
+  }
+ },[userId])
+ const own=snapshot?.userId===userId
+ return {workRecords:own?snapshot?.records||EMPTY:EMPTY,loadedMonth:own?snapshot?.month||null:null,fetchWorkRecords}
 }

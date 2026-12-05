@@ -9,13 +9,11 @@ import {parseHHmm,getShiftDurationMinutes} from "../../utils/time"
 import {supabase} from "../../supabaseClient"
 import {useToast} from "../../contexts/ToastContext"
 import {useConfirm} from "../../contexts/ConfirmContext"
-import {useReportCache} from "../../contexts/ReportCacheContext"
 
 export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,recordToEdit,prefill,onSaved,strictClock}){
 	const showToast = useToast()
 	const showConfirm = useConfirm()
 
-  const { clearCache: clearReportCache } = useReportCache();
 	const [startTime, setStartTime] = useState("")
 	const [endTime, setEndTime] = useState("")
 	const [mealAllowance, setMealAllowance] = useState(0)
@@ -190,7 +188,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 		try {
             await saveRecord(supabase,session.user.id,recordId,newRecord)
             showToast(recordId?"수정했어요":"저장했어요","success")
-            clearReportCache();
+
             // Broadcast change for screens not subscribed or throttled
             try { window.dispatchEvent(new Event('sigub-badge-record-saved')); window.dispatchEvent(new Event('work-records-changed')) } catch (_) {}
             onSaved?.()
@@ -213,7 +211,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
                 await deleteRecord(supabase,session.user.id,recordId)
 
 				showToast("삭제했어요", "success")
-        clearReportCache();
+
         window.dispatchEvent(new Event("work-records-changed"))
 				onClose() // 모달 닫기
 				resetForm() // 폼 초기화

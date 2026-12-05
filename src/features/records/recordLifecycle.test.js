@@ -49,3 +49,12 @@ test("selected job change discards delayed effective rate response",async()=>{
  await act(async()=>old.resolve({status:"ready",rate:99999,rateId:"a-rate"}))
  expect(screen.getByText("ready:12000")).toBeTruthy()
 })
+test("open daily list refreshes after successful mutation event",async()=>{
+ mockRecords.mockResolvedValueOnce([{id:"before"}]).mockResolvedValueOnce([{id:"after"}])
+ mockRates.mockResolvedValue(new Map())
+ render(<Day userId="a" date="2026-12-05"/>)
+ await waitFor(()=>expect(screen.getByText("before:0")).toBeTruthy())
+ await act(async()=>window.dispatchEvent(new Event("work-records-changed")))
+ expect(screen.getByText("after:0")).toBeTruthy()
+ expect(mockRecords).toHaveBeenCalledTimes(2)
+})
