@@ -6,10 +6,10 @@ test("source-reviewed tips have unique IDs, conditions, actions and government l
 })
 test("navigation wraps both directions",()=>{expect(nextTip(0,-1)).toBe(rightsTips.length-1);expect(nextTip(rightsTips.length-1)).toBe(0)})
 test("expanded editorial corpus has unique compact headlines and searchable categories",()=>{
- expect(rightsTips.length).toBe(49)
+ expect(rightsTips.length).toBe(58)
  expect(new Set(rightsTips.map(t=>t.shortTitle)).size).toBe(rightsTips.length)
  for(const t of rightsTips){expect(t.shortTitle).toBeTruthy();expect(t.category).toBeTruthy()}
- expect(rightsTips.filter(t=>t.case).length).toBe(25)
+ expect(rightsTips.filter(t=>t.case).length).toBe(34)
 })
 
 test("every editorial article has exactly one registered community target",()=>{
@@ -28,5 +28,20 @@ test("R68 case records distinguish source kind and have factual background, issu
   expect(["판례","근로감독"]).toContain(t.case.type)
   for(const k of ["background","issue","summary","limit","date","reference","url"])expect(t.case[k].length).toBeGreaterThan(5)
   expect(t.case.url).toMatch(/^https:\/\/(www\.)?(law\.go\.kr|scourt\.go\.kr|moel\.go\.kr)\//)
+ }
+})
+
+test("R70 independent case references and structured original judgments",()=>{
+ const {evidenceBatch3}=require("./rightsEvidenceBatch3")
+ expect(evidenceBatch3).toHaveLength(9)
+ for(const t of evidenceBatch3){
+  for(const k of ["background","issue","summary","limit","reference","date","url"])expect(t.case[k]).toBeTruthy()
+  expect(rightsTips.filter(x=>x.case?.url===t.case.url)).toHaveLength(1)
+ }
+ for(const id of ["rest-time-001","worker","severance","small-workplace","annual-leave","dismissal-notice","penalty-contract","wage-arrears"]){
+  const t=rightsTips.find(x=>x.id===id)
+  expect(t.case.background).toBeTruthy()
+  expect(t.case.issue).toBeTruthy()
+  expect(t.case.limit).toBeTruthy()
  }
 })

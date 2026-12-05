@@ -3,6 +3,7 @@ import {rightsTips} from "./rightsTips"
 // Search aliases describe the topic, not a finding about the reader's legal status.
 // Add aliases alongside editorial review when the corpus grows.
 const aliases={
+ severance:["퇴직금","퇴직급여"],
  "rest-time-001":["쉬는 시간","쉬는시간","쉬는시간 없이 일","휴게시간에 일","밥 먹는 시간","점심시간","대기시간","휴식시간","휴게시간 못 쉬어요"],
  contract:["근로계약서","근로계약서 안 써줌","계약서 안 받음","계약서 안 써줬어요","계약서 미작성","계약서 미교부","알바 계약서"],
  insurance:["4대보험","사대보험","4대 보험 안 들어줘요","보험 미가입","4대보험 미가입","4대보험 가입 안 됨"],
@@ -27,6 +28,7 @@ export function searchRightsArticles(query,articles=rightsTips){
   const whole=groups.reduce((n,group,i)=>n+(group.some(s=>s.includes(phrase))?weights[i]*3:0),0)
   const every=terms.every(t=>fields.some(s=>s.includes(t)))
   const termScore=every?terms.reduce((sum,t)=>sum+groups.reduce((n,g,i)=>n+(g.some(s=>s.includes(t))?weights[i]:0),0),0):0
-  return {article,index,score:whole+termScore}
+  const exactTopicOrAlias=[article.topic,...(aliases[article.id]||[])].map(normalizeRightsText).includes(phrase)?100:0
+  return {article,index,score:whole+termScore+exactTopicOrAlias}
  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.article)
 }

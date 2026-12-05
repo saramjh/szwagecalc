@@ -53,7 +53,16 @@ INSERT INTO sigub_private.community_articles(id) VALUES
  ('weekly-overtime-cap'),
  ('monthly-overtime-offset'),
  ('leave-work-despite-notice'),
- ('contract-salary-reduction');
+ ('contract-salary-reduction'),
+ ('guard-actual-rest'),
+ ('inclusive-wage-shortfall'),
+ ('wage-offset-consent'),
+ ('standby-shutdown-pay'),
+ ('harassment-complaint-retaliation'),
+ ('cafe-early-quit-deduction'),
+ ('lecture-extra-agreed-hours'),
+ ('severance-in-monthly-wage'),
+ ('dismissal-remedy-contract-expiry');
 CREATE TABLE sigub_private.community_threads(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  article_id text UNIQUE REFERENCES sigub_private.community_articles(id),
