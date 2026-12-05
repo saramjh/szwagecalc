@@ -1,12 +1,6 @@
-const isLocalhost = Boolean(
-	window.location.hostname === "localhost" ||
-		// [::1] is the IPv6 localhost address.
-		window.location.hostname === "[::1]" ||
-		// 127.0.0.0/8 are considered localhost for IPv4.
-		window.location.hostname.match(/^127(?:\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}$/)
-)
+import {watchWorkerUpdates} from "./utils/pwaRefresh"
 
-// 2025-07-05-2: Force cache refresh for serviceWorkerRegistration.js
+let stopUpdateWatch=null
 
 export function register(config) {
 	if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
@@ -19,90 +13,37 @@ export function register(config) {
 			return
 		}
 
-		window.addEventListener("load", () => {
-			const swUrl = `${process.env.PUBLIC_URL}/service-worker.js`
-
-			if (isLocalhost) {
-				// This is running on localhost. Let's check if a service worker still exists or not.
-				checkValidServiceWorker(swUrl, config)
-
-				// Add some additional logging to localhost, pointing developers to the
-				// service worker/PWA documentation.
-				navigator.serviceWorker.ready.then(() => {})
-			} else {
-				// Is not localhost. Just register service worker
-				registerValidSW(swUrl, config)
-			}
-		})
+        const start=()=>registerValidSW(`${process.env.PUBLIC_URL}/service-worker.js`,config)
+        if (document.readyState === "complete") start()
+        else window.addEventListener("load", start, {once:true})
 	}
 }
 
 function registerValidSW(swUrl, config) {
 	navigator.serviceWorker
-		.register(swUrl)
+		.register(swUrl,{updateViaCache:"none"})
 		.then((registration) => {
-            // Updates can already be waiting when a long-lived PWA is reopened.
-            if (registration.waiting && navigator.serviceWorker.controller && config?.onUpdate) config.onUpdate(registration)
-			registration.onupdatefound = () => {
-				const installingWorker = registration.installing
-				if (installingWorker == null) {
-					return
-				}
-				installingWorker.onstatechange = () => {
-					if (installingWorker.state === "installed") {
-						if (navigator.serviceWorker.controller) {
-							// 새 업데이트 사용 가능
-							console.log("🚀 새 업데이트가 있습니다! 새로고침하여 최신 기능을 사용하세요.")
-
-							// Execute callback
-							if (config && config.onUpdate) {
-								config.onUpdate(registration)
-							} else {
-								// 기본 업데이트 처리
-								if (window.confirm('새 업데이트가 있습니다. 지금 새로고침하시겠습니까?')) {
-									window.location.reload()
-								}
-							}
-						} else {
-							// 초기 설치 완료
-							console.log("💾 시급이요가 오프라인에서도 사용 가능합니다.")
-
-							// Execute callback
-							if (config && config.onSuccess) {
-								config.onSuccess(registration)
-							}
-						}
-					}
-				}
-			}
+            // Existing registrations need update checks too, not only first installs.
+            stopUpdateWatch?.()
+            stopUpdateWatch=watchWorkerUpdates(registration)
+            const observe=()=>{
+                const worker=registration.installing
+                if(!worker)return
+                const changed=()=>{
+                    if(worker.state==="installed"){
+                        if(navigator.serviceWorker.controller)config?.onUpdate?.(registration)
+                        else config?.onSuccess?.(registration)
+                    }
+                }
+                worker.addEventListener("statechange",changed)
+                changed()
+            }
+            registration.addEventListener("updatefound",observe)
+            observe()
+            if(registration.waiting&&navigator.serviceWorker.controller)config?.onUpdate?.(registration)
 		})
 		.catch((error) => {
 			console.error("Error during service worker registration:", error)
-		})
-}
-
-function checkValidServiceWorker(swUrl, config) {
-	// Check if the service worker can be found. If it can't reload the page.
-	fetch(swUrl, {
-		headers: { "Service-Worker": "script" },
-	})
-		.then((response) => {
-			// Ensure service worker exists, and that we really are getting a JS file.
-			const contentType = response.headers.get("content-type")
-			if (response.status === 404 || (contentType != null && contentType.indexOf("javascript") === -1)) {
-				// No service worker found. Probably a different app. Reload the page.
-				navigator.serviceWorker.ready.then((registration) => {
-					registration.unregister().then(() => {
-						window.location.reload()
-					})
-				})
-			} else {
-				// Service worker found. Proceed as normal.
-				registerValidSW(swUrl, config)
-			}
-		})
-		.catch(() => {
-			console.log("No internet connection found. App is running in offline mode.")
 		})
 }
 

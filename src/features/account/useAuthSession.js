@@ -7,19 +7,33 @@ export function useAuthSession(showToast){
   const [session,setSession]=useState(null)
   const [authReady,setAuthReady]=useState(false)
   const [authFailed,setAuthFailed]=useState(false)
-	useEffect(() => {
-        let active=true, eventSeen=false
-        const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{
-            if(!active)return
-            eventSeen=true;setSession(next);setAuthReady(true);setAuthFailed(false)
-        })
-        supabase.auth.getSession().then(({data,error})=>{
-            if(!active||eventSeen)return
-            if(error){setAuthFailed(true);setAuthReady(true);return}
-            setSession(data?.session||null);setAuthReady(true)
-        }).catch(()=>{if(active&&!eventSeen){setAuthFailed(true);setAuthReady(true)}})
-        return ()=>{active=false;subscription.unsubscribe()}
-	}, [])
+  useEffect(()=>{
+    let active=true,eventSeen=false,retryTimer=null
+    const current=()=>active&&!eventSeen
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{
+      if(!active)return
+      // INITIAL_SESSION may be null when storage/refresh initialization fails.
+      // Let getSession distinguish an actual absent session from an error.
+      if(event==="INITIAL_SESSION"&&!next)return
+      eventSeen=true
+      if(retryTimer!==null)clearTimeout(retryTimer)
+      setSession(next);setAuthReady(true);setAuthFailed(false)
+    })
+    async function readInitial(retry=true){
+      try{
+        const {data,error}=await supabase.auth.getSession()
+        if(!current())return
+        if(error)throw error
+        setSession(data?.session||null);setAuthReady(true);setAuthFailed(false)
+      }catch{
+        if(!current())return
+        if(retry){retryTimer=setTimeout(()=>{retryTimer=null;readInitial(false)},1500);return}
+        setAuthFailed(true);setAuthReady(true)
+      }
+    }
+    readInitial()
+    return ()=>{active=false;if(retryTimer!==null)clearTimeout(retryTimer);subscription.unsubscribe()}
+  },[])
 
 	const handleGoogleLogin = async () => {
 		const { error } = await supabase.auth.signInWithOAuth({

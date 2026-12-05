@@ -60,3 +60,45 @@ test("default-job migration does not start further writes after account switch",
  await run
  expect(from.mock.calls.every(([table])=>table==="jobs")).toBe(true)
 })
+
+function AuthStatus(){const {session,authReady,authFailed}=useAuthSession(toast);return <output>{authReady?(authFailed?"check-failed":session?.user?.id||"signed-out"):"loading"}</output>}
+test("null INITIAL_SESSION cannot hide a transient startup error; bounded retry recovers session",async()=>{
+ jest.useFakeTimers()
+ try{
+  let event
+  mockSubscribe.mockImplementation(cb=>{event=cb;return {data:{subscription:{unsubscribe:jest.fn()}}}})
+  mockGetSession.mockResolvedValueOnce({data:{session:null},error:new Error("network")}).mockResolvedValueOnce({data:{session:A},error:null})
+  render(<AuthStatus/>)
+  await act(async()=>event("INITIAL_SESSION",null))
+  expect(screen.getByText("loading")).toBeTruthy()
+  await act(async()=>{jest.advanceTimersByTime(1500)})
+  expect(screen.getByText("a")).toBeTruthy()
+  expect(mockGetSession).toHaveBeenCalledTimes(2)
+ }finally{jest.useRealTimers()}
+})
+test("persistent auth error is reported, never represented as a confirmed sign-out",async()=>{
+ jest.useFakeTimers()
+ try{
+  mockSubscribe.mockImplementation(cb=>{cb("INITIAL_SESSION",null);return {data:{subscription:{unsubscribe:jest.fn()}}}})
+  mockGetSession.mockRejectedValue(new Error("network"))
+  render(<AuthStatus/>)
+  await act(async()=>{await Promise.resolve()})
+  await act(async()=>{jest.advanceTimersByTime(1500)})
+  expect(screen.getByText("check-failed")).toBeTruthy()
+  expect(mockGetSession).toHaveBeenCalledTimes(2)
+ }finally{jest.useRealTimers()}
+})
+test("authoritative sign-out wins over pending initialization retry",async()=>{
+ jest.useFakeTimers()
+ try{
+  let event
+  mockSubscribe.mockImplementation(cb=>{event=cb;return {data:{subscription:{unsubscribe:jest.fn()}}}})
+  mockGetSession.mockResolvedValue({data:{session:null},error:new Error("network")})
+  render(<AuthStatus/>)
+  await act(async()=>{await Promise.resolve()})
+  await act(async()=>event("SIGNED_OUT",null))
+  await act(async()=>{jest.advanceTimersByTime(1500)})
+  expect(screen.getByText("signed-out")).toBeTruthy()
+  expect(mockGetSession).toHaveBeenCalledTimes(1)
+ }finally{jest.useRealTimers()}
+})

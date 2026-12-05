@@ -33,10 +33,5 @@ ReactDOM.render(<App />, document.getElementById('root'));
 
 // Preserve explicit activation and never offer an update inside an editor.
 if (process.env.NODE_ENV === 'production' && !FIXTURE_BUILD) {
-  serviceWorkerRegistration.register({
-    onUpdate: offerPwaUpdate,
-    onSuccess: registration => {
-      setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000)
-    }
-  })
+  serviceWorkerRegistration.register({onUpdate:offerPwaUpdate})
 }
