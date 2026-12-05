@@ -1,8 +1,8 @@
-import React,{useState,useRef,useEffect} from "react"
+import React,{useState,useRef,useEffect,useCallback} from "react"
 import {ChevronRight,MessageSquare,Plus,ArrowUpRight,Search,ShieldCheck} from "lucide-react"
 import {validateCommunityDraft} from "./communityPrivacy"
 import {rightsTips} from "../rights/rightsTips"
-import {getCommunityConnection,useCommunityPage} from "./useCommunityServer"
+import {getCommunityConnection,useCommunityPage,activityChanged} from "./useCommunityServer"
 import {communityRequest} from "./communityServer"
 import {COMMUNITY_SQL_QA,SERVER_COMMUNITY_ENABLED} from "../../app/runtime"
 import {localParticipant,participantLabel,isThreadAuthor} from "./communityIdentity"
@@ -65,10 +65,11 @@ function CommunityContent({route,navigate,store,setStore}){
  const results=store.questions.filter(q=>(topicFilter==="전체"||q.topic===topicFilter)&&[q.title,q.body,q.topic].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
  return <CommunityBoard {...{navigate,query,setQuery,topicFilter,setTopicFilter,results}}/>
 }
-function CommunityBoard({navigate,query,setQuery,topicFilter,setTopicFilter,results,server,page,moderator}){ return <div className="rights-community community-board">
+function CommunityBoard({navigate,query,setQuery,topicFilter,setTopicFilter,results,server,page,moderator,unread,postingOpen=true}){ return <div className="rights-community community-board">
   <div className="community-main">
-  <div className="rights-community-heading"><h2>익명 질문</h2><button className="sigub-primary" onClick={()=>navigate("community/new")}><Plus size={17}/>질문하기</button></div>
-  {server&&<div className="rights-compose-actions"><button className="sigub-secondary" onClick={()=>navigate("community/mine")}>내 글</button>{moderator&&<button className="sigub-secondary" onClick={()=>navigate("community/moderation")}>게시 검토</button>}</div>}
+  <div className="rights-community-heading"><h2>익명 질문</h2><button className="sigub-primary" disabled={!postingOpen} onClick={()=>navigate("community/new")}><Plus size={17}/>질문하기</button></div>
+  {server&&!postingOpen&&<p className="rights-community-meta" role="status">게시 검토 준비가 완료되면 질문을 작성할 수 있습니다.</p>}
+  {server&&<div className="rights-compose-actions"><button className="sigub-secondary" onClick={()=>navigate("community/activity")}>내 소식{unread>0&&<span className="community-count-label">{unread>99?"99+":unread}</span>}</button><button className="sigub-secondary" onClick={()=>navigate("community/mine")}>내 글</button>{moderator&&<button className="sigub-secondary" onClick={()=>navigate("community/moderation")}>게시 검토</button>}</div>}
   <label className="rights-community-search"><span className="sr-only">질문 검색</span><Search size={18} aria-hidden="true"/><input type="search" placeholder="제목, 상황, 주제 검색" value={query} maxLength={150} onChange={e=>setQuery(e.target.value)}/></label>
   <div className="community-filter-row"><label>주제 <select value={topicFilter} onChange={e=>setTopicFilter(e.target.value)}>{["전체",...topics].map(t=><option key={t}>{t}</option>)}</select></label><p className="rights-community-meta" role="status">{server&&page?.hasMore?"조회한 ":""}{results.length}개의 질문</p></div>
   {server&&page?.loading&&!results.length?<p role="status">불러오는 중…</p>:server&&page?.error&&!results.length?<p role="alert">{page.error} <button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:results.length?results.map(q=><button className="rights-question-row" key={q.id} onClick={()=>navigate("community/"+(server?q.threadId:q.id))}><div className="community-question-copy"><small>{q.topic}</small><strong>{q.title}</strong><span>{server?"익명 "+q.aliasNo:participantLabel(q,q.authorKey)}{(server?q.isMine:q.authorKey===localParticipant)?" · 내 글":""}{server&&q.status!=="visible"?" · "+statusText(q.status):""}</span></div><span className="community-answer-count"><MessageSquare size={16}/>{server?q.answerCount:q.answers.length}<small>답변</small></span></button>):<div className="rights-community-empty"><div className="community-empty-mark" aria-hidden="true"><MessageSquare size={28} strokeWidth={1.3}/><span/></div><h3>{query?"일치하는 질문이 없습니다.":"아직 등록된 질문이 없습니다."}</h3><p>{query||topicFilter!=="전체"?"다른 검색어 또는 주제를 선택해 보세요.":server?"질문을 작성해 보세요.":"미리보기에서 질문을 작성해 볼 수 있습니다."}</p></div>}
@@ -116,42 +117,91 @@ function ServerPost({entry,page,moderation=false,heading=false}){
 }
 function ServerDiscussion({connection,articleId,navigate}){
  const page=useCommunityPage(connection,"article",{article_id:articleId})
+ const {postingOpen}=usePostingCapabilities(connection)
  return <><section className="rights-discussion"><h2>경험과 질문</h2>{page.loading&&!page.entries.length?<p role="status">불러오는 중…</p>:page.error&&!page.entries.length?<p role="alert">{page.error} <button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:page.entries.length?page.entries.map(entry=><ServerPost key={entry.id} entry={entry} page={page}/>):<p>아직 댓글이 없습니다.</p>}
- <PageMore page={page}/><CommunityComposer kind="comment" server qa={connection.qa} onSubmit={d=>page.mutate("post",{...d,kind:"comment",article_id:articleId})}/></section><button className="rights-new-question sigub-secondary" onClick={()=>navigate("community/new/"+articleId)}>내 상황을 별도로 질문하기 <ChevronRight size={16}/></button></>
+ <PageMore page={page}/>{postingOpen?<CommunityComposer kind="comment" server qa={connection.qa} onSubmit={d=>page.mutate("post",{...d,kind:"comment",article_id:articleId})}/>:<p className="rights-community-meta">댓글 작성은 게시 검토 준비 후 이용할 수 있습니다.</p>}</section>{postingOpen&&<button className="rights-new-question sigub-secondary" onClick={()=>navigate("community/new/"+articleId)}>내 상황을 별도로 질문하기 <ChevronRight size={16}/></button>}</>
 }
-function ServerList({connection,navigate}){
+function usePostingCapabilities(connection){
+ const [cap,setCap]=useState({moderator:false,postingOpen:false})
+ const {client,userId}=connection
+ useEffect(()=>{let active=true;communityRequest(client,userId,"capabilities").then(r=>{if(active)setCap(r)}).catch(()=>{if(active)setCap({moderator:false,postingOpen:false})});return()=>{active=false}},[client,userId])
+ return cap
+}
+function ServerList({connection,navigate,unread}){
  const [query,setQuery]=useState(""),[topicFilter,setTopicFilter]=useState("전체")
  const [search,setSearch]=useState("")
  useEffect(()=>{const t=setTimeout(()=>setSearch(query.trim()),250);return()=>clearTimeout(t)},[query])
- const [moderator,setModerator]=useState(false)
- const {client,userId}=connection
- useEffect(()=>{let active=true;communityRequest(client,userId,"capabilities").then(r=>{if(active)setModerator(r.moderator)}).catch(()=>{if(active)setModerator(false)});return()=>{active=false}},[client,userId])
+ const {moderator,postingOpen}=usePostingCapabilities(connection)
  const page=useCommunityPage(connection,"list",{query:search,topic:topicFilter})
- return <CommunityBoard {...{navigate,query,setQuery,topicFilter,setTopicFilter,results:page.entries,server:true,page,moderator}}/>
+ return <CommunityBoard {...{navigate,query,setQuery,topicFilter,setTopicFilter,results:page.entries,server:true,page,moderator,unread,postingOpen}}/>
 }
 function ServerNew({connection,navigate,articleId}){
  const source=rightsTips.find(t=>t.id===articleId)
+ const {postingOpen}=usePostingCapabilities(connection)
  const active=useRef(true)
  useEffect(()=>{active.current=true;return()=>{active.current=false}},[])
+ if(!postingOpen)return <div className="rights-community"><p role="status">게시 검토 준비가 완료되면 질문을 작성할 수 있습니다.</p><button className="sigub-secondary" onClick={()=>navigate("community")}>질문 목록</button></div>
  return <div className="rights-community"><CommunityComposer kind="question" server qa={connection.qa} initialTopic={articleTopics[source?.topic]||source?.topic} onCancel={()=>navigate("community")} onSubmit={async d=>{
   const result=await communityRequest(connection.client,connection.userId,"post",{...d,kind:"question",article_id:source?.id||null})
   if(active.current)navigate("community/"+result.entry.threadId)
  }}/></div>
 }
+function UnreadReply({entry,page,connection,highlight=false}){
+ const ref=useRef(null),busy=useRef(false)
+ const [read,setRead]=useState(false),[error,setError]=useState(false)
+ const acknowledge=useCallback(async()=>{
+  if(busy.current||read||!entry.isUnread||document.hidden)return
+  busy.current=true
+  try{await communityRequest(connection.client,connection.userId,"activity_read",{post_id:entry.id});setRead(true);setError(false);activityChanged()}
+  catch{setError(true)}
+  finally{busy.current=false}
+ },[read,entry.isUnread,entry.id,connection.client,connection.userId])
+ useEffect(()=>{
+  if(!entry.isUnread||read||!ref.current||typeof IntersectionObserver==="undefined")return
+  const observer=new IntersectionObserver(([e])=>{if(e.isIntersecting&&!document.hidden)acknowledge()},{threshold:.25})
+  observer.observe(ref.current);return()=>observer.disconnect()
+ },[entry.id,entry.isUnread,read,acknowledge])
+ useEffect(()=>{
+  if(highlight&&ref.current){const t=requestAnimationFrame(()=>ref.current?.focus({preventScroll:false}));return()=>cancelAnimationFrame(t)}
+ },[highlight,entry.id])
+ return <div ref={ref} tabIndex={highlight?-1:undefined} className={highlight?"community-reply-highlight":undefined}>
+  {((entry.isUnread&&!read)||highlight)&&<small className="community-new-reply">{read?"확인한 답변":"새 답변"}</small>}
+  <ServerPost entry={entry} page={page}/>
+  {entry.isUnread&&!read&&<button className="sigub-secondary" onClick={acknowledge}>{error?"읽음 처리 다시 시도":"읽음 처리"}</button>}
+ </div>
+}
+function ServerActivity({connection,navigate}){
+ const page=useCommunityPage(connection,"activity",{})
+ return <div className="rights-community"><button className="sigub-secondary" onClick={()=>navigate("community")}>질문 목록</button><h2>내 소식</h2>
+ {page.loading&&!page.entries.length?<p role="status">불러오는 중…</p>:page.error&&!page.entries.length?<p role="alert">{page.error}<button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:!page.entries.length?<p>아직 확인하지 않은 새 답변이 없습니다.</p>:page.entries.map(item=><button key={item.id} className="rights-question-row" onClick={()=>navigate("community/"+item.threadId+"/"+item.targetId)}><div className="community-question-copy"><small>새 답변 {item.unreadCount}개</small><strong>{item.title}</strong><span>{item.excerpt}</span><small>{item.date}</small></div><ChevronRight size={16}/></button>)}
+ <PageMore page={page}/></div>
+}
+function ServerActivityTarget({connection,navigate,threadId,targetId}){
+ const page=useCommunityPage(connection,"activity_target",{thread_id:threadId,post_id:targetId})
+ const question=page.entries[0],answer=page.entries[1]
+ return <div className="rights-community"><button className="sigub-secondary" onClick={()=>navigate("community/activity")}>내 소식</button>
+ {page.loading&&!answer?<p role="status">불러오는 중…</p>:page.error||!answer?<p role="status">해당 답변을 확인할 수 없습니다.</p>:<>
+ <ServerPost entry={question} page={page} heading/><UnreadReply key={answer.id} entry={answer} page={page} connection={connection} highlight/>
+ <button className="sigub-secondary" onClick={()=>navigate("community/"+threadId)}>전체 답변 보기</button></>}
+ </div>
+}
 function ServerThread({connection,navigate,threadId}){
  const page=useCommunityPage(connection,"detail",{thread_id:threadId})
+ const {postingOpen}=usePostingCapabilities(connection)
  const question=page.entries.find(e=>e.kind==="question")
  const entries=page.entries.filter(e=>e.kind==="answer")
- return <div className="rights-community"><button className="rights-new-question sigub-secondary" onClick={()=>navigate("community")}>질문 목록</button>{page.loading&&!question?<p role="status">불러오는 중…</p>:page.error&&!question?<p role="alert">{page.error} <button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:question?<><ServerPost entry={question} page={page} heading/>{question.articleId&&<button className="public-tool-link" onClick={()=>navigate("rights/"+question.articleId)}>관련 권리 가이드 <ChevronRight size={16}/></button>}<p className="rights-community-meta">답변은 사용자 의견이며 검증된 편집 아티클이나 전문 법률 상담이 아닙니다.</p><section className="rights-discussion"><h2>답변</h2>{entries.map(entry=><ServerPost key={entry.id} entry={entry} page={page}/>)}{!entries.length&&<p>아직 답변이 없습니다.</p>}<PageMore page={page}/>{question.status==="visible"?<CommunityComposer kind="answer" server qa={connection.qa} onSubmit={d=>page.mutate("post",{...d,kind:"answer",thread_id:threadId})}/>:<p role="status">질문이 게시된 뒤 답변할 수 있습니다.</p>}</section></>:<p>해당 질문을 확인할 수 없습니다.</p>}</div>
+ return <div className="rights-community"><button className="rights-new-question sigub-secondary" onClick={()=>navigate("community")}>질문 목록</button>{page.loading&&!question?<p role="status">불러오는 중…</p>:page.error&&!question?<p role="alert">{page.error} <button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:question?<><ServerPost entry={question} page={page} heading/>{question.articleId&&<button className="public-tool-link" onClick={()=>navigate("rights/"+question.articleId)}>관련 권리 가이드 <ChevronRight size={16}/></button>}<p className="rights-community-meta">답변은 사용자 의견이며 검증된 편집 아티클이나 전문 법률 상담이 아닙니다.</p><section className="rights-discussion"><h2>답변</h2>{entries.map(entry=><UnreadReply key={entry.id} entry={entry} page={page} connection={connection}/>)}{!entries.length&&<p>아직 답변이 없습니다.</p>}<PageMore page={page}/>{question.status==="visible"&&postingOpen?<CommunityComposer kind="answer" server qa={connection.qa} onSubmit={d=>page.mutate("post",{...d,kind:"answer",thread_id:threadId})}/>:<p role="status">질문이 게시된 뒤 답변할 수 있습니다.</p>}</section></>:<p>해당 질문을 확인할 수 없습니다.</p>}</div>
 }
 function ServerManagement({connection,navigate,moderation}){
  const page=useCommunityPage(connection,moderation?"queue":"mine",{})
- return <div className="rights-community"><button className="sigub-secondary" onClick={()=>navigate("community")}>질문 목록</button><h2>{moderation?"게시 검토":"내 글"}</h2>{page.loading&&!page.entries.length?<p role="status">불러오는 중…</p>:page.error&&!page.entries.length?<p role="alert">{page.error} <button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:!page.entries.length?<p>{moderation?"검토할 글이 없습니다.":"등록한 글이 없습니다."}</p>:page.entries.map(entry=><ServerPost key={entry.id} entry={entry} page={page} moderation={moderation}/>)}<PageMore page={page}/></div>
+ return <div className="rights-community"><button className="sigub-secondary" onClick={()=>navigate("community")}>질문 목록</button><h2>{moderation?"게시 검토":"내 글"}</h2>{page.loading&&!page.entries.length?<p role="status">불러오는 중…</p>:page.error&&!page.entries.length?<p role="alert">{page.error} <button className="sigub-secondary" onClick={page.refresh}>다시 시도</button></p>:!page.entries.length?<p>{moderation?"검토할 글이 없습니다.":"등록한 글이 없습니다."}</p>:page.entries.map(entry=><div key={entry.id}><ServerPost entry={entry} page={page} moderation={moderation}/>{!moderation&&entry.kind==="question"&&<button className="sigub-secondary" onClick={()=>navigate("community/"+entry.threadId)}>질문 보기{entry.unreadCount>0?" · 새 답변 "+entry.unreadCount+"개":""}</button>}</div>)}<PageMore page={page}/></div>
 }
-function ServerCommunity({connection,route,navigate}){
+function ServerCommunity({connection,route,navigate,unread}){
  const [,id,articleId]=route.split("/")
  if(id==="new")return <ServerNew {...{connection,navigate,articleId}}/>
+ if(id==="activity")return <ServerActivity {...{connection,navigate}}/>
  if(id==="mine"||id==="moderation")return <ServerManagement {...{connection,navigate}} moderation={id==="moderation"}/>
+ if(id&&articleId)return <ServerActivityTarget {...{connection,navigate}} threadId={id} targetId={articleId}/>
  if(id)return <ServerThread {...{connection,navigate}} threadId={id}/>
- return <ServerList {...{connection,navigate}}/>
+ return <ServerList {...{connection,navigate,unread}}/>
 }

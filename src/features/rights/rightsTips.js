@@ -1,3 +1,4 @@
+import {expandedRightsTips} from "./rightsExpansion"
 import {additionalRightsTips} from "./rightsCorpus"
 // Editorial, source-reviewed guidance; no inference about a user's employment or tax status.
 export const reviewedAt = "2026-12-03"
@@ -9,5 +10,5 @@ const existingRightsTips = [
  {id:"worker",category:"근로계약",shortTitle:"계약명보다 실제 근무",topic:"근로자성",headline:"계약서에 프리랜서라고 적혀 있어도, 일하는 방식이 더 중요해요.",detail:"일하는 시간·장소가 정해져 있는지, 사업주의 지시와 감독을 받는지, 업무를 대신 맡길 수 있는지 등 실제 관계를 종합적으로 판단해 근로자성이 인정될 수 있습니다.",condition:"어느 하나의 조건만으로 결론 내릴 수 없어요. 근로자로 인정되어도 개별 권리의 적용 요건은 각각 확인해야 합니다.",action:"근무기록, 업무 지시 메시지, 계약서, 입금내역을 보관하세요. 판단이 어렵다면 고용노동부 1350 또는 관할 노동관서에 상담하세요.",sources:[{label:"고용노동부 · 프리랜서 근로자성 판단 기준",url:"https://1350.moel.go.kr/rtmview.do?id=1000323731"},{label:"고용노동부 · 프리랜서와 근로자",url:"https://www.moel.go.kr/news/cardinfo/view.do?bbs_seq=20190300811"}]},
  {id:"statement",category:"임금·수당",shortTitle:"임금명세서도 받으세요",topic:"임금명세서",headline:"월급이 들어왔다면, 어떻게 계산됐는지도 확인할 수 있어야 해요.",detail:"근로자에게 임금을 지급할 때 사용자는 임금 항목과 계산 방식, 공제 내역 등 법에서 정한 내용을 담은 임금명세서를 서면 또는 전자문서로 교부해야 합니다.",condition:"독립 용역대금과 근로자 임금은 법적 성격이 다릅니다. 내 계약과 실제 근무 형태를 확인하세요.",action:"명세서의 기본급·수당·공제를 실제 근무기록 및 입금액과 대조하세요. 누락된 명세서는 요청할 수 있습니다.",sources:[{label:"근로기준법 제48조",url:"https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1025590421"}]}
 ]
-export const rightsTips = [...existingRightsTips.map(t=>t.id==="worker"?{...t,case:{title:"학원 강사의 근로자성 인정",reference:"대법원 2004다29736",date:"2006년 12월 7일",summary:"강의 계약의 이름만 보지 않고 학원의 업무 지시와 근무조건 등을 검토해 대학입시학원 강사의 근로자 지위를 인정했습니다. 실제 근무 관계에 따라 판단이 달라질 수 있으며 지급 여부까지 확인한 것은 아닙니다.",url:"https://www.law.go.kr/LSW/precInfoP.do?mode=0&precSeq=194093"}}:t),...additionalRightsTips]
+export const rightsTips = [...existingRightsTips.map(t=>t.id==="worker"?{...t,case:{title:"학원 강사의 근로자성 인정",reference:"대법원 2004다29736",date:"2006년 12월 7일",summary:"강의 계약의 이름만 보지 않고 학원의 업무 지시와 근무조건 등을 검토해 대학입시학원 강사의 근로자 지위를 인정했습니다. 실제 근무 관계에 따라 판단이 달라질 수 있으며 지급 여부까지 확인한 것은 아닙니다.",url:"https://www.law.go.kr/LSW/precInfoP.do?mode=0&precSeq=194093"}}:t),...additionalRightsTips,...expandedRightsTips]
 export function nextTip(index,direction=1){return ((index+direction)%rightsTips.length+rightsTips.length)%rightsTips.length}

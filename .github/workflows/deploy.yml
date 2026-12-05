@@ -49,7 +49,7 @@ jobs:
           REACT_APP_SIGUB_SERVER_BADGES: "1"
           REACT_APP_SIGUB_QA_LOCAL: "0"
           REACT_APP_SIGUB_COMMUNITY_QA: "0"
-          REACT_APP_SIGUB_SERVER_COMMUNITY: "0"
+          REACT_APP_SIGUB_SERVER_COMMUNITY: "1"
           REACT_APP_SIGUB_RIGHTS_PUBLIC: "1"
           REACT_APP_SIGUB_PUBLIC_DEMO: "1"
           # GitHub Secrets에서 Supabase 환경 변수 주입

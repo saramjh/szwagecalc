@@ -49,3 +49,31 @@ export function useCommunityPage(connection,action,args){
  }
  return {...visible,refresh,more,mutate}
 }
+
+// Refresh only in visible authenticated sessions. A successful read refreshes
+// every mounted consumer without broadcasting any content or identity.
+export const activityChanged=()=>window.dispatchEvent(new Event("sigub-community-activity"))
+export function useCommunityUnread(userId,route){
+ const connection=getCommunityConnection(userId)
+ const client=connection?.client,account=connection?.userId
+ const [state,setState]=useState({account:null,count:null})
+ useEffect(()=>{
+  if(!client||!account)return
+  let active=true,sequence=0
+  const refresh=async()=>{
+   if(document.hidden)return
+   const id=++sequence
+   try{
+    const result=await communityRequest(client,account,"activity_count")
+    if(active&&id===sequence)setState({account,count:result.count})
+   }catch{if(active&&id===sequence)setState({account,count:null})}
+  }
+  refresh()
+  const timer=setInterval(refresh,60000)
+  document.addEventListener("visibilitychange",refresh)
+  window.addEventListener("focus",refresh)
+  window.addEventListener("sigub-community-activity",refresh)
+  return()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh);window.removeEventListener("focus",refresh);window.removeEventListener("sigub-community-activity",refresh)}
+ },[client,account,route])
+ return state.account===account?state.count:null
+}

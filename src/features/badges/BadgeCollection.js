@@ -91,7 +91,7 @@ export function useBadgeCollection({enabled,userId,route}){
 }
 
 export default function BadgeCollection({collection,navigate}){
- const {receipt,metrics,error,retry,equip}=collection
+ const {receipt,metrics,error,retry}=collection
  const earned=receipt.earned,values={report:0,analytics:0,rights:0,...(metrics||{}),...receipt.activity}
  const count=BADGES.filter(b=>earned[b.id]).length
  const groups=[...new Set(BADGES.map(b=>b.group))]
@@ -99,14 +99,14 @@ export default function BadgeCollection({collection,navigate}){
  return <section className="v03-route-page achievements-page">
   <button className="achievement-back" onClick={()=>navigate("calendar")}><ArrowLeft size={16}/>캘린더</button>
   <header className="achievement-masthead"><div><span>시급이요 / 나의 기록</span><h1>기록의 발자취<span>.</span></h1><p>많이 일하는 것보다, 나를 위해 기록하는 습관.</p></div></header>
-  <div className="achievement-overview"><div><span>수집한 뱃지</span><strong>{count}<small> / {BADGES.length}</small></strong></div><div><div className="achievement-track" role="progressbar" aria-label="뱃지 수집 진행률" aria-valuemin={0} aria-valuemax={BADGES.length} aria-valuenow={count}><i style={{width:count/BADGES.length*100+"%"}}/></div><p>{receipt.equipped?"대표 뱃지는 내 프로필에 표시됩니다.":"획득한 뱃지를 프로필에 장착할 수 있습니다."}</p></div></div>
+  <div className="achievement-overview"><div><span>수집한 뱃지</span><strong>{count}<small> / {BADGES.length}</small></strong></div><div><div className="achievement-track" role="progressbar" aria-label="뱃지 수집 진행률" aria-valuemin={0} aria-valuemax={BADGES.length} aria-valuenow={count}><i style={{width:count/BADGES.length*100+"%"}}/></div><p>획득한 뱃지와 기록의 성취를 확인하세요.</p></div></div>
   <div className="achievement-filter" role="group" aria-label="뱃지 보기">{[["all","전체"],["earned","획득"],["locked","미획득"]].map(([key,label])=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div>
   {error?<p role="alert">{error} <button onClick={retry}>다시 시도</button></p>:!metrics?<p role="status">전체 근무기록을 확인하고 있습니다.</p>:null}
   {groups.map(group=>{
    const badges=BADGES.filter(b=>b.group===group&&(filter==="all"||(filter==="earned"?!!earned[b.id]:!earned[b.id])))
    return badges.length>0&&<section className="achievement-group" key={group}><h2>{group}</h2><div className="achievement-grid">{badges.map(b=>{
     const done=!!earned[b.id],value=values[b.metric],progress=value==null?null:Math.min(value,b.target)
-    return <div key={b.id} className="achievement-item" data-badge={b.id} data-earned={done}><AchievementSeal badge={b} earned={done}/><div><h3>{b.title}</h3><p>{b.description}</p><div className="achievement-meta">{done?<><Check size={13}/>획득 완료</>:progress==null?"확인 중":<><Lock size={12}/>{progress} / {b.target}</>}</div>{done&&<button type="button" className="achievement-equip" aria-pressed={receipt.equipped===b.id} onClick={()=>equip(receipt.equipped===b.id?null:b.id)}>{receipt.equipped===b.id?"대표 뱃지 · 해제":"대표 뱃지로 장착"}</button>}{!done&&progress!=null&&b.target>1&&<div className="achievement-small-track"><i style={{width:progress/b.target*100+"%"}}/></div>}</div></div>
+    return <div key={b.id} className="achievement-item" data-badge={b.id} data-earned={done}><AchievementSeal badge={b} earned={done}/><div><h3>{b.title}</h3><p>{b.description}</p><div className="achievement-meta">{done?<><Check size={13}/>획득 완료</>:progress==null?"확인 중":<><Lock size={12}/>{progress} / {b.target}</>}</div>{!done&&progress!=null&&b.target>1&&<div className="achievement-small-track"><i style={{width:progress/b.target*100+"%"}}/></div>}</div></div>
    })}</div></section>
   })}
   {filter==="earned"&&!count&&<p className="achievement-empty">첫 기록을 남기면 첫 뱃지를 모을 수 있어요.</p>}
@@ -120,11 +120,10 @@ export function AchievementEntry({collection,onOpen}){
  if(!collection.active)return null
  const {receipt,metrics}=collection
  const count=Object.keys(receipt.earned).length
- const featured=BADGES.find(b=>b.id===receipt.equipped)
  const values={...metrics,...receipt.activity}
  const next=metrics&&BADGES.filter(b=>!receipt.earned[b.id]&&b.target>1).sort((a,b)=>(values[b.metric]||0)/b.target-(values[a.metric]||0)/a.target)[0]
  return <button type="button" className="achievement-entry" onClick={onOpen}>
-  {featured?<AchievementSeal badge={featured} earned compact/>:<Award size={24} strokeWidth={1.5} aria-hidden="true"/>}
+  <Award size={24} strokeWidth={1.5} aria-hidden="true"/>
   <span className="achievement-entry-info"><strong>나의 기록 발자취</strong><small>{count} / {BADGES.length} 수집{next?" · 다음 목표: "+next.title:""}</small><span className="achievement-entry-track" aria-hidden="true"><i style={{width:count/BADGES.length*100+"%"}}/></span></span>
   {receipt.unseen.length>0&&<span className="achievement-unread-label">새 뱃지 {receipt.unseen.length}</span>}<ChevronRight size={18} aria-hidden="true"/>
  </button>

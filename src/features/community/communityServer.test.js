@@ -7,3 +7,18 @@ test("foreign pending or hidden posts rejected outside moderator queue",()=>{for
 test("own pending post allowed, nonowner post result rejected",()=>{expect(decodeCommunityResponse("post",{entry:{...entry,is_mine:true,status:"pending"}}).entry.status).toBe("pending");expect(()=>decodeCommunityResponse("post",{entry})).toThrow()})
 test("bounded page and own-content contract",()=>{expect(()=>decodeCommunityResponse("list",{entries:Array(31).fill(entry),offset:0,limit:30})).toThrow();expect(()=>decodeCommunityResponse("mine",{entries:[entry],offset:0,limit:30})).toThrow();expect(decodeCommunityResponse("list",{entries:[entry],offset:0,limit:30}).hasMore).toBe(false)})
 test("expected account bound, no raw database error shown",async()=>{const rpc=jest.fn().mockResolvedValue({data:{entries:[entry],offset:0,limit:30}});await communityRequest({rpc},user,"list",{offset:0});expect(rpc).toHaveBeenCalledWith("community_action",{expected_user:user,action:"list",args:{offset:0}});rpc.mockResolvedValue({error:{message:"private details"}});await expect(communityRequest({rpc},user,"list")).rejects.toThrow("커뮤니티 정보를 확인하지 못했습니다.")})
+
+test("activity projections require ownership-safe shape and separate unread count",()=>{
+ expect(decodeCommunityResponse("activity_count",{count:3})).toEqual({count:3})
+ const item={thread_id:entry.thread_id,target_post_id:entry.id,title:"질문",excerpt:"답변",unread_count:3,date:"2026-12-05 14:30"}
+ expect(decodeCommunityResponse("activity",{entries:[item],offset:0,limit:30}).entries[0]).toMatchObject({threadId:entry.thread_id,targetId:entry.id,unreadCount:3})
+ expect(()=>decodeCommunityResponse("activity",{entries:[{...item,owner_id:user}],offset:0,limit:30})).toThrow()
+ expect(decodeCommunityResponse("activity_read",{read:true})).toEqual({read:true})
+ expect(decodeCommunityResponse("capabilities",{moderator:false,posting_open:false})).toEqual({moderator:false,postingOpen:false})
+})
+test("precise target must include owned visible root and foreign visible answer",()=>{
+ const q={...entry,is_mine:true},a={...entry,id:"10000000-0000-0000-0000-000000000002",kind:"answer",is_author:false,is_unread:true}
+ expect(decodeCommunityResponse("activity_target",{entries:[q,a],offset:0,limit:30}).entries[1].isUnread).toBe(true)
+ expect(()=>decodeCommunityResponse("activity_target",{entries:[entry,a],offset:0,limit:30})).toThrow()
+ expect(()=>decodeCommunityResponse("activity_target",{entries:[q,{...a,status:"hidden"}],offset:0,limit:30})).toThrow()
+})

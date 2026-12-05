@@ -22,3 +22,8 @@ test("closed community management links cannot expose a disabled preview",()=>{
   expect(allowedRoute("#/community")).toBe("calendar")
  }finally{keys.forEach(k=>{if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k]});jest.resetModules()}
 })
+
+test("activity and reply deep link",()=>{
+ expect(parseWorkspaceRoute("#/community/activity")).toBe("community/activity")
+ expect(parseWorkspaceRoute("#/community/20000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000002")).toBe("community/20000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000002")
+})

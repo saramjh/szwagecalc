@@ -1,6 +1,5 @@
 import {APP_VERSION} from "../../app/version"
 import {FIXTURE_BUILD,BADGES_ENABLED} from "../../app/runtime"
-import AchievementSeal from "../badges/AchievementSeal"
 import {BADGES} from "../badges/badges"
 import React,{useEffect,useRef,useState} from "react"
 import {UserRound,BriefcaseBusiness,Clock,Moon,Sun,Mail,LogOut,HelpCircle,Type,Award,Download} from "lucide-react"
@@ -11,7 +10,6 @@ export default function ProfileMenu({session,username,onJobs,onRates,onLogout,ba
  const [textJobs,setTextJobs]=useState(()=>document.documentElement.dataset.jobDisplay==="text")
  const [notice,setNotice]=useState(false)
  const root=useRef(null),trigger=useRef(null),first=useRef(null)
- const equipped=BADGES.find(b=>b.id===badgeReceipt?.equipped)
  const unseen=badgeReceipt?.unseen?.length||0
  const count=Object.keys(badgeReceipt?.earned||{}).length
  const avatar=session?.user?.user_metadata?.avatar_url
@@ -53,8 +51,7 @@ export default function ProfileMenu({session,username,onJobs,onRates,onLogout,ba
  ]
  return <div ref={root} className="sigub-profile">
   <button ref={trigger} type="button" className="sigub-profile-trigger" aria-label="내 계정 및 관리" aria-expanded={open} aria-controls="sigub-profile-menu" data-tour="hamburger-menu" onClick={()=>{setOpen(v=>!v);setNotice(false)}}>
-   <span className={"sigub-avatar"+(equipped?" has-achievement":"")}>{imageUrl?<img src={imageUrl} alt="" referrerPolicy="no-referrer" onError={()=>setImageFailed(true)}/>:<UserRound size={19}/>}</span>
-   {equipped&&<span className="profile-achievement-seal" title={equipped.title}><AchievementSeal badge={equipped} earned compact/></span>}{unseen>0&&<span className="profile-achievement-unread" role="img" aria-label={"새 뱃지 "+unseen+"개"}/>}
+   <span className="sigub-avatar">{imageUrl?<img src={imageUrl} alt="" referrerPolicy="no-referrer" onError={()=>setImageFailed(true)}/>:<UserRound size={19}/>}</span>
   </button>
   {open&&<div id="sigub-profile-menu" className="sigub-profile-menu" aria-label="계정 메뉴">
    <div className="sigub-profile-identity"><strong>{username||"내 계정"}</strong>{FIXTURE_BUILD&&<small>미리보기 · 가상 계정</small>}</div>

@@ -1,3 +1,4 @@
+import {useCommunityUnread} from "../features/community/useCommunityServer"
 import {BADGES_ENABLED} from "../app/runtime"
 import BadgeCollection,{useBadgeCollection,AchievementEntry} from "../features/badges/BadgeCollection"
 import LedgerGuide from "../features/guide/LedgerGuide"
@@ -27,6 +28,7 @@ const AnalyticsModal = lazy(() => import("./AnalyticsModal"))
 const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, jobs, onBadgeProfile }) => {
 	const [date, setDate] = useState(new Date())
  const {route,navigate}=useWorkspaceRoute()
+ const communityUnread=useCommunityUnread(session?.user?.id,route)
  const [shortcutPending,setShortcutPending]=useState(()=>isLegacyAddShortcut(window.location.hash))
  const [shortcutBlocked,setShortcutBlocked]=useState(()=>document.body.classList.contains("modal-open"))
  const badgeCollection=useBadgeCollection({enabled:BADGES_ENABLED,userId:session?.user?.id,route})
@@ -269,7 +271,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
       <CalendarWorkspace date={date} summary={computedSummary} records={workRecords} calendar={generateCalendarCells()}
         onPrev={handlePrevMonth} onNext={handleNextMonth} onToday={()=>setDate(new Date())}
         onReport={handleMonthlyModalOpen} onAnalytics={()=>navigate("analytics")}
-        route={route} navigate={navigate} contextualAction={contextualAction} achievementEntry={<AchievementEntry collection={badgeCollection} onOpen={()=>navigate("badges")}/>} importPanel={calculatorDraft&&route==="calendar"?<CalculatorImport draft={calculatorDraft} jobs={jobs} onOpen={openCalculatorDraft} onDiscard={discardCalculatorDraft} onJobs={onOpenJobManagement}/>:null} pageContent={<Suspense fallback={<p role="status">불러오는 중…</p>}><MonthlyReportModal onMonthChange={setSelectedMonthForMonthlyModal} selectedMonth={selectedMonthForMonthlyModal} isOpen={route==="payroll"} session={session} jobs={jobs}/><AnalyticsModal isOpen={route==="analytics"} onClose={()=>navigate("calendar")} session={session}/>{route==="badges"&&<BadgeCollection collection={badgeCollection} navigate={navigate}/>} {route==="guide"&&<LedgerGuide onTour={startTour} progress={guideProgress} navigate={navigate} onJobs={onOpenJobManagement} onRates={handleOpenHourlyRateModal} onReport={handleMonthlyModalOpen}/>}{route.startsWith("community")&&<RightsCommunity userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}{route.startsWith("rights")&&<RightsArticlePage userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}</Suspense>}
+        route={route} navigate={navigate} communityUnread={communityUnread} contextualAction={contextualAction} achievementEntry={<AchievementEntry collection={badgeCollection} onOpen={()=>navigate("badges")}/>} importPanel={calculatorDraft&&route==="calendar"?<CalculatorImport draft={calculatorDraft} jobs={jobs} onOpen={openCalculatorDraft} onDiscard={discardCalculatorDraft} onJobs={onOpenJobManagement}/>:null} pageContent={<Suspense fallback={<p role="status">불러오는 중…</p>}><MonthlyReportModal onMonthChange={setSelectedMonthForMonthlyModal} selectedMonth={selectedMonthForMonthlyModal} isOpen={route==="payroll"} session={session} jobs={jobs}/><AnalyticsModal isOpen={route==="analytics"} onClose={()=>navigate("calendar")} session={session}/>{route==="badges"&&<BadgeCollection collection={badgeCollection} navigate={navigate}/>} {route==="guide"&&<LedgerGuide onTour={startTour} progress={guideProgress} navigate={navigate} onJobs={onOpenJobManagement} onRates={handleOpenHourlyRateModal} onReport={handleMonthlyModalOpen}/>}{route.startsWith("community")&&<RightsCommunity unread={communityUnread} userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}{route.startsWith("rights")&&<RightsArticlePage userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}</Suspense>}
         weekly={<><WeeklyIncome month={date} records={workRecords} jobs={jobs}/><Suspense fallback={null}><WeeklyAllowanceCard workRecords={workRecords} jobs={jobs} selectedDate={date}/><WeeklySummaryBar selectedDate={date} workRecords={workRecords} jobs={jobs}/></Suspense></>}
       />
             <Suspense fallback={null}>

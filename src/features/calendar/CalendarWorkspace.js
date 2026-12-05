@@ -4,7 +4,7 @@ import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import dayjs from "../../utils/dayjsUtils"
 import {CalendarDays,ReceiptText,ChartNoAxesCombined,ChevronLeft,ChevronRight,BookOpen,MessagesSquare} from "lucide-react"
-export default function CalendarWorkspace({date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,achievementEntry,contextualAction}){
+export default function CalendarWorkspace({date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,achievementEntry,contextualAction,communityUnread}){
  const month=dayjs(date).format("YYYY-MM")
  const rows=records.filter(r=>r.date?.startsWith(month))
  const grid=useRef(null), workspace=useRef(null)
@@ -39,10 +39,10 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
   {title:"통계 분석",Icon:ChartNoAxesCombined,action:onAnalytics,active:route==="analytics"}
  ]
  if(RIGHTS_ENABLED)buttons.push({title:"권리 가이드",shortTitle:"권리",Icon:BookOpen,action:()=>navigate("rights"),active:route.startsWith("rights"),secondary:true})
- if(COMMUNITY_ENABLED)buttons.push({title:"커뮤니티",Icon:MessagesSquare,action:()=>navigate("community"),active:route.startsWith("community"),secondary:true})
+ if(COMMUNITY_ENABLED)buttons.push({title:"커뮤니티",unread:communityUnread,Icon:MessagesSquare,action:()=>navigate("community"),active:route.startsWith("community"),secondary:true})
  return <main className="v02-workspace" ref={workspace}>
   <aside className="v02-sidebar">
-   <nav style={{"--workspace-nav-count":buttons.length}} className="v02-nav" aria-label="주 메뉴">{buttons.map(({title,shortTitle,Icon,action,active,tour,secondary})=><button key={title} data-tour={tour} data-secondary={secondary?"true":undefined} aria-label={shortTitle?title:undefined} aria-current={active?"page":undefined} onClick={action}><Icon/>{shortTitle?<><span className="ledger-nav-wide">{title}</span><span className="ledger-nav-short">{shortTitle}</span></>:title}</button>)}</nav>
+   <nav style={{"--workspace-nav-count":buttons.length}} className="v02-nav" aria-label="주 메뉴">{buttons.map(({title,shortTitle,Icon,action,active,tour,secondary,unread})=><button key={title} data-tour={tour} data-secondary={secondary?"true":undefined} aria-label={unread>0?title+" 미확인 반응 "+unread+"개":shortTitle?title:undefined} aria-current={active?"page":undefined} onClick={action}>{title==="커뮤니티"?<span className="workspace-nav-icon"><Icon/>{unread>0&&<span className="community-unread-badge" aria-hidden="true">{unread>99?"99+":unread}</span>}</span>:<Icon/>}{shortTitle?<><span className="ledger-nav-wide">{title}</span><span className="ledger-nav-short">{shortTitle}</span></>:title}</button>)}</nav>
 
   </aside>
   <section className="v02-content">

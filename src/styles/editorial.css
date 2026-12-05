@@ -128,3 +128,11 @@ html[data-refinement=v03] .editorial-v2.community-subpage .editorial-deck{displa
  html[data-refinement=v03] .editorial-v2 .editorial-read{margin-top:0}
 }
 html[data-refinement=v03] .editorial-v2 .editorial-article-masthead h1{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+
+/* Account-private activity count overlays the icon without changing nav geometry. */
+html[data-refinement=v03] .workspace-nav-icon{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center}
+html[data-refinement=v03] .community-unread-badge{position:absolute;right:-8px;top:-7px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border:1px solid var(--sheet);border-radius:9px;background:#c42b42;color:white;font-size:10px;line-height:1;font-weight:650;white-space:nowrap;pointer-events:none}
+html[data-refinement=v03] .community-count-label{font-size:var(--type-caption);color:var(--accent);font-weight:650}
+html[data-refinement=v03] .community-new-reply{display:block;color:var(--accent);font-size:var(--type-caption);font-weight:650;margin-block:4px}
+html[data-refinement=v03] .community-reply-highlight{scroll-margin-top:calc(var(--site-header-height) + 16px);border-inline-start:3px solid var(--accent);padding-inline-start:10px}
+html[data-refinement=v03] .community-reply-highlight:focus{outline:2px solid var(--accent);outline-offset:3px}
