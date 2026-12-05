@@ -49,7 +49,11 @@ INSERT INTO sigub_private.community_articles(id) VALUES
  ('packing-weekly-holiday'),
  ('shipbuilding-premium'),
  ('bakery-split-workplace'),
- ('logistics-direct-employment');
+ ('logistics-direct-employment'),
+ ('weekly-overtime-cap'),
+ ('monthly-overtime-offset'),
+ ('leave-work-despite-notice'),
+ ('contract-salary-reduction');
 CREATE TABLE sigub_private.community_threads(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  article_id text UNIQUE REFERENCES sigub_private.community_articles(id),

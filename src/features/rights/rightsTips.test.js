@@ -6,10 +6,10 @@ test("source-reviewed tips have unique IDs, conditions, actions and government l
 })
 test("navigation wraps both directions",()=>{expect(nextTip(0,-1)).toBe(rightsTips.length-1);expect(nextTip(rightsTips.length-1)).toBe(0)})
 test("expanded editorial corpus has unique compact headlines and searchable categories",()=>{
- expect(rightsTips.length).toBe(45)
+ expect(rightsTips.length).toBe(49)
  expect(new Set(rightsTips.map(t=>t.shortTitle)).size).toBe(rightsTips.length)
  for(const t of rightsTips){expect(t.shortTitle).toBeTruthy();expect(t.category).toBeTruthy()}
- expect(rightsTips.filter(t=>t.case).length).toBe(21)
+ expect(rightsTips.filter(t=>t.case).length).toBe(25)
 })
 
 test("every editorial article has exactly one registered community target",()=>{

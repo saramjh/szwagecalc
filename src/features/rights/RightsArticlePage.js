@@ -1,7 +1,8 @@
 import {COMMUNITY_ENABLED} from "../../app/runtime"
 import React,{useMemo,useRef,useState} from "react"
-import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X} from "lucide-react"
+import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X,Clock3,ReceiptText,FileText,ShieldCheck,CalendarDays} from "lucide-react"
 import {rightsTips,reviewedAt,nextTip} from "./rightsTips"
+import {dailyFeaturedArticle,featuredOrder} from "./rightsFeatured"
 import {searchRightsArticles} from "./rightsSearch"
 import {ArticleDiscussion} from "../community/RightsCommunity"
 
@@ -19,6 +20,17 @@ function RestIllustration(){
   <rect x="96" y="147" width="4" height="10" rx="1" fill="#B8E2C9"/><rect x="108" y="147" width="4" height="10" rx="1" fill="#B8E2C9"/>
  </svg>
 }
+// Subject-specific symbolic illustrations preserve the existing editorial language.
+const featureIcons={"근무시간·휴게":Clock3,"임금·수당":ReceiptText,"근로계약":FileText,"사회보험·세금":ShieldCheck,"퇴직·휴가":CalendarDays}
+function FeatureIllustration({tip}){
+ if(tip.id==="rest-time-001")return <RestIllustration/>
+ const Symbol=featureIcons[tip.category]||FileText
+ return <svg className="rights-feature-art" viewBox="0 0 208 180" fill="none" aria-hidden="true">
+  <rect x="30" y="16" width="148" height="148" rx="18" stroke="currentColor" strokeOpacity=".22"/>
+  <circle cx="104" cy="90" r="53" stroke="currentColor" strokeOpacity=".35" strokeDasharray="3 6"/>
+  <Symbol x="64" y="50" width="80" height="80" stroke="#B8E2C9" strokeWidth="1.15"/>
+ </svg>
+}
 // Existing short editorial notes are unapproved prototype material, not a
 // published legal article corpus. Do not invent cases or user comments.
 export default function RightsArticlePage({route,navigate,store,setStore,userId}){
@@ -29,6 +41,8 @@ export default function RightsArticlePage({route,navigate,store,setStore,userId}
  const results=useMemo(()=>searchRightsArticles(query).filter(t=>(category==="전체"||t.category===category)&&(!caseOnly||t.case)),[query,category,caseOnly])
  const id=route.split("/")[1],index=rightsTips.findIndex(t=>t.id===id),tip=rightsTips[index]
  const showFeature=!query.trim()&&category==="전체"&&!caseOnly
+ const daily=useMemo(()=>route==="rights"?dailyFeaturedArticle(rightsTips):null,[route])
+ const ordered=showFeature?featuredOrder(results,daily):results
  return <section className="v03-route-page rights-article-page editorial-v2">
   {!tip?<><div className="editorial-masthead">
     <div className="editorial-masthead-line"><span>시급이요 / 권리 가이드</span><small>편집 검토 중</small></div>
@@ -42,15 +56,15 @@ export default function RightsArticlePage({route,navigate,store,setStore,userId}
     <p className="rights-search-count" role="status" aria-live="polite" aria-atomic="true">{query.trim()?"검색 결과":"전체 아티클"} {results.length}개</p>
    </div>
    <div className={"rights-article-index editorial-shelf"+(showFeature?" editorial-shelf-featured":"")}>
-    {results.map((t,i)=>{
-     const featured=showFeature&&i===0&&t.id==="rest-time-001"
-     return <button key={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"} onClick={()=>navigate("rights/"+t.id)}>
+    {ordered.map(t=>{
+     const featured=showFeature&&t.id===daily?.id
+     return <button key={t.id} data-article-id={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"} onClick={()=>navigate("rights/"+t.id)}>
        <div className="editorial-index-copy">
-        <small><span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
-        <strong>{t.headline}</strong><p>{featured?t.detail.split(". ")[0]+".":t.detail}</p>
+        <small>{featured&&<span>오늘의 권리 · </span>}<span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
+        <strong>{t.headline}</strong><p>{featured?t.detail.split(/(?<=\.)\s/)[0]:t.detail}</p>
         {featured&&<span className="editorial-read">가이드 읽기 <ArrowRight size={18}/></span>}
        </div>
-       {featured?<RestIllustration/>:<ArrowUpRight size={19} className="editorial-story-arrow" aria-hidden="true"/>}
+       {featured?<FeatureIllustration tip={t}/>:<ArrowUpRight size={19} className="editorial-story-arrow" aria-hidden="true"/>}
       </button>
     })}
    {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div></>:<><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><button onClick={()=>navigate("rights")}><ChevronLeft size={16}/>권리 가이드</button></nav><article key={tip.id}>

@@ -54,10 +54,26 @@ test("compact carousel rotates, pauses on hover/manual action, resumes only when
  }finally{jest.useRealTimers()}
 })
 
-test("evidence-only filter shows 21 case articles and combines with category search",()=>{
+test("evidence-only filter shows 25 case articles and combines with category search",()=>{
  render(<RightsArticlePage route="rights" navigate={jest.fn()}/>)
  fireEvent.click(screen.getByLabelText("실제 사례 포함 글만 보기"))
- expect(screen.getByRole("status").textContent).toContain("21개")
+ expect(screen.getByRole("status").textContent).toContain("25개")
  fireEvent.click(screen.getByRole("button",{name:"근무시간·휴게"}))
- expect(screen.getByRole("status").textContent).toContain("3개")
+ expect(screen.getByRole("status").textContent).toContain("4개")
+})
+
+test("daily feature follows actual article ID and is suppressed during search/filter",()=>{
+ const navigate=jest.fn()
+ const {container}=render(<RightsArticlePage route="rights" navigate={navigate}/>)
+ const feature=container.querySelector(".editorial-feature")
+ expect(feature).toBeTruthy()
+ expect(container.querySelectorAll(".editorial-feature")).toHaveLength(1)
+ fireEvent.click(feature)
+ expect(navigate).toHaveBeenCalledWith("rights/"+feature.dataset.articleId)
+ fireEvent.change(screen.getByRole("searchbox"),{target:{value:"주휴수당"}})
+ expect(container.querySelector(".editorial-feature")).toBeNull()
+ fireEvent.change(screen.getByRole("searchbox"),{target:{value:""}})
+ expect(container.querySelector(".editorial-feature").dataset.articleId).toBe(feature.dataset.articleId)
+ fireEvent.click(screen.getByLabelText("실제 사례 포함 글만 보기"))
+ expect(container.querySelector(".editorial-feature")).toBeNull()
 })
