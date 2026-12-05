@@ -28,8 +28,8 @@ html[data-refinement=v03] .rights-note-compact{gap:var(--space-related);padding:
 html[data-refinement=v03] .rights-note-compact .rights-pager{padding-left:var(--space-item);gap:0}
 html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{animation:ledger-tip-next var(--motion-route) var(--ease-settle) both}
 html[data-refinement=v03] .rights-note-compact[data-direction=previous] .rights-title-slide.is-active{animation-name:ledger-tip-previous}
-@keyframes ledger-tip-next{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:translateX(0)}}
-@keyframes ledger-tip-previous{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
+@keyframes ledger-tip-next{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes ledger-tip-previous{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
 html[data-refinement=v03] .v02-grid{animation:ledger-content-in var(--motion-route) var(--ease-settle) both}
 html[data-refinement=v03] .v03-route-page{animation:ledger-content-in var(--motion-route) var(--ease-settle) both;padding:0 0 var(--space-page)}
 @keyframes ledger-content-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
@@ -542,4 +542,20 @@ html[data-refinement=v03] .ledger-analytics-heading{gap:8px;min-width:0}
 html[data-refinement=v03] .ledger-analytics-heading>div{min-width:0}
 @media(max-width:360px){
  html[data-refinement=v03] .ledger-export-action{padding-inline:8px}
+}
+
+/* R62 — live editorial strip: fixed geometry, direction and timed progress. */
+html[data-refinement=v03] .rights-note-compact{position:relative;min-height:44px;overflow:hidden}
+html[data-refinement=v03] .rights-note-compact .rights-title-track{overflow:hidden;white-space:nowrap}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation-duration:320ms}
+html[data-refinement=v03] .rights-note-compact .rights-pager button{min-height:44px}
+html[data-refinement=v03] .rights-note-compact .rights-rotation{color:var(--accent)}
+html[data-refinement=v03] .rights-rotation-progress{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform-origin:left;pointer-events:none;animation:rights-rotation-progress var(--rights-rotation-ms) linear both}
+@keyframes rights-rotation-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:360px){
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{width:30px;min-width:30px}
+ html[data-refinement=v03] .rights-note-compact .rights-label{letter-spacing:-.04em}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-refinement=v03] .rights-rotation-progress{animation:none;display:none}
 }

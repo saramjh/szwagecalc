@@ -27,3 +27,29 @@ test("carousel traverses all approved tips and opens the matching article",()=>{
  }
  expect(screen.getByRole("button",{name:"권리 팁: "+rightsTips[0].headline})).toBeTruthy()
 })
+
+test("compact carousel rotates, pauses on hover/manual action, resumes only when requested",()=>{
+ const {act}=require("@testing-library/react")
+ jest.useFakeTimers()
+ try{
+  sessionStorage.setItem("sigub-rights-index","0")
+  const {container}=render(<RightsNote compact onOpenArticle={()=>{}}/>)
+  const region=container.querySelector(".rights-note")
+  const current=()=>container.querySelector(".rights-link").getAttribute("aria-label")
+  const first=current()
+  act(()=>jest.advanceTimersByTime(7000))
+  expect(current()).not.toBe(first)
+  const second=current()
+  fireEvent.mouseEnter(region)
+  act(()=>jest.advanceTimersByTime(14000))
+  expect(current()).toBe(second)
+  fireEvent.mouseLeave(region)
+  fireEvent.click(screen.getByRole("button",{name:"다음 권리 팁"}))
+  const third=current()
+  act(()=>jest.advanceTimersByTime(14000))
+  expect(current()).toBe(third)
+  fireEvent.click(screen.getByRole("button",{name:"자동 순환 재생"}))
+  act(()=>jest.advanceTimersByTime(7000))
+  expect(current()).not.toBe(third)
+ }finally{jest.useRealTimers()}
+})
