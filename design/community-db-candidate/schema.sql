@@ -36,7 +36,20 @@ INSERT INTO sigub_private.community_articles(id) VALUES
  ('fixed-term-renewal'),
  ('nonregular-discrimination'),
  ('maternity-leave'),
- ('forced-labor');
+ ('forced-labor'),
+ ('waiting-bus'),
+ ('dismissal-email'),
+ ('probation-rejection'),
+ ('platform-driver'),
+ ('renewal-expectation'),
+ ('ordinary-wage-bonus'),
+ ('restaurant-false-freelance'),
+ ('call-center-training'),
+ ('metal-unused-leave'),
+ ('packing-weekly-holiday'),
+ ('shipbuilding-premium'),
+ ('bakery-split-workplace'),
+ ('logistics-direct-employment');
 CREATE TABLE sigub_private.community_threads(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  article_id text UNIQUE REFERENCES sigub_private.community_articles(id),

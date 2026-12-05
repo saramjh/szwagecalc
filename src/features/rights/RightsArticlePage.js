@@ -24,10 +24,11 @@ function RestIllustration(){
 export default function RightsArticlePage({route,navigate,store,setStore,userId}){
  const [query,setQuery]=useState(""),[category,setCategory]=useState("전체")
  const categories=["전체","근로계약","임금·수당","근무시간·휴게","사회보험·세금","퇴직·휴가"]
+ const [caseOnly,setCaseOnly]=useState(false)
  const searchRef=useRef(null)
- const results=useMemo(()=>searchRightsArticles(query).filter(t=>category==="전체"||t.category===category),[query,category])
+ const results=useMemo(()=>searchRightsArticles(query).filter(t=>(category==="전체"||t.category===category)&&(!caseOnly||t.case)),[query,category,caseOnly])
  const id=route.split("/")[1],index=rightsTips.findIndex(t=>t.id===id),tip=rightsTips[index]
- const showFeature=!query.trim()&&category==="전체"
+ const showFeature=!query.trim()&&category==="전체"&&!caseOnly
  return <section className="v03-route-page rights-article-page editorial-v2">
   {!tip?<><div className="editorial-masthead">
     <div className="editorial-masthead-line"><span>시급이요 / 권리 가이드</span><small>편집 검토 중</small></div>
@@ -37,6 +38,7 @@ export default function RightsArticlePage({route,navigate,store,setStore,userId}
     <label className="sr-only" htmlFor="rights-query">아티클 검색</label>
     <div className="rights-search-field"><Search size={19} aria-hidden="true"/><input ref={searchRef} id="rights-query" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="예: 4대보험, 계약서, 쉬는 시간" autoComplete="off" enterKeyHint="search" maxLength={150}/>{query&&<button type="button" aria-label="검색어 지우기" onClick={()=>{setQuery("");searchRef.current?.focus()}}><X size={17}/></button>}</div>
     <div className="rights-category-filter" aria-label="권리 가이드 주제">{categories.map(c=><button type="button" key={c} aria-pressed={c===category} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+    <div className="rights-case-filter"><label><input type="checkbox" checked={caseOnly} onChange={e=>setCaseOnly(e.target.checked)}/> 실제 사례 포함 글만 보기</label></div>
     <p className="rights-search-count" role="status" aria-live="polite" aria-atomic="true">{query.trim()?"검색 결과":"전체 아티클"} {results.length}개</p>
    </div>
    <div className={"rights-article-index editorial-shelf"+(showFeature?" editorial-shelf-featured":"")}>
@@ -44,19 +46,19 @@ export default function RightsArticlePage({route,navigate,store,setStore,userId}
      const featured=showFeature&&i===0&&t.id==="rest-time-001"
      return <button key={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"} onClick={()=>navigate("rights/"+t.id)}>
        <div className="editorial-index-copy">
-        <small><span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span></small>
+        <small><span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
         <strong>{t.headline}</strong><p>{featured?t.detail.split(". ")[0]+".":t.detail}</p>
         {featured&&<span className="editorial-read">가이드 읽기 <ArrowRight size={18}/></span>}
        </div>
        {featured?<RestIllustration/>:<ArrowUpRight size={19} className="editorial-story-arrow" aria-hidden="true"/>}
       </button>
     })}
-   {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div></>:<><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><button onClick={()=>navigate("rights")}><ChevronLeft size={16}/>권리 가이드</button></nav><article key={tip.id}>
+   {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div></>:<><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><button onClick={()=>navigate("rights")}><ChevronLeft size={16}/>권리 가이드</button></nav><article key={tip.id}>
    <div className="editorial-article-masthead"><p className="rights-editorial-note">{tip.category} / {tip.topic} · 편집 검토 중</p>
    <h1>{tip.headline}</h1><p className="editorial-lead">{tip.detail}</p><div className="editorial-byline"><span>시급이요 권리 가이드</span><span>초안 검토 {tip.reviewedAt||reviewedAt}</span></div></div>
    <section className="editorial-chapter"><span aria-hidden="true" className="editorial-chapter-no">01</span><div><h2>어떤 경우에 적용되나요?</h2><p>{tip.condition}</p></div></section>
    <section className="editorial-chapter"><span aria-hidden="true" className="editorial-chapter-no">02</span><div><h2>이렇게 확인하세요</h2><p>{tip.action}</p></div></section>
-   {tip.case&&<><h2>실제 사례</h2><div className="rights-case"><h3>{tip.case.title}</h3><small>{tip.case.date} · {tip.case.reference}</small><p>{tip.case.summary}</p><a href={tip.case.url} target="_blank" rel="noopener noreferrer">사례 원문 <ArrowUpRight size={15}/></a></div></>}
+   {tip.case&&<><h2>실제 사례{tip.case.type?" · "+tip.case.type:""}</h2><div className="rights-case"><h3>{tip.case.title}</h3><small>{tip.case.date} · {tip.case.reference}</small>{tip.case.background&&<p><strong>사건 배경</strong> {tip.case.background}</p>}{tip.case.issue&&<p><strong>쟁점</strong> {tip.case.issue}</p>}<p>{tip.case.type&&<strong>{tip.case.type==="판례"?"법원의 판단":"감독 결과"} </strong>}{tip.case.summary}</p>{tip.case.limit&&<p><strong>판단의 범위</strong> {tip.case.limit}</p>}<a href={tip.case.url} target="_blank" rel="noopener noreferrer">사례 원문 <ArrowUpRight size={15}/></a></div></>}
    <h2 className="editorial-source-heading">공식 출처</h2><div className="rights-article-sources">{tip.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<ArrowUpRight size={15}/></a>)}</div>
    <small>초안 검토일 {tip.reviewedAt||reviewedAt} · 적용 조건과 실제 권리 여부는 개인 상황에 따라 달라집니다.</small>
    {COMMUNITY_ENABLED&&<ArticleDiscussion userId={userId} key={tip.id} articleId={tip.id} store={store} setStore={setStore} navigate={navigate}/>}

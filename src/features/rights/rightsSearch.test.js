@@ -9,3 +9,5 @@ test.each([
 ])("ranks %s by its topic",(q,id)=>expect(searchRightsArticles(q)[0]?.id).toBe(id))
 test.each(["퇴직금 계산기","없는단어","???"])("does not fabricate results for %s",q=>expect(searchRightsArticles(q)).toEqual([]))
 test("multi-term body matches and preserves unique IDs",()=>{const r=searchRightsArticles("경비원 미지급");expect(r.map(x=>x.id)).toEqual(["rest-time-001"])})
+
+test.each([["2013다28926","waiting-bus"],["2015두41401","dismissal-email"],["2015두48136","probation-rejection"],["2024두32973","platform-driver"],["2011두12528","renewal-expectation"],["2020다247190","ordinary-wage-bonus"],["콜센터 교육생","call-center-training"],["사업장 쪼개기","bakery-split-workplace"]])("finds actual case %s",(q,id)=>expect(searchRightsArticles(q)[0]?.id).toBe(id))

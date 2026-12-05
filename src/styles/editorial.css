@@ -151,3 +151,10 @@ html[data-refinement=v03] .editorial-v2 .community-toolbar-badge{position:absolu
  html[data-refinement=v03] .editorial-v2 .community-toolbar button{font-size:.75rem;padding-inline:6px}
  html[data-refinement=v03] .editorial-v2 .community-toolbar .community-create svg{display:none}
 }
+
+/* R68 evidence filter and case details use the existing editorial hierarchy. */
+html[data-refinement=v03] .rights-case-filter{padding:6px 0;color:var(--ink);font-size:var(--type-label)}
+html[data-refinement=v03] .rights-case-filter label{display:inline-flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+html[data-refinement=v03] .rights-case-filter input{accent-color:var(--accent);width:17px;height:17px}
+html[data-refinement=v03] .editorial-case-type{color:var(--muted);font-size:var(--type-meta)}
+html[data-refinement=v03] .rights-case p+p{margin-top:10px}

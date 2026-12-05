@@ -20,7 +20,7 @@ export function searchRightsArticles(query,articles=rightsTips){
   const groups=[
    [article.topic,article.headline],
    [...(aliases[article.id]||[]),...(article.keywords||[])],
-   [article.detail,article.condition,article.action,article.case?.title,article.case?.summary,article.case?.reference,...(article.sources||[]).map(s=>s.label)]
+   [article.detail,article.condition,article.action,article.case?.title,article.case?.summary,article.case?.reference,article.case?.background,article.case?.issue,article.case?.limit,article.case?.type,...(article.sources||[]).map(s=>s.label)]
   ].map(group=>group.filter(Boolean).map(normalizeRightsText))
   const fields=groups.flat()
   const weights=[12,8,2]

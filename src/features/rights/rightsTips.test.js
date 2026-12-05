@@ -6,10 +6,10 @@ test("source-reviewed tips have unique IDs, conditions, actions and government l
 })
 test("navigation wraps both directions",()=>{expect(nextTip(0,-1)).toBe(rightsTips.length-1);expect(nextTip(rightsTips.length-1)).toBe(0)})
 test("expanded editorial corpus has unique compact headlines and searchable categories",()=>{
- expect(rightsTips.length).toBe(32)
+ expect(rightsTips.length).toBe(45)
  expect(new Set(rightsTips.map(t=>t.shortTitle)).size).toBe(rightsTips.length)
  for(const t of rightsTips){expect(t.shortTitle).toBeTruthy();expect(t.category).toBeTruthy()}
- expect(rightsTips.filter(t=>t.case).length).toBeGreaterThanOrEqual(7)
+ expect(rightsTips.filter(t=>t.case).length).toBe(21)
 })
 
 test("every editorial article has exactly one registered community target",()=>{
@@ -19,4 +19,14 @@ test("every editorial article has exactly one registered community target",()=>{
  const seed=sql.match(/INSERT INTO sigub_private\.community_articles\(id\) VALUES\s*([\s\S]+?);/)[1]
  const registered=[...seed.matchAll(/\('([a-z0-9-]+)'\)/g)].map(m=>m[1])
  expect(registered.sort()).toEqual(rightsTips.map(t=>t.id).sort())
+})
+
+test("R68 case records distinguish source kind and have factual background, issue, scope and official references",()=>{
+ const {evidenceRightsTips}=require("./rightsEvidenceCases")
+ expect(evidenceRightsTips).toHaveLength(13)
+ for(const t of evidenceRightsTips){
+  expect(["판례","근로감독"]).toContain(t.case.type)
+  for(const k of ["background","issue","summary","limit","date","reference","url"])expect(t.case[k].length).toBeGreaterThan(5)
+  expect(t.case.url).toMatch(/^https:\/\/(www\.)?(law\.go\.kr|scourt\.go\.kr|moel\.go\.kr)\//)
+ }
 })

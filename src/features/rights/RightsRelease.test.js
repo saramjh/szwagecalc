@@ -53,3 +53,11 @@ test("compact carousel rotates, pauses on hover/manual action, resumes only when
   expect(current()).not.toBe(third)
  }finally{jest.useRealTimers()}
 })
+
+test("evidence-only filter shows 21 case articles and combines with category search",()=>{
+ render(<RightsArticlePage route="rights" navigate={jest.fn()}/>)
+ fireEvent.click(screen.getByLabelText("실제 사례 포함 글만 보기"))
+ expect(screen.getByRole("status").textContent).toContain("21개")
+ fireEvent.click(screen.getByRole("button",{name:"근무시간·휴게"}))
+ expect(screen.getByRole("status").textContent).toContain("3개")
+})
