@@ -327,3 +327,66 @@ html[data-refinement=v03] .statement-cover-top>span:last-child{flex-shrink:0;whi
  html[data-refinement=v03] .payroll-page .payroll-job-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button{padding-inline:8px!important;font-size:var(--type-caption);gap:4px}
 }
+
+/* R81 analytics: secondary export, a compact period selector and
+   theme-specific chart marks. Scoped to analytics; payroll is unchanged. */
+html[data-refinement=v03] .analytics-page{
+ color-scheme:light;
+ --analytics-bar:#357962;
+ --analytics-bar-active:#105940;
+}
+html.dark[data-refinement=v03] .analytics-page{
+ color-scheme:dark;
+ --analytics-bar:#65ad90;
+ --analytics-bar-active:#a5e3c7;
+}
+html[data-refinement=v03] .analytics-page .ledger-analytics-heading{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;justify-content:stretch;gap:12px;width:100%;
+ overflow:visible;
+}
+html[data-refinement=v03] .analytics-page .analytics-export{
+ justify-self:end;min-height:44px;min-width:64px;
+ background:transparent!important;color:var(--muted)!important;
+ border:1px solid var(--line);border-radius:var(--radius-control);
+ font-size:var(--type-label);font-weight:500;padding:4px 10px;
+}
+html[data-refinement=v03] .analytics-page .analytics-export:not(:disabled):hover{
+ background:var(--soft)!important;color:var(--ink)!important;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.55fr);
+ gap:3px;width:100%;padding:3px;box-sizing:border-box;
+ border:1px solid var(--line);border-radius:var(--radius-control);background:transparent;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button{
+ background:transparent!important;border:1px solid transparent!important;
+ color:var(--muted)!important;white-space:nowrap;min-height:44px;min-width:0;
+ padding:4px!important;justify-content:center;font-weight:500;
+ border-radius:calc(var(--radius-control) - 2px)!important;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button:is([aria-pressed=true],[aria-expanded=true]){
+ background:var(--tint)!important;border-color:var(--accent)!important;
+ color:var(--accent)!important;font-weight:650;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-custom-toggle{gap:4px}
+html[data-refinement=v03] .analytics-page .analytics-custom-toggle svg{flex:none;width:14px;height:14px}
+html[data-refinement=v03] .analytics-page .visual-metrics>div{align-content:start}
+html[data-refinement=v03] .analytics-page .visual-metrics dt{
+ word-break:keep-all;overflow-wrap:break-word;line-height:1.4;
+}
+html[data-refinement=v03] .analytics-page .visual-metrics dd{
+ word-break:keep-all;overflow-wrap:break-word;line-height:1.35;
+ font-variant-numeric:tabular-nums;
+}
+html[data-refinement=v03] .analytics-page .chart-column .chart-column-track i{
+ background:var(--analytics-bar)!important;opacity:1;
+}
+html[data-refinement=v03] .analytics-page .chart-column[aria-pressed=true] .chart-column-track i{
+ background:var(--analytics-bar-active)!important;opacity:1;
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options{gap:2px;padding:2px}
+ html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button{font-size:12px;padding-inline:2px!important}
+ html[data-refinement=v03] .analytics-page .visual-metrics dd{font-size:var(--type-label)}
+}

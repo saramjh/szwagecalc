@@ -3,7 +3,7 @@ import {useAnalyticsReport} from "../features/reports/useAnalyticsReport"
 import {downloadCsv} from "../utils/csv"
 import AnalyticsVisuals from "../features/reports/AnalyticsVisuals"
 import React, { useState } from "react"
-import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target, Activity } from "lucide-react"
+import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target } from "lucide-react"
 import { useToast } from "../contexts/ToastContext"
 
 const AnalyticsModal = ({ isOpen, onClose, session }) => {
@@ -30,22 +30,13 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
 		<div aria-label="데이터 인사이트" className="v03-route-page analytics-page">
 			<div className="analytics-page-panel">
 
-				<div className="analytics-header ledger-page-header relative bg-gradient-to-r from-mint-green to-emerald-500 text-white p-4 sm:p-6 flex-shrink-0">
-					<div className="absolute top-0 right-0 w-20 sm:w-32 h-20 sm:h-32 bg-white opacity-10 rounded-full -mr-10 sm:-mr-16 -mt-10 sm:-mt-16"></div>
-					<div className="relative z-10 flex justify-between items-center ledger-analytics-heading">
-						<div>
-							<h2 className="text-lg sm:text-2xl font-bold break-keep flex items-center">
-								<Activity className="w-5 h-5 sm:w-6 sm:h-6 mr-2 flex-shrink-0" />
-								통계 분석
-							</h2>
-
-						</div>
-                        <button type="button" className="ledger-export-action" aria-label="통계 다운로드" title="통계 CSV 다운로드" disabled={!ready} onClick={exportReport}><Download size={16} aria-hidden="true"/><span>CSV</span></button>
-					</div>
-				</div>
+                <header className="analytics-header ledger-page-header ledger-analytics-heading">
+                  <h2>통계 분석</h2>
+                  <button type="button" className="ledger-export-action analytics-export" aria-label="통계 다운로드" title="통계 CSV 다운로드" disabled={!ready} onClick={exportReport}><Download size={15} aria-hidden="true"/><span>CSV</span></button>
+                </header>
 
 				<div className="analytics-period ledger-export-period bg-gray-50 dark:bg-gray-800 px-3 sm:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-					<div className="flex space-x-1 sm:space-x-2 overflow-x-auto">
+					<div className="analytics-period-options" role="group" aria-label="통계 조회 기간">
 						{[
 							{ key: "3months", label: "3개월", fullLabel: "최근 3개월" },
 							{ key: "6months", label: "6개월", fullLabel: "최근 6개월" },
@@ -54,14 +45,10 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
 							<button
 								key={period.key}
 								onClick={() => {setSelectedPeriod(period.key);setCustomOpen(false)}} aria-pressed={selectedPeriod===period.key}
-								className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 ${
-									selectedPeriod === period.key
-										? 'bg-mint-green text-white shadow'
-										: 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
-								}`}
+								type="button"
+                                className="analytics-period-choice"
 							>
-								<span className="sm:hidden">{period.label}</span>
-								<span className="hidden sm:inline">{period.fullLabel}</span>
+								<span>{period.label}</span>
 							</button>
                         ))}
                         <button type="button" className="analytics-custom-toggle" aria-expanded={customOpen} aria-pressed={custom} onClick={openCustom}><Calendar size={15}/>직접 선택</button>
@@ -114,7 +101,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
                     {ready && <>
                       {(overallStats.missingWages>0||overallStats.missingDurations>0)&&<p role="alert" className="visual-note">일부 기록의 임금 또는 시간이 누락되어 확인 가능한 값만 집계했습니다.</p>}
                       <AnalyticsVisuals tab={selectedTab} stats={{bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}} records={loaded.records} onSelect={setSelectedTab} onCalendar={onClose}/>
-                      <details className="visual-definition"><summary>집계 기준</summary><p>저장된 기록 임금을 합산합니다. 체류시간당 임금은 식대 제외 기록 임금 ÷ 출퇴근 간격이며 계약 시급이나 실근로시간당 임금이 아닙니다.</p></details>
+                      <details className="visual-definition"><summary>집계 기준</summary><p>전월 동기간 대비는 조회 기간의 종료월과 그 전월을 같은 일수 기준으로 비교합니다.</p><p>저장된 기록 임금을 합산합니다. 체류시간당 임금은 식대 제외 기록 임금 ÷ 출퇴근 간격이며 계약 시급이나 실근로시간당 임금이 아닙니다.</p></details>
                     </>}
 				</div>
 
