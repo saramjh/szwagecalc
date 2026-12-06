@@ -39,7 +39,7 @@ def post(user,kind,**kw):
  return rpc(user,'post',d)['entry'],d
 def test(name,fn):
  fn();checks.append(name);print('PASS',name,flush=True)
-sql("INSERT INTO auth.users VALUES "+','.join(f"('{v}')" for v in (A,B,M,C,D))+"; INSERT INTO sigub_private.community_moderators VALUES ('"+M+"');")
+sql("INSERT INTO auth.users(id) VALUES "+','.join(f"('{v}')" for v in (A,B,M,C,D))+"; INSERT INTO sigub_private.community_moderators VALUES ('"+M+"');")
 test('anon and forged expected identity denied',lambda:(rpc(None,'list',error='42501',role='anon'),rpc(A,'list',expected=B,error='42501')))
 test('direct private tables and helper inaccessible',lambda:(sql("SET ROLE authenticated; SELECT * FROM sigub_private.community_members;",'42501'),sql("SET ROLE authenticated; SELECT sigub_private.community_project(gen_random_uuid(),gen_random_uuid());",'42501')))
 q,d=post(A,'question',title='휴게시간 질문',topic='근무시간·휴게',article_id='rest-time-001');tid=q['thread_id'];qid=q['id']
@@ -155,7 +155,7 @@ def retention():
 test('dry-run and bounded maintenance of expired rate events; current quotas intact',retention)
 def activity():
  x,y,z=[str(uuid.uuid4()) for _ in range(3)]
- sql("INSERT INTO auth.users VALUES "+",".join("("+lit(v)+")" for v in (x,y,z))+";")
+ sql("INSERT INTO auth.users(id) VALUES "+",".join("("+lit(v)+")" for v in (x,y,z))+";")
  q,_=post(x,'question',title='새 답변 알림 검증',topic='기타')
  t=q['thread_id']
  a,request=post(y,'answer',thread_id=t)
@@ -197,3 +197,66 @@ def launch_guard():
 test('ordinary users can publish even with no moderator',launch_guard)
 test('existing wage table unchanged',lambda: (sql('SELECT daily_wage FROM public.work_records WHERE id=1')=='96000') or (_ for _ in ()).throw(AssertionError()))
 print(json.dumps({'checks':len(checks),'results':checks,'scope':'local PG17; non-superuser managed-role simulation, synthetic accounts only'},ensure_ascii=False))
+
+# R83: separate moderator RPC response contains intentional account projection
+# only after an explicit audited author lookup. Never use actual accounts.
+def admin(user,op,args=None,error=None,expected=None):
+ raw=sql(f"SET ROLE authenticated; SET request.jwt.claim.sub={lit(user)}; SELECT public.community_action({lit(expected or user)}::uuid,{lit(op)},{lit(json.dumps(args or {},ensure_ascii=False))}::jsonb);",error)
+ return None if error else json.loads(raw)
+def backoffice():
+ sql("UPDATE auth.users SET email='synthetic@example.invalid' WHERE id="+lit(A)+";")
+ post1,_=post(A,'question',title='관리 화면 검증',topic='기타')
+ post2,_=post(B,'answer',thread_id=post1['thread_id'])
+ pid=post1['id'];rid=post2['id']
+ admin(A,'admin_list',error='42501')
+ admin(A,'admin_author',{'post_id':pid,'reason':'검증'},error='42501')
+ admin(A,'admin_trash',{'posts':[{'id':pid,'revision':0}],'reason':'검증'},error='42501')
+ admin(M,'admin_list',expected=A,error='42501')
+ sql("SET ROLE authenticated; SELECT * FROM sigub_private.community_trash;",'42501')
+ sql("SET ROLE authenticated; SELECT sigub_private.community_admin(gen_random_uuid(),'admin_list','{}');",'42501')
+ rows=admin(M,'admin_list',{'query':'관리 화면 검증'})['entries']
+ assert len(rows)==1 and rows[0]['id']==pid and 'owner_id' not in rows[0] and 'email' not in rows[0]
+ assert admin(M,'admin_author',{'post_id':pid,'reason':'신고 조사'})=={'account_id':A,'email':'synthetic@example.invalid'}
+ assert admin(M,'admin_audit')['entries'][0]['action']=='author'
+ rpc(C,'report',{'post_id':pid,'reason':'spam'})
+ rows=admin(M,'admin_list',{'filter':'reports'})['entries']
+ row=next(x for x in rows if x['id']==pid);assert row['report_count']==1
+ # Stale selection rejected atomically; then trash root and answer together.
+ admin(M,'admin_trash',{'posts':[{'id':pid,'revision':0},{'id':rid,'revision':0}],'reason':'검증'},error='22023')
+ assert rpc(B,'detail',{'thread_id':post1['thread_id']})['entries'][0]['id']==pid
+ assert admin(M,'admin_trash',{'posts':[{'id':pid,'revision':row['revision']},{'id':rid,'revision':0}],'reason':'도배 검증'})=={'changed':2}
+ rpc(C,'detail',{'thread_id':post1['thread_id']},error='42501')
+ assert len([x for x in admin(M,'admin_list',{'filter':'trash'})['entries'] if x['id'] in (pid,rid)])==2
+ selection=[{'id':x['id'],'revision':x['revision']} for x in admin(M,'admin_list',{'filter':'trash'})['entries'] if x['id'] in (pid,rid)]
+ assert admin(M,'admin_restore',{'posts':selection,'reason':'복원 검증'})=={'changed':2}
+ assert len(rpc(C,'detail',{'thread_id':post1['thread_id']})['entries'])==2
+ row=next(x for x in admin(M,'admin_list',{'filter':'reports'})['entries'] if x['id']==pid)
+ assert admin(M,'admin_resolve',{'posts':[{'id':pid,'revision':row['revision']}],'reason':'신고 확인'})=={'changed':1}
+ assert not any(x['id']==pid for x in admin(M,'admin_list',{'filter':'reports'})['entries'])
+ row=next(x for x in admin(M,'admin_list',{'query':'관리 화면 검증'})['entries'] if x['id']==pid)
+ assert admin(M,'admin_hide',{'posts':[{'id':pid,'revision':row['revision']}],'reason':'spam'})=={'changed':1}
+ rpc(C,'detail',{'thread_id':post1['thread_id']},error='42501')
+ row=next(x for x in admin(M,'admin_list',{'filter':'hidden'})['entries'] if x['id']==pid)
+ assert admin(M,'admin_show',{'posts':[{'id':pid,'revision':row['revision']}],'reason':'오류 정정'})=={'changed':1}
+ row=next(x for x in admin(M,'admin_list',{'query':'관리 화면 검증'})['entries'] if x['id']==pid)
+ assert row['status']=='visible'
+ admin(M,'admin_trash',{'posts':[{'id':pid,'revision':row['revision']}],'reason':'검증'})
+ rpc(A,'delete',{'post_id':pid})
+ assert not any(x['id']==pid for x in admin(M,'admin_list',{'filter':'trash'})['entries'])
+ assert sql("SELECT body='' FROM sigub_private.community_posts WHERE id="+lit(pid))=='t'
+ admin(A,'admin_block_add',{'word':'검증차단어','reason':'test'},error='42501')
+ assert admin(M,'admin_block_add',{'word':'ＢＬＯＣＫＴＥＳＴ','reason':'test'})=={'ok':True}
+ assert 'blocktest' in admin(M,'admin_words')['words']
+ rpc(C,'post',{'kind':'question','title':'검증','topic':'기타','body':'BLOCKTEST','confirmed':True,'request_id':str(uuid.uuid4())},error='22023')
+ assert admin(M,'admin_block_remove',{'word':'blocktest','reason':'test'})=={'ok':True}
+ assert 'blocktest' not in admin(M,'admin_words')['words']
+ purge,_=post(C,'question',title='검증',topic='기타',body='BLOCKTEST')
+ admin(M,'admin_trash',{'posts':[{'id':purge['id'],'revision':0}],'reason':'검증'})
+ row=next(x for x in admin(M,'admin_list',{'filter':'trash'})['entries'] if x['id']==purge['id'])
+ payload={'posts':[{'id':row['id'],'revision':row['revision']}],'reason':'검증'}
+ admin(M,'admin_purge',payload,error='22023')
+ assert admin(M,'admin_purge',{**payload,'confirm':'영구삭제'})=={'changed':1}
+ assert sql("SELECT body='' FROM sigub_private.community_posts WHERE id="+lit(row['id']))=='t'
+ admin(M,'admin_restore',payload,error='22023')
+test('backoffice permissions, audit, report resolution, stale atomic bulk trash, restore, owner scrub, normalized blockword',backoffice)
+print(json.dumps({'checks':len(checks),'results':checks,'scope':'local PG17 synthetic accounts only'}))

@@ -1,4 +1,5 @@
 import React,{useState,useRef,useEffect,useCallback} from "react"
+import CommunityAdmin from "./CommunityAdminPanel"
 import {ChevronRight,MessageSquare,Plus,ArrowUpRight,Search,ShieldCheck} from "lucide-react"
 import {validateCommunityDraft} from "./communityPrivacy"
 import {rightsTips} from "../rights/rightsTips"
@@ -25,12 +26,12 @@ export function CommunityComposer({kind,onSubmit,onCancel,initialTopic="",server
   if(pending.current?.signature!==signature)pending.current={signature,id:makeId()}
   submitting.current=true;setBusy(true)
   try{await onSubmit({...payload,request_id:pending.current.id});pending.current=null;setBody("");setTitle("");setConfirmed(false)}
-  catch{setError("저장 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도하면 중복 저장을 방지합니다.")}
+  catch(e){setError(e?.code==="BLOCKWORD"?"등록할 수 없는 표현이 포함되어 있습니다. 내용을 수정해 주세요.":"저장 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도하면 중복 저장을 방지합니다.")}
   finally{submitting.current=false;setBusy(false)}
  }
  return <form className="rights-compose ledger-section" onSubmit={submit}>
   <h2>{question?"익명 질문 작성":kind==="answer"?"익명 답변 작성":"익명 댓글 작성"}</h2>
-  <p className="rights-community-meta">{server?(qa?"로컬 검증 · 가상 계정 데이터만 저장합니다. 즉시 표시됩니다.":"등록하면 커뮤니티에 즉시 게시됩니다."):"가상 미리보기 · 입력 내용은 현재 장부 세션의 메모리에만 남으며, 새로고침하면 사라집니다. 실제 게시되지 않습니다."}</p>
+  <p className="rights-community-meta">{server?(qa?"로컬 검증 · 가상 계정 데이터만 저장합니다. 즉시 표시됩니다.":"등록하면 커뮤니티에 즉시 게시됩니다. 다른 이용자에게는 익명으로 표시되며, 신고·안전 관리를 위해 운영자가 작성 계정을 확인할 수 있습니다."):"가상 미리보기 · 입력 내용은 현재 장부 세션의 메모리에만 남으며, 새로고침하면 사라집니다. 실제 게시되지 않습니다."}</p>
   {question&&<><label>주제<select disabled={busy} value={topic} onChange={e=>{setTopic(e.target.value);setConfirmed(false)}}>{topics.map(t=><option key={t}>{t}</option>)}</select></label><label>제목<input disabled={busy} value={title} onChange={e=>{setTitle(e.target.value);setConfirmed(false)}} required maxLength={100} placeholder="어떤 점이 궁금한가요?"/></label></>}
   <label>{question?"상황과 질문":kind==="answer"?"답변":"내용"}<textarea disabled={busy} value={body} onChange={e=>{setBody(e.target.value);setConfirmed(false)}} rows={5} required maxLength={3000} placeholder="개인이나 사업장을 특정하지 않고 상황을 설명해 주세요."/></label>
   <p className="rights-community-meta">실명, 회사·매장명, 주소, 연락처, 계정 정보, 특정 가능한 근무일정이나 계약서 사진을 올리지 마세요. 익명 표시만으로 신원 노출 위험이 사라지지는 않습니다.</p>
@@ -73,7 +74,7 @@ function CommunityBoard({navigate,query,setQuery,topicFilter,setTopicFilter,resu
    {server&&<div className="community-toolbar-actions">
     <button type="button" className="sigub-secondary community-activity-button" aria-label={unread>0?"내 소식 미확인 답변 "+unread+"개":"내 소식"} onClick={()=>navigate("community/activity")}><span>내 소식</span>{unread>0&&<span className="community-toolbar-badge" aria-hidden="true">{unread>99?"99+":unread}</span>}</button>
     <button type="button" className="sigub-secondary" onClick={()=>navigate("community/mine")}>내 글</button>
-    {moderator&&<button type="button" className="sigub-secondary" onClick={()=>navigate("community/moderation")}>신고 관리</button>}
+    {moderator&&<button type="button" className="sigub-secondary" onClick={()=>navigate("community/moderation")}>관리자</button>}
    </div>}
   </div>
   {server&&!postingOpen&&<p className="rights-community-meta" role="status">작성 가능 여부를 확인하는 중입니다. 잠시 후 다시 시도해 주세요.</p>}
@@ -95,7 +96,7 @@ export default function RightsCommunity(props){
  const connection=getCommunityConnection(props.userId)
  if(!connection&&(COMMUNITY_SQL_QA||SERVER_COMMUNITY_ENABLED))return <p role="alert">계정을 확인하지 못했습니다.</p>
  return <section className={"v03-route-page rights-article-page rights-community-page editorial-v2"+(props.route.includes("/")?" community-subpage":"")}>
- <div className="editorial-masthead community-masthead"><div className="editorial-masthead-line"><span>시급이요 / 커뮤니티</span><small>{connection?(connection.qa?"로컬 저장 검증":"익명 질문"):"미리보기"}</small></div><h1 className="editorial-display">함께 묻는 권리<span className="editorial-period">.</span></h1><p className="editorial-deck">일하면서 궁금했던 것, 익명으로 묻고 경험을 나눠요.</p></div>{connection?<ServerCommunity key={connection.userId+props.route} {...props} connection={connection}/>:<CommunityContent {...props}/>}</section>
+ {!props.route.startsWith("community/moderation")&&<div className="editorial-masthead community-masthead"><div className="editorial-masthead-line"><span>시급이요 / 커뮤니티</span><small>{connection?(connection.qa?"로컬 저장 검증":"익명 질문"):"미리보기"}</small></div><h1 className="editorial-display">함께 묻는 권리<span className="editorial-period">.</span></h1><p className="editorial-deck">일하면서 궁금했던 것, 익명으로 묻고 경험을 나눠요.</p></div>}{connection?<ServerCommunity key={connection.userId+props.route} {...props} connection={connection}/>:<CommunityContent {...props}/>}</section>
 }
 
 const statusText=s=>({pending:"검토 대기",hidden:"숨김",visible:"게시됨",deleted:"삭제됨"}[s]||"")
@@ -207,7 +208,9 @@ function ServerCommunity({connection,route,navigate,unread}){
  const [,id,articleId]=route.split("/")
  if(id==="new")return <ServerNew {...{connection,navigate,articleId}}/>
  if(id==="activity")return <ServerActivity {...{connection,navigate}}/>
- if(id==="mine"||id==="moderation")return <ServerManagement {...{connection,navigate}} moderation={id==="moderation"}/>
+ if(id==="moderation"&&articleId==="review")return <><button className="sigub-secondary" onClick={()=>navigate("community/moderation")}>관리 화면</button><ServerManagement {...{connection,navigate}} moderation/></>
+ if(id==="moderation")return <CommunityAdmin {...{connection,navigate}}/>
+ if(id==="mine")return <ServerManagement {...{connection,navigate}} moderation={false}/>
  if(id&&articleId)return <ServerActivityTarget {...{connection,navigate}} threadId={id} targetId={articleId}/>
  if(id)return <ServerThread {...{connection,navigate}} threadId={id}/>
  return <ServerList {...{connection,navigate,unread}}/>

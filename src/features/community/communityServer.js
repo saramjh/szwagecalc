@@ -55,6 +55,6 @@ export function decodeCommunityResponse(action,data){
 export async function communityRequest(client,userId,action,args={}){
  if(!validId(userId)||!["list","detail","article","mine","queue","capabilities","post","delete","report","moderate","appeal","activity","activity_count","activity_target","activity_read"].includes(action)||!args||typeof args!=="object"||Array.isArray(args))throw invalid()
  const {data,error}=await client.rpc("community_action",{expected_user:userId,action,args})
- if(error)throw invalid()
+ if(error){if(action==="post"&&error.code==="22023"&&error.message==="community blocked word"){const e=invalid();e.code="BLOCKWORD";throw e}throw invalid()}
  return decodeCommunityResponse(action,data)
 }

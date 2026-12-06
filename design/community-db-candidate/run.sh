@@ -17,12 +17,12 @@ GRANT CREATE ON DATABASE postgres TO postgres;
 
 CREATE SCHEMA auth AUTHORIZATION supabase_auth_admin;
 SET ROLE supabase_auth_admin;
-CREATE TABLE auth.users(id uuid PRIMARY KEY);
+CREATE TABLE auth.users(id uuid PRIMARY KEY,email text);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 REVOKE ALL ON FUNCTION auth.uid() FROM PUBLIC;
 GRANT USAGE ON SCHEMA auth TO postgres,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO postgres,anon,authenticated,service_role;
-GRANT SELECT(id),REFERENCES(id) ON auth.users TO postgres;
+GRANT SELECT(id,email),REFERENCES(id) ON auth.users TO postgres;
 RESET ROLE;
 SET ROLE postgres;
 CREATE SCHEMA sigub_private;
