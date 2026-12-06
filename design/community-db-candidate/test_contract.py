@@ -1,0 +1,199 @@
+"""Local real PostgreSQL; synthetic identities only; no network or production writes."""
+import json,os,subprocess,uuid,concurrent.futures
+BIN=os.environ['PG_BIN']+'/psql'
+A='00000000-0000-0000-0000-0000000000a1'
+B='00000000-0000-0000-0000-0000000000a2'
+M='00000000-0000-0000-0000-0000000000a3'
+C='00000000-0000-0000-0000-0000000000a4'
+D='00000000-0000-0000-0000-0000000000a5'
+checks=[]
+def sql(q,error=None):
+ p=subprocess.run([BIN,'-XAtq','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose'],input=q,text=True,capture_output=True,timeout=20)
+ if error:
+  assert p.returncode and error in p.stderr,(error,p.stderr)
+  return
+ if p.returncode:raise RuntimeError(p.stderr)
+ return p.stdout.strip()
+def lit(s):return "'"+s.replace("'","''")+"'"
+def rpc(user,action,args=None,expected=None,error=None,role='authenticated'):
+ if action=='moderate' and args and 'review_revision' not in args:
+  args={**args,'review_revision':int(sql("SELECT review_revision FROM sigub_private.community_posts WHERE id="+lit(args['post_id'])+";"))}
+ j=json.dumps(args or {},ensure_ascii=False)
+ raw=sql(f"SET ROLE {role}; SET request.jwt.claim.sub={lit(user or '')}; SELECT public.community_action({lit(expected or user or A)}::uuid,{lit(action)},{lit(j)}::jsonb);",error)
+ if error:return
+ data=json.loads(raw)
+ # All returned content must be an explicit projection, no account UUIDs or private mapping fields.
+ assert not any(v in raw for v in (A,B,C,D,M))
+ forbidden={'owner_id','user_id','request_id','reporter','moderator','created_at','email'}
+ def walk(v):
+  if isinstance(v,dict):
+   assert not forbidden.intersection(v),v.keys()
+   for x in v.values():walk(x)
+  elif isinstance(v,list):
+   for x in v:walk(x)
+ if action=="capabilities":assert set(data)=={"moderator","posting_open"} and isinstance(data["moderator"],bool)
+ else:walk(data)
+ return data
+def post(user,kind,**kw):
+ d={'kind':kind,'request_id':str(uuid.uuid4()),'body':'합성 검증용 질문입니다.','confirmed':True,**kw}
+ return rpc(user,'post',d)['entry'],d
+def test(name,fn):
+ fn();checks.append(name);print('PASS',name,flush=True)
+sql("INSERT INTO auth.users VALUES "+','.join(f"('{v}')" for v in (A,B,M,C,D))+"; INSERT INTO sigub_private.community_moderators VALUES ('"+M+"');")
+test('anon and forged expected identity denied',lambda:(rpc(None,'list',error='42501',role='anon'),rpc(A,'list',expected=B,error='42501')))
+test('direct private tables and helper inaccessible',lambda:(sql("SET ROLE authenticated; SELECT * FROM sigub_private.community_members;",'42501'),sql("SET ROLE authenticated; SELECT sigub_private.community_project(gen_random_uuid(),gen_random_uuid());",'42501')))
+q,d=post(A,'question',title='휴게시간 질문',topic='근무시간·휴게',article_id='rest-time-001');tid=q['thread_id'];qid=q['id']
+def immediate():
+ assert q['status']=='visible' and q['alias_no']==1 and q['is_author']
+ assert q['article_id']=='rest-time-001' and rpc(B,'list')['entries'][0]['id']==qid
+ assert rpc(A,'post',d)['entry']['id']==qid
+ rpc(A,'post',{**d,'body':'changed'},error='22023')
+ assert rpc(B,'detail',{'thread_id':tid})['entries'][0]['id']==qid
+test('immediate visible question, linked article, idempotent submit',immediate)
+def moderation():
+ rpc(A,'queue',error='42501');rpc(B,'moderate',{'post_id':qid,'status':'visible','reason':'reviewed'},error='42501')
+ assert rpc(M,'queue')['entries']==[]
+ assert rpc(B,'list')['entries'][0]['id']==qid and not rpc(B,'list')['entries'][0]['is_mine']
+test('moderator-only reports queue, no prepublication review',moderation)
+def search_capabilities():
+ assert rpc(A,'capabilities')=={'moderator':False,'posting_open':True}
+ assert rpc(M,'capabilities')=={'moderator':True,'posting_open':True}
+ assert [x['id'] for x in rpc(B,'list',{'query':'휴게시간','topic':'근무시간·휴게'})['entries']]==[qid]
+ assert rpc(B,'list',{'query':'unmatched'})['entries']==[]
+ assert rpc(B,'list',{'topic':'세금'})['entries']==[]
+ rpc(B,'list',{'query':'x'*151},error='22023')
+test('server search and role capabilities',search_capabilities)
+def alias():
+ with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+  replies=list(pool.map(lambda x:post(x,'answer',thread_id=tid)[0],(B,C)))
+ assert {r['alias_no'] for r in replies}=={2,3}
+ again,_=post(B,'answer',thread_id=tid)
+ assert again['alias_no']==replies[0]['alias_no']
+ assert len(rpc(A,'detail',{'thread_id':tid})['entries'])==4
+ rpc(C,'delete',{'post_id':replies[0]['id']},error='42501')
+ rpc(B,'delete',{'post_id':replies[0]['id']})
+ assert rpc(B,'detail',{'thread_id':tid})['entries'][-1]['alias_no']==again['alias_no']
+ assert sql("SELECT title='' AND body='' FROM sigub_private.community_posts WHERE id='"+replies[0]['id']+"'")=='t'
+test('concurrent stable aliases, own deletion, content scrub, cross-owner denial',alias)
+def article():
+ x,_=post(B,'comment',article_id='rest-time-001')
+ assert x['alias_no']==1 and x['thread_id']!=tid
+ assert x['status']=='visible'
+ assert rpc(A,'article',{'article_id':'rest-time-001'})['entries'][0]['id']==x['id']
+ assert rpc(A,'list')['entries'][0]['id']==qid
+test('article comments isolated from questions, per-thread alias independent',article)
+def privacy():
+ for text in ['sample@example.com','010-1234-5678','900101-1234567','ｓａｍｐｌｅ＠ｅｘａｍｐｌｅ．ｃｏｍ']:
+  rpc(D,'post',{'kind':'question','title':'검증','topic':'기타','body':text,'confirmed':True,'request_id':str(uuid.uuid4())},error='22023')
+ rpc(D,'post',{'kind':'question','title':'검증','topic':'기타','body':'ordinary','confirmed':False,'request_id':str(uuid.uuid4())},error='22023')
+test('server-side privacy pattern and confirmation checks',privacy)
+def reporting():
+ rpc(B,'report',{'post_id':qid,'reason':'privacy'})
+ rpc(B,'report',{'post_id':qid,'reason':'privacy'})
+ first=next(r for r in rpc(M,'queue')['entries'] if r['id']==qid)
+ assert first['report_count']==1
+ rpc(C,'report',{'post_id':qid,'reason':'abuse'})
+ second=next(r for r in rpc(M,'queue')['entries'] if r['id']==qid)
+ assert second['report_count']==2 and second['report_reasons']=={'privacy':1,'abuse':1}
+ assert second['review_revision']==first['review_revision']+1
+ rpc(M,'moderate',{'post_id':qid,'status':'visible','reason':'reviewed','review_revision':first['review_revision']},error='42501')
+ rpc(M,'moderate',{'post_id':qid,'status':'hidden','reason':'privacy'})
+ assert rpc(B,'list')['entries']==[]
+ rpc(B,'detail',{'thread_id':tid},error='42501')
+test('idempotent report, review queue, hidden root denied',reporting)
+def appeals():
+ own=next(x for x in rpc(A,'mine')['entries'] if x['id']==qid)
+ assert own['hidden_reason']=='privacy' and not own['appeal_pending']
+ rev=own['review_revision']
+ rpc(B,'appeal',{'post_id':qid,'review_revision':rev},error='42501')
+ rpc(A,'appeal',{'post_id':qid,'review_revision':rev-1},error='42501')
+ rpc(A,'appeal',{'post_id':qid,'review_revision':rev})
+ rpc(A,'appeal',{'post_id':qid,'review_revision':rev})
+ row=next(x for x in rpc(M,'queue')['entries'] if x['id']==qid)
+ assert row['appeal_pending'] and row['hidden_reason']=='privacy'
+ rpc(M,'moderate',{'post_id':qid,'status':'hidden','reason':'privacy','review_revision':rev-1},error='42501')
+ rpc(M,'moderate',{'post_id':qid,'status':'hidden','reason':'privacy','review_revision':rev})
+ own=next(x for x in rpc(A,'mine')['entries'] if x['id']==qid)
+ assert own['appeal_used'] and not own['appeal_pending']
+ rpc(A,'appeal',{'post_id':qid,'review_revision':own['review_revision']},error='22023')
+ assert rpc(B,'list')['entries']==[]
+ assert not any(x['id']==qid for x in rpc(M,'queue')['entries'])
+test('owner-only appeal, repeat idempotent, stale moderation denied and one appeal per hidden decision',appeals)
+def mine():
+ assert all(x['is_mine'] for x in rpc(B,'mine')['entries'])
+ assert any(x['kind']=='answer' for x in rpc(B,'mine')['entries'])
+ assert all(x['kind']!='answer' for x in rpc(M,'queue')['entries'])
+ for x in rpc(B,'mine')['entries']:
+  if x['kind']=='answer':rpc(B,'delete',{'post_id':x['id']})
+ assert all(x['kind']!='answer' for x in rpc(B,'mine')['entries'])
+test('own content remains manageable after root hidden; no orphan moderation queue',mine)
+def mod_self():
+ x,_=post(M,'question',title='검증',topic='기타')
+ rpc(M,'moderate',{'post_id':x['id'],'status':'visible','reason':'reviewed'},error='42501')
+ rpc(M,'delete',{'post_id':x['id']})
+test('moderator cannot approve own post',mod_self)
+def limits():
+ rpc(A,'list',{'offset':5001},error='22023')
+ rpc(A,'list',{'offset':-1},error='22023')
+ rpc(D,'post',{'kind':'question','title':'\n','topic':'기타','body':'ordinary','confirmed':True,'request_id':str(uuid.uuid4())},error='22023')
+test('bounded pagination and whitespace-only title rejected',limits)
+def quota():
+ for _ in range(8):
+  x,_=post(D,'question',title='검증',topic='기타');rpc(D,'delete',{'post_id':x['id']})
+ rpc(D,'post',{'kind':'question','title':'검증','topic':'기타','body':'ordinary','confirmed':True,'request_id':str(uuid.uuid4())},error='22023')
+ assert rpc(D,'list')['entries']==[]
+test('rate limit cannot be reset by deleting posts',quota)
+def retention():
+ sql("INSERT INTO sigub_private.community_events(owner_id,kind,created_at) VALUES ("+lit(A)+",'post',now()-interval '72 hours'),("+lit(A)+",'report',now()-interval '49 hours');")
+ sql("SET ROLE authenticated; SELECT sigub_private.community_prune_rate_events(500,true);",'42501')
+ assert json.loads(sql("SET ROLE postgres; SELECT sigub_private.community_prune_rate_events();"))=={'eligible':2,'removed':0,'applied':False}
+ assert json.loads(sql("SET ROLE postgres; SELECT sigub_private.community_prune_rate_events(1,true);"))['removed']==1
+ assert json.loads(sql("SET ROLE postgres; SELECT sigub_private.community_prune_rate_events(1000,true);"))['removed']==1
+ assert json.loads(sql("SET ROLE postgres; SELECT sigub_private.community_prune_rate_events(1000,true);"))['removed']==0
+ assert int(sql("SELECT count(*) FROM sigub_private.community_events WHERE owner_id="+lit(D)+" AND created_at>now()-interval '1 day';"))==8
+ rpc(D,'post',{'kind':'question','title':'검증','topic':'기타','body':'ordinary','confirmed':True,'request_id':str(uuid.uuid4())},error='22023')
+test('dry-run and bounded maintenance of expired rate events; current quotas intact',retention)
+def activity():
+ x,y,z=[str(uuid.uuid4()) for _ in range(3)]
+ sql("INSERT INTO auth.users VALUES "+",".join("("+lit(v)+")" for v in (x,y,z))+";")
+ q,_=post(x,'question',title='새 답변 알림 검증',topic='기타')
+ t=q['thread_id']
+ a,request=post(y,'answer',thread_id=t)
+ assert rpc(x,'activity_count')=={'count':1}
+ assert rpc(y,'post',request)['entry']['id']==a['id']
+ assert rpc(x,'activity_count')=={'count':1}
+ b,_=post(z,'answer',thread_id=t)
+ assert rpc(x,'activity_count')=={'count':2} and rpc(y,'activity_count')=={'count':0}
+ items=rpc(x,'activity')['entries']
+ assert len(items)==1 and items[0]['unread_count']==2 and items[0]['target_post_id']==b['id']
+ assert rpc(y,'activity')['entries']==[]
+ rpc(y,'activity_target',{'thread_id':t,'post_id':b['id']},error='42501')
+ rpc(y,'activity_read',{'post_id':b['id']},error='42501')
+ assert [r['id'] for r in rpc(x,'activity_target',{'thread_id':t,'post_id':b['id']})['entries']]==[q['id'],b['id']]
+ assert rpc(x,'activity_read',{'post_id':b['id']})=={'read':True}
+ assert rpc(x,'activity_read',{'post_id':b['id']})=={'read':True}
+ assert rpc(x,'activity_count')=={'count':1}
+ assert rpc(x,'mine')['entries'][0]['unread_count']==1
+ own,_=post(x,'answer',thread_id=t)
+ assert rpc(x,'activity_count')=={'count':1}
+ rpc(z,'report',{'post_id':a['id'],'reason':'other'})
+ rpc(M,'moderate',{'post_id':a['id'],'status':'hidden','reason':'other'})
+ assert rpc(x,'activity_count')=={'count':0}
+ rpc(x,'activity_target',{'thread_id':t,'post_id':a['id']},error='42501')
+ rpc(y,'appeal',{'post_id':a['id'],'review_revision':int(sql("SELECT review_revision FROM sigub_private.community_posts WHERE id="+lit(a['id'])))})
+ rpc(M,'moderate',{'post_id':a['id'],'status':'visible','reason':'reviewed'})
+ assert rpc(x,'activity_count')=={'count':1}
+ rpc(y,'delete',{'post_id':a['id']})
+ assert rpc(x,'activity_count')=={'count':0}
+ rpc(x,'delete',{'post_id':q['id']})
+ rpc(x,'activity_target',{'thread_id':t,'post_id':b['id']},error='42501')
+test('private unread counts, grouped inbox, precise target, idempotent read, moderation/delete/self-reply',activity)
+def launch_guard():
+ sql("DELETE FROM sigub_private.community_moderators WHERE owner_id="+lit(M)+";")
+ assert rpc(A,'capabilities')=={'moderator':False,'posting_open':True}
+ x,_=post(A,'question',title='관리자 없이 등록',topic='기타')
+ assert x['status']=='visible' and any(r['id']==x['id'] for r in rpc(B,'list')['entries'])
+ sql("INSERT INTO sigub_private.community_moderators VALUES ("+lit(M)+");")
+test('ordinary users can publish even with no moderator',launch_guard)
+test('existing wage table unchanged',lambda: (sql('SELECT daily_wage FROM public.work_records WHERE id=1')=='96000') or (_ for _ in ()).throw(AssertionError()))
+print(json.dumps({'checks':len(checks),'results':checks,'scope':'local PG17; non-superuser managed-role simulation, synthetic accounts only'},ensure_ascii=False))

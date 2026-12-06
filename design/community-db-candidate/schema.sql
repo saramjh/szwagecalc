@@ -177,7 +177,7 @@ CREATE TABLE sigub_private.community_posts(
  title text NOT NULL DEFAULT '' CHECK(char_length(title)<=100),
  topic text NOT NULL DEFAULT '',
  body text NOT NULL CHECK(char_length(body)<=3000),
- status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','visible','hidden','deleted')),
+ status text NOT NULL DEFAULT 'visible' CHECK(status IN ('pending','visible','hidden','deleted')),
  review_revision integer NOT NULL DEFAULT 0 CHECK(review_revision>=0),
  appeal_pending boolean NOT NULL DEFAULT false,
  appeal_used boolean NOT NULL DEFAULT false,
@@ -283,7 +283,7 @@ BEGIN
   RAISE EXCEPTION 'invalid request' USING ERRCODE='22023';
  END IF;
  is_mod:=EXISTS(SELECT 1 FROM sigub_private.community_moderators m WHERE m.owner_id=u);
- IF action='capabilities' THEN RETURN jsonb_build_object('moderator',is_mod,'posting_open',EXISTS(SELECT 1 FROM sigub_private.community_moderators)); END IF;
+ IF action='capabilities' THEN RETURN jsonb_build_object('moderator',is_mod,'posting_open',true); END IF;
  IF action='activity_count' THEN
   RETURN jsonb_build_object('count',(SELECT count(*) FROM sigub_private.community_visible_activity(u) a WHERE a.read_at IS NULL));
  ELSIF action='activity' THEN
@@ -365,7 +365,6 @@ BEGIN
  -- Same-account writes are serialized; submission replay cannot consume duplicate quota.
  PERFORM pg_advisory_xact_lock(hashtextextended('sigub-community:user:'||u::text,0));
  IF action='post' THEN
-  IF NOT EXISTS(SELECT 1 FROM sigub_private.community_moderators) THEN RAISE EXCEPTION 'posting not open' USING ERRCODE='42501'; END IF;
   kind:=args->>'kind'; req:=(args->>'request_id')::uuid;
   title:=btrim(coalesce(args->>'title','')); topic:=coalesce(args->>'topic',''); body:=btrim(coalesce(args->>'body',''));
   article:=nullif(args->>'article_id',''); tid:=(args->>'thread_id')::uuid;
@@ -412,9 +411,15 @@ BEGIN
    UPDATE sigub_private.community_threads t SET next_alias=t.next_alias+1 WHERE t.id=tid RETURNING t.next_alias-1 INTO a;
    INSERT INTO sigub_private.community_members(thread_id,owner_id,alias_no) VALUES(tid,u,a);
   END IF;
-  INSERT INTO sigub_private.community_posts(thread_id,owner_id,request_id,kind,title,topic,body)
-   VALUES(tid,u,req,kind,title,topic,body) RETURNING id INTO pid;
+  INSERT INTO sigub_private.community_posts(thread_id,owner_id,request_id,kind,title,topic,body,status)
+   VALUES(tid,u,req,kind,title,topic,body,'visible') RETURNING id INTO pid;
   INSERT INTO sigub_private.community_events(owner_id,kind) VALUES(u,'post');
+  IF kind='answer' THEN
+   INSERT INTO sigub_private.community_activity(recipient,target_post_id,thread_id)
+   SELECT q.owner_id,pid,tid FROM sigub_private.community_posts q
+    WHERE q.thread_id=tid AND q.kind='question' AND q.status='visible' AND q.owner_id<>u
+   ON CONFLICT(recipient,target_post_id) DO NOTHING;
+  END IF;
   RETURN jsonb_build_object('entry',sigub_private.community_project(pid,u));
  END IF;
 
