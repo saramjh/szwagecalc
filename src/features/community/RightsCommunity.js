@@ -1,4 +1,4 @@
-import React,{useState,useRef,useEffect,useCallback} from "react"
+import React,{useState,useRef,useEffect,useCallback,useId} from "react"
 import CommunityAdmin from "./CommunityAdminPanel"
 import {ChevronRight,MessageSquare,Plus,ArrowUpRight,Search,ShieldCheck} from "lucide-react"
 import {validateCommunityDraft} from "./communityPrivacy"
@@ -15,6 +15,8 @@ export function CommunityComposer({kind,onSubmit,onCancel,initialTopic="",server
  const [title,setTitle]=useState(""),[body,setBody]=useState(""),[topic,setTopic]=useState(topics.includes(initialTopic)?initialTopic:"기타"),[confirmed,setConfirmed]=useState(false),[error,setError]=useState("")
  const [busy,setBusy]=useState(false)
  const pending=useRef(null),submitting=useRef(false)
+ const hintId=useId()
+ const draftIssue=validateCommunityDraft({title,body,confirmed,requireTitle:question})
  async function submit(e){
   e.preventDefault()
   const issue=validateCommunityDraft({title,body,confirmed,requireTitle:question})
@@ -32,12 +34,13 @@ export function CommunityComposer({kind,onSubmit,onCancel,initialTopic="",server
  return <form className="rights-compose ledger-section" onSubmit={submit}>
   <h2>{question?"익명 질문 작성":kind==="answer"?"익명 답변 작성":"익명 댓글 작성"}</h2>
   <p className="rights-community-meta">{server?(qa?"로컬 검증 · 가상 계정 데이터만 저장합니다. 즉시 표시됩니다.":"등록하면 커뮤니티에 즉시 게시됩니다. 다른 이용자에게는 익명으로 표시되며, 신고·안전 관리를 위해 운영자가 작성 계정을 확인할 수 있습니다."):"가상 미리보기 · 입력 내용은 현재 장부 세션의 메모리에만 남으며, 새로고침하면 사라집니다. 실제 게시되지 않습니다."}</p>
-  {question&&<><label>주제<select disabled={busy} value={topic} onChange={e=>{setTopic(e.target.value);setConfirmed(false)}}>{topics.map(t=><option key={t}>{t}</option>)}</select></label><label>제목<input disabled={busy} value={title} onChange={e=>{setTitle(e.target.value);setConfirmed(false)}} required maxLength={100} placeholder="어떤 점이 궁금한가요?"/></label></>}
-  <label>{question?"상황과 질문":kind==="answer"?"답변":"내용"}<textarea disabled={busy} value={body} onChange={e=>{setBody(e.target.value);setConfirmed(false)}} rows={5} required maxLength={3000} placeholder="개인이나 사업장을 특정하지 않고 상황을 설명해 주세요."/></label>
+  {question&&<><label>주제<select disabled={busy} value={topic} onChange={e=>{setTopic(e.target.value);setConfirmed(false);setError("")}}>{topics.map(t=><option key={t}>{t}</option>)}</select></label><label>제목<input disabled={busy} value={title} onChange={e=>{setTitle(e.target.value);setConfirmed(false);setError("")}} required maxLength={100} placeholder="어떤 점이 궁금한가요?"/></label></>}
+  <label>{question?"상황과 질문":kind==="answer"?"답변":"내용"}<textarea disabled={busy} value={body} onChange={e=>{setBody(e.target.value);setConfirmed(false);setError("")}} rows={5} required maxLength={3000} placeholder="개인이나 사업장을 특정하지 않고 상황을 설명해 주세요."/></label>
   <p className="rights-community-meta">실명, 회사·매장명, 주소, 연락처, 계정 정보, 특정 가능한 근무일정이나 계약서 사진을 올리지 마세요. 익명 표시만으로 신원 노출 위험이 사라지지는 않습니다.</p>
-  <label className="rights-privacy-confirm"><input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>개인 및 사업장을 식별할 수 있는 정보를 제거했습니다.</label>
+  <label className="rights-privacy-confirm"><input type="checkbox" required disabled={busy} checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setError("")}}/>개인 및 사업장을 식별할 수 있는 정보를 제거했습니다.</label>
+  {draftIssue&&<p id={hintId} className="rights-community-meta">{draftIssue}</p>}
   {error&&<p className="rights-compose-error" role="alert">{error}</p>}
-  <div className="rights-compose-actions">{onCancel&&<button type="button" disabled={busy} className="sigub-secondary" onClick={onCancel}>취소</button>}<button className="sigub-primary" type="submit" disabled={busy}>{busy?"저장 중…":server?(question?"질문 등록":kind==="answer"?"답변 등록":"댓글 등록"):question?"질문 등록 (미리보기)":kind==="answer"?"답변 등록 (미리보기)":"댓글 등록 (미리보기)"}</button></div>
+  <div className="rights-compose-actions">{onCancel&&<button type="button" disabled={busy} className="sigub-secondary" onClick={onCancel}>취소</button>}<button className="sigub-primary" type="submit" disabled={busy||Boolean(draftIssue)} aria-describedby={draftIssue?hintId:undefined}>{busy?"저장 중…":server?(question?"질문 등록":kind==="answer"?"답변 등록":"댓글 등록"):question?"질문 등록 (미리보기)":kind==="answer"?"답변 등록 (미리보기)":"댓글 등록 (미리보기)"}</button></div>
  </form>
 }
 function LocalReplies({entries,onAdd,onDelete,kind,thread}){

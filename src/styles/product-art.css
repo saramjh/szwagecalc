@@ -421,3 +421,8 @@ html[data-refinement=v03] .analytics-page .chart-column[aria-pressed=true] .char
 .admin-reveal{background:var(--soft)}
 .admin-reveal button{justify-self:start}
 @media(min-width:800px){.admin-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* Make the disabled publication control visibly distinct before confirmation. */
+html[data-refinement=v03] .rights-compose .rights-compose-actions button[type=submit]:disabled{
+ opacity:.48;cursor:not-allowed;box-shadow:none;
+}

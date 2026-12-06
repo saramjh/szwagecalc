@@ -10,7 +10,7 @@ export function validateCommunityDraft({title="",body,confirmed,requireTitle=fal
  if(requireTitle&&(!title.trim()||title.length>100))return "제목을 1~100자로 입력하세요."
  if(!body.trim()||body.length>3000)return "내용을 1~3,000자로 입력하세요."
  const issue=privacyIssue(title+"\n"+body)
- if(issue)return issue+"를 지운 뒤 다시 확인하세요."
+ if(issue)return issue+" 정보를 지운 뒤 다시 확인하세요."
  if(!confirmed)return "개인이나 사업장을 알아볼 수 있는 정보를 지웠는지 확인하세요."
  return ""
 }
