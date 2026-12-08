@@ -91,11 +91,16 @@
     "target": "Google OAuth account chooser on every login request"
   },
   "verification": {
-    "tests_run_with_result": [],
-    "desktop_browser_result": "",
-    "mobile_browser_result": "",
-    "cross_surface_regression_result": "",
-    "actual_release_lineage_result": "",
-    "final_status": "NOT_RUN"
+    "tests_run_with_result": [
+      "Targeted src/features/account/accountLifecycle.test.js: 9/9 passed, including OAuth request carrying options.queryParams.prompt='select_account'.",
+      "Full Jest: 44 suites, 393 tests passed.",
+      "Production React build and isolated public demo build passed.",
+      "git diff --check passed."
+    ],
+    "desktop_browser_result": "N/A. No UI change; existing buttons continue to share the same login handler.",
+    "mobile_browser_result": "N/A. No UI change; existing buttons continue to share the same login handler.",
+    "cross_surface_regression_result": "PASS: Header G-only and main Google CTA share onLogin callback to useAuthSession.handleGoogleLogin. Supabase provider remains google. QA_LOCAL redirectTo remains in nested options alongside queryParams. No signOut scope, storage-clearing or other Google cookies changed.",
+    "actual_release_lineage_result": "PASS: GitHub Pages run 48022709857 completed success for source SHA 37e7cc4854d8c3a3f80c1cb30abeba6af4b77499. Live https://sigub.kr/ serves /static/js/main.26ef0b42.js with HTTP 200; bundle SHA256 18255a97318e893fbf69dd1367863971d6d106b3038a625fe1439ad1a48282c7 and contains both select_account and Google provider string.",
+    "final_status": "PASS"
   }
 }
