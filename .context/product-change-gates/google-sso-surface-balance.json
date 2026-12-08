@@ -103,7 +103,7 @@
     "desktop_browser_result": "PASS: Chromium screenshots at 1440x1000 and 830x900. Both CTAs appear side-by-side at intrinsic content widths, both 52px high. Google CTA no longer consumes free row width. Header G-only control has no border and a subtle raised shadow.",
     "mobile_browser_result": "PASS: Chromium screenshots at 390x844 and 320x740. Both CTA buttons span identical full width in vertical stack, each 52px high; both Korean labels remain on one line, no horizontal clipping.",
     "cross_surface_regression_result": "PASS: Header remains 44x44 with 28px official G and aria-label Google 로그인, border removed, theme-aware shadow. Main CTA retains original text, official G asset, and OAuth callback. Calculator route and link preserved. Desktop previous side-by-side layout retained.",
-    "actual_release_lineage_result": "PENDING_DEPLOYMENT",
-    "final_status": "PENDING_DEPLOYMENT"
+    "actual_release_lineage_result": "PASS: Pages run 47984031816 completed success for source SHA 4da8dd16abe33e4f9500dd1fecf5ce8dd3ed0c99. Live https://sigub.kr/ serves main.48dc2a04.js and main.b4411314.css, both HTTP 200; official G icon asset HTTP 200. Runtime CSS contains 44px borderless header button with theme-aware subtle shadow, desktop width:auto / flex:0 0 auto, mobile <=700px both buttons width:100%, 52px heights and nowrap. Live Chromium screenshots captured at 1440x1000 and 390x844.",
+    "final_status": "PASS"
   }
 }
