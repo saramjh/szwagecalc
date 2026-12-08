@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "project_root": "/Users/ojihun/DEV/szwagecalc-release-r34/.context/r77-public-source",
+  "task": "google-oauth-account-chooser",
+  "requested_user_job": "Google로 로그인할 때 브라우저에 여러 계정이 연결되어 있으면 저장된 계정으로 자동 진입하지 않고 Google 계정 선택 화면을 표시한다.",
+  "decision": "OWNER_AUTHORIZED_REBUILD",
+  "ui_change": false,
+  "baseline": {
+    "kind": "deployed",
+    "runtime_url": "https://sigub.kr/",
+    "observed_at": "2026-12-08T17:41:00+09:00",
+    "desktop_evidence_file": "",
+    "mobile_evidence_file": "",
+    "current_user_flow": "Header compact G button and hero Google CTA both call useAuthSession.handleGoogleLogin. Existing implementation calls supabase.auth.signInWithOAuth({provider:'google'}) without OAuth queryParams; Google browser session remembers last account, so no chooser.",
+    "first_viewport_and_viewer_constraints": "No visual changes. Preserve rc21 header and CTA layout, OAuth redirect callback, requested scopes and app session semantics.",
+    "release_lineage": "rc21 Pages run 47984031816 success; live assets main.48dc2a04.js and main.b4411314.css. App source commit 4da8dd1."
+  },
+  "existing_surfaces": [
+    {
+      "surface": "Existing Google sign-in handler",
+      "user_question": "How to select one of multiple Google accounts after app logout?",
+      "code_or_component_owner": "src/features/account/useAuthSession.js handleGoogleLogin",
+      "existing_capability": "Supabase signInWithOAuth Google, preserves existing app session/callback. No prompt parameter.",
+      "intended_change": "Add options.queryParams.prompt='select_account' to Google OAuth request while preserving QA_LOCAL redirectTo and all auth callbacks."
+    }
+  ],
+  "recursion_answers": {
+    "unmet_task_vs_existing": "Google browser session remains active after app Supabase signOut and silently selects last-used Google account.",
+    "correct_surface_owner": "Modify only existing handleGoogleLogin OAuth options.",
+    "duplication_across_surfaces": "Header and hero already share onLogin callback; no new auth entry point or login state.",
+    "smallest_alternative": "One OAuth query parameter prompt=select_account.",
+    "mobile_and_accessibility_impact": "No UI or focus changes; same OAuth redirect and account session handling.",
+    "regression_and_rights": "No new scopes, tokens, credentials, database migrations, providers, paid services or session-clearing behavior."
+  },
+  "recursion_rounds": [
+    {
+      "challenge": "Does Supabase signOut clear the Google browser account session?",
+      "evidence": "Current handleLogout invokes supabase.auth.signOut and clears Supabase local storage; no Google provider sign-out or browser Google cookies are cleared. Google therefore keeps prior account.",
+      "revised_decision": "Do not sign the user out of Google globally. Request select_account on next Google OAuth so user can select another account."
+    },
+    {
+      "challenge": "Will queryParams preserve current local QA redirect?",
+      "evidence": "Supabase signInWithOAuth accepts nested options; redirectTo remains in same options object.",
+      "revised_decision": "Merge queryParams and QA_LOCAL-only redirectTo within options."
+    }
+  ],
+  "duplication_audit": [
+    {
+      "proposed_feature": "Google account chooser prompt",
+      "existing_owner_or_none": "Existing handleGoogleLogin",
+      "verdict": "EXTEND_EXISTING",
+      "evidence_and_reason": "One OAuth provider query parameter fixes both header and primary CTA because both share the existing handler."
+    }
+  ],
+  "design_fit": {
+    "existing_design_source": "Current Supabase Google OAuth handler and existing auth session architecture.",
+    "shared_components_to_reuse": [
+      "useAuthSession.handleGoogleLogin",
+      "Supabase signInWithOAuth existing provider"
+    ],
+    "language_and_content_rules": "No UI copy changes.",
+    "desktop_mobile_composition": "No visual changes.",
+    "first_viewport_impact": "None; no layout or UI changes."
+  },
+  "change_plan": {
+    "touchpoints": [
+      "src/features/account/useAuthSession.js",
+      "src/features/account/accountLifecycle.test.js",
+      "package.json",
+      "package-lock.json",
+      "README.md"
+    ],
+    "before_flow": "Google login -> Supabase signInWithOAuth provider google without prompt -> browser may silently reuse last Google account.",
+    "after_flow": "Google login -> Supabase signInWithOAuth provider google, queryParams prompt=select_account -> Google account chooser, while redirectTo and existing callbacks remain unchanged.",
+    "smallest_diff_rationale": "One OAuth request parameter in existing handler.",
+    "rejected_alternatives": [
+      "Clear all browser Google cookies (would sign user out of other Google services)",
+      "Add Google Identity Services SDK or new provider",
+      "Change Supabase signOut global scope or sessions"
+    ],
+    "regression_risks": [
+      "Ensure options queryParams nested under Supabase options, not root",
+      "Preserve QA_LOCAL redirectTo"
+    ],
+    "new_routes": [],
+    "new_route_reason": ""
+  },
+  "owner_override": {
+    "exact_direct_quote": "로그아웃할때 복수의 계정일 경우 선택할 수 있어야하는거아닌가? 선택안되고 그냥 바로 로그인되네?",
+    "message_source": "direct_user_message",
+    "target": "Google OAuth account chooser on every login request"
+  },
+  "verification": {
+    "tests_run_with_result": [],
+    "desktop_browser_result": "",
+    "mobile_browser_result": "",
+    "cross_surface_regression_result": "",
+    "actual_release_lineage_result": "",
+    "final_status": "NOT_RUN"
+  }
+}

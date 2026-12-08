@@ -38,7 +38,10 @@ export function useAuthSession(showToast){
 	const handleGoogleLogin = async () => {
 		const { error } = await supabase.auth.signInWithOAuth({
 			provider: "google",
-            ...(QA_LOCAL?{options:{redirectTo:window.location.origin+"/"}}:{})
+            options: {
+                queryParams: { prompt: "select_account" },
+                ...(QA_LOCAL?{redirectTo:window.location.origin+"/"}:{})
+            }
 		})
 		if (error) console.error("Error logging in with Google:", error.message)
 	}

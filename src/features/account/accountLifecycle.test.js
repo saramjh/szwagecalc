@@ -3,8 +3,8 @@ import {act,render,screen,waitFor} from "@testing-library/react"
 import {useAccountWorkspace} from "./useAccountWorkspace"
 import {useAuthSession} from "./useAuthSession"
 const mockProfile=jest.fn(),mockInit=jest.fn(),mockJobs=jest.fn(),mockRate=jest.fn()
-const mockGetSession=jest.fn(),mockSubscribe=jest.fn()
-jest.mock("../../supabaseClient",()=>({supabase:{auth:{getSession:(...a)=>mockGetSession(...a),onAuthStateChange:(...a)=>mockSubscribe(...a)}}}))
+const mockGetSession=jest.fn(),mockSubscribe=jest.fn(),mockGoogleOAuth=jest.fn()
+jest.mock("../../supabaseClient",()=>({supabase:{auth:{getSession:(...a)=>mockGetSession(...a),onAuthStateChange:(...a)=>mockSubscribe(...a),signInWithOAuth:(...a)=>mockGoogleOAuth(...a)}}}))
 jest.mock("./accountRepository",()=>({...jest.requireActual("./accountRepository"),ensureProfile:(...a)=>mockProfile(...a),ensureDefaultJob:(...a)=>mockInit(...a),queryJobs:(...a)=>mockJobs(...a),updateHourlyRate:(...a)=>mockRate(...a)}))
 jest.mock("../../utils/breakTime",()=>({warmupBreakTimeCache:jest.fn()}))
 const A={user:{id:"a",email:"a@example.invalid"}},B={user:{id:"b",email:"b@example.invalid"}},toast=jest.fn()
@@ -14,7 +14,7 @@ function Workspace({session}){
  return <output>{(username||"-")+"|"+jobs.map(j=>j.id).join(",")}</output>
 }
 function Auth(){const {session,authReady}=useAuthSession(toast);return <output>{authReady?session?.user?.id||"signed-out":"loading"}</output>}
-beforeEach(()=>{for(const m of [mockProfile,mockInit,mockJobs,mockRate,mockGetSession,mockSubscribe,toast])m.mockReset()})
+beforeEach(()=>{for(const m of [mockProfile,mockInit,mockJobs,mockRate,mockGetSession,mockSubscribe,mockGoogleOAuth,toast])m.mockReset()})
 test("initialization finishes before first job list",async()=>{
  const init=deferred()
  mockProfile.mockResolvedValue("A");mockInit.mockReturnValue(init.promise);mockJobs.mockResolvedValue([{id:"default"}])
@@ -101,4 +101,28 @@ test("authoritative sign-out wins over pending initialization retry",async()=>{
   expect(screen.getByText("signed-out")).toBeTruthy()
   expect(mockGetSession).toHaveBeenCalledTimes(1)
  }finally{jest.useRealTimers()}
+})
+
+function GoogleLogin(){const {handleGoogleLogin}=useAuthSession(toast);return <button onClick={handleGoogleLogin}>Google 로그인</button>}
+test("Google OAuth always asks Google to show the account chooser",async()=>{
+ mockSubscribe.mockImplementation(()=>({data:{subscription:{unsubscribe:jest.fn()}}}))
+ mockGetSession.mockResolvedValue({data:{session:null},error:null})
+ mockGoogleOAuth.mockResolvedValue({error:null})
+ render(<GoogleLogin/>)
+ await act(async()=>screen.getByRole("button",{name:"Google 로그인"}).click())
+ expect(mockGoogleOAuth).toHaveBeenCalledTimes(1)
+ expect(mockGoogleOAuth).toHaveBeenCalledWith(expect.objectContaining({
+  provider:"google",
+  options:expect.objectContaining({queryParams:{prompt:"select_account"}})
+ }))
+})
+test("Google OAuth keeps the account chooser when login returns an error",async()=>{
+ mockSubscribe.mockImplementation(()=>({data:{subscription:{unsubscribe:jest.fn()}}}))
+ mockGetSession.mockResolvedValue({data:{session:null},error:null})
+ mockGoogleOAuth.mockResolvedValue({error:new Error("oauth unavailable")})
+ const error=jest.spyOn(console,"error").mockImplementation(()=>{})
+ render(<GoogleLogin/>)
+ await act(async()=>screen.getByRole("button",{name:"Google 로그인"}).click())
+ expect(mockGoogleOAuth).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({queryParams:{prompt:"select_account"}})}))
+ error.mockRestore()
 })
