@@ -12,6 +12,22 @@ html:not([data-design=baseline]) .sigub-main{padding:0!important}
 .sigub-primary,.sigub-secondary{min-height:44px;padding:8px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--control-radius);font-size:14px;font-weight:500;white-space:nowrap}
 .sigub-primary{background:var(--accent);color:var(--accent-ink)}
 .sigub-secondary{background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+/* Shared, localized Google SSO action. G mark is Google's official pre-approved
+   Android/Web light icon asset; its white background is retained in dark mode. */
+.google-sso-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:3px 16px 3px 6px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:var(--control-radius);font-family:"Google Sans",Roboto,Arial,sans-serif;font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+.google-sso-button img{display:block;flex:0 0 40px;width:40px;height:40px;object-fit:contain}
+.google-sso-button:hover{background:#f8fafd;border-color:#5f6368}
+.google-sso-button:active{background:#f1f3f4}
+.google-sso-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.google-sso-button--primary{width:100%;max-width:360px;min-height:52px;justify-content:flex-start;padding-left:5px;gap:12px}
+.google-sso-button--compact{min-height:44px;padding:1px 12px 1px 5px;gap:8px}
+.google-sso-button--compact img{flex-basis:40px;width:40px;height:40px}
+.dark .google-sso-button{background:#131314;color:#e3e3e3;border-color:#8e918f}
+.dark .google-sso-button:hover{background:#303134;border-color:#aeb0ad}
+.dark .google-sso-button:active{background:#3c4043}
+.google-sso-button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:360px){.google-sso-button--primary{max-width:100%;gap:8px;padding-right:10px}.google-sso-button{font-size:13px}}
+
 .sigub-primary:hover{filter:brightness(.94)}
 .sigub-brand:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sigub-panel{min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);padding:20px}

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "project_root": "/Users/ojihun/DEV/szwagecalc-release-r34/.context/r77-public-source",
+  "task": "google-sso-brand-button",
+  "requested_user_job": "첫 화면의 Google 로그인 진입점을 이용자가 익숙하게 인식하는 표준 SSO 버튼으로 바꾸되 기존 Supabase Google OAuth 동작은 유지한다.",
+  "decision": "LEAF_EXTENSION",
+  "ui_change": true,
+  "baseline": {
+    "kind": "deployed",
+    "runtime_url": "https://sigub.kr/",
+    "observed_at": "2026-12-08T10:10:48+09:00",
+    "desktop_evidence_file": ".context/product-change-gates/evidence/google-sso-before-desktop.png",
+    "mobile_evidence_file": ".context/product-change-gates/evidence/google-sso-before-mobile.png",
+    "current_user_flow": "최초 방문자는 PublicIntro에서 메인 녹색 'Google로 무료 시작하기' 버튼 또는 헤더의 일반 '로그인' 버튼을 누르고, 두 경로 모두 App의 handleGoogleLogin → Supabase signInWithOAuth(provider=google)로 이어진다. 미인증 랜딩 페이지와 상단 헤더는 동일 PublicIntro 컴포넌트 소유다.",
+    "first_viewport_and_viewer_constraints": "실제 운영 페이지를 Playwright Chrome에서 서비스 워커를 차단해 관찰. 1440x1000 데스크톱은 좌측 카피/CTA, 우측 실제 시연, 상단 로고/로그인 헤더. 390x844 모바일은 세로 스택, CTA와 계산기 링크가 첫 폴드 위쪽. 로그인 버튼 변경은 카피 폭·CTA 줄바꿈·헤더 높이를 보존해야 한다.",
+    "release_lineage": "운영 Pages run 47592997120 성공, deployed HTML main.13278b34.js / main.cd44fa30.css. Source checkout .context/r77-public-source HEAD 3c1051f origin/master와 일치, public source owns PublicIntro and existing Google OAuth handler."
+  },
+  "existing_surfaces": [
+    {
+      "surface": "미인증 첫 화면 PublicIntro 및 ledger-public-header",
+      "user_question": "어떻게 Google 계정으로 시급이요에 로그인/가입하는가?",
+      "code_or_component_owner": "src/features/public/PublicIntro.js; OAuth handler: src/features/account/useAuthSession.js; tokens/styles: src/styles/tokens-and-base.css and src/styles/ledger-surfaces.css",
+      "existing_capability": "메인 Google 로그인 CTA와 상단 로그인 버튼이 같은 Supabase Google OAuth 핸들러를 사용한다.",
+      "intended_change": "두 버튼을 Google 공식 G 아이콘이 포함된 밝음/어두움 지원 SSO 버튼으로 통일하고 명확한 한국어 로그인 문구를 표시한다."
+    }
+  ],
+  "recursion_answers": {
+    "unmet_task_vs_existing": "현재 녹색 CTA는 시급이요 브랜드 행동 버튼과 구분되지 않고 상단 버튼은 일반 로그인으로만 보여 Google 계정 인증이라는 사실을 즉시 식별하기 어렵다.",
+    "correct_surface_owner": "PublicIntro가 미인증 첫 화면과 상단 로그인 진입점을 모두 소유한다. Supabase OAuth handler를 변경하지 않고 이 컴포넌트와 전용 Google SSO button class를 확장한다.",
+    "duplication_across_surfaces": "로그인 동작은 이미 두 군데 모두 동일 handleGoogleLogin이다. 별도 로그인 폼이나 provider SDK, route를 추가하지 않는다.",
+    "smallest_alternative": "PublicIntro에서 하나의 GoogleSsoButton leaf component를 만들어 메인 CTA와 헤더에 재사용하고, 기존 shared design tokens와 Google official icon asset만 연결한다.",
+    "mobile_and_accessibility_impact": "모바일 390px에서 main CTA와 계산기 링크가 첫 화면에서 충돌하지 않는지 확인한다. 버튼은 48px 이상, 텍스트 CTA, aria-label 없는 불필요한 중복 설명 없이 img alt empty 처리, keyboard focus와 dark/light contrast를 검증한다.",
+    "regression_and_rights": "Google 공식 사전 승인 Android/Web icon asset 사용, Google current branding colors and Korean CTA wording. Existing OAuth provider, redirect, draft continuation, calculator links, hero/demo layout and auth behavior remain unchanged."
+  },
+  "recursion_rounds": [
+    {
+      "challenge": "메인 CTA만 바꾸면 상단 로그인은 여전히 일반 버튼으로 남아 두 개의 서로 다른 인증 진입점처럼 보이지 않는가?",
+      "evidence": "운영 데스크톱/모바일 스크린샷에서 메인 CTA는 Google 브랜드가 약한 녹색 버튼이고 헤더는 일반 '로그인'으로 보인다. 코드상 두 버튼은 동일 handleGoogleLogin을 사용한다.",
+      "revised_decision": "동일 GoogleSsoButton 컴포넌트를 메인과 헤더에 재사용해 두 경로의 provider identity와 동작을 일관되게 표시한다."
+    },
+    {
+      "challenge": "Google Identity Services SDK를 추가해야 브랜드 준수와 동작이 더 정확해지는가?",
+      "evidence": "Google 공식 브랜딩 문서는 Google-rendered SDK를 권장하지만 pre-approved assets와 custom HTML button도 허용하고 현지화 CTA를 권장한다. 시급이요는 Supabase OAuth를 이미 안정적으로 사용하며 SDK 교체는 인증 흐름과 scope를 불필요하게 바꾼다.",
+      "revised_decision": "Google 공식 pre-approved icon asset과 공식 light/dark colors/CTA를 사용한 최소 custom HTML button을 적용하고 기존 Supabase OAuth를 그대로 유지한다."
+    }
+  ],
+  "duplication_audit": [
+    {
+      "proposed_feature": "Google SSO branded button",
+      "existing_owner_or_none": "PublicIntro has both login entry points; src/features/account/useAuthSession.js owns Google OAuth action",
+      "verdict": "EXTEND_EXISTING",
+      "evidence_and_reason": "Only the appearance and copy are unmet. Reuse current OAuth handler and one shared button leaf; no alternate provider, login route or duplicated authentication component."
+    }
+  ],
+  "design_fit": {
+    "existing_design_source": "Current deployed Sigub PublicIntro and design system tokens; Google official Sign in with Google branding guidelines and downloaded pre-approved Android/Web light icon asset.",
+    "shared_components_to_reuse": [
+      "PublicIntro",
+      "useAuthSession.handleGoogleLogin",
+      "tokens --control-radius and public header/layout"
+    ],
+    "language_and_content_rules": "Korean localized CTA, exact Google action semantics ('Google 계정으로 계속하기' / 'Google 로그인'); avoid extra marketing copy. Use Google multicolor G on white icon background and approved light/dark button surface colors.",
+    "desktop_mobile_composition": "One full-width, max-360px primary SSO button in existing public-actions flow; header uses a compact version of same component style. Preserve the secondary calculator link and desktop two-column/mobile stacked composition.",
+    "first_viewport_impact": "Keep existing public hero, live demo, first-fold benefit rows and heading unchanged; only change login buttons and their sizing."
+  },
+  "change_plan": {
+    "touchpoints": [
+      "src/features/public/PublicIntro.js",
+      "src/styles/product-art.css or existing shared auth button styles",
+      "public/assets/google/google-g-icon.png",
+      "PublicIntro tests"
+    ],
+    "before_flow": "녹색 'Google로 무료 시작하기' and generic header '로그인' buttons → existing Supabase Google OAuth.",
+    "after_flow": "Standard recognizable Google SSO button with official G icon and localized CTA from both entry points → same existing Supabase Google OAuth.",
+    "smallest_diff_rationale": "One shared button leaf and small scoped style, preserving existing provider handler and landing page content.",
+    "rejected_alternatives": [
+      "Replace Supabase OAuth with Google Identity Services SDK (unnecessary authentication migration)",
+      "Use a hand-drawn or monochrome Google logo (not official branding compliant)",
+      "Redesign the landing hero or remove the calculator/demo (outside requested scope)"
+    ],
+    "regression_risks": [
+      "Button width could wrap at 320px; verify 320/390/1440 widths",
+      "App dark mode must use approved dark button surface and maintain the Google logo on white icon background",
+      "OAuth and draft continuation must remain untouched"
+    ],
+    "new_routes": [],
+    "new_route_reason": ""
+  },
+  "owner_override": {
+    "exact_direct_quote": "",
+    "message_source": "",
+    "target": ""
+  },
+  "verification": {
+    "tests_run_with_result": [],
+    "desktop_browser_result": "",
+    "mobile_browser_result": "",
+    "cross_surface_regression_result": "",
+    "actual_release_lineage_result": "",
+    "final_status": "NOT_RUN"
+  }
+}
