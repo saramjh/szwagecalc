@@ -101,7 +101,7 @@
     "desktop_browser_result": "PASS: Chromium at 1440x900 shows only small G icon in subtle 1px boundary; main CTA unchanged.",
     "mobile_browser_result": "PASS: Chromium at 390x844 shows only G icon in 44x44 target; main CTA unchanged.",
     "cross_surface_regression_result": "PASS: shared component compact path keeps role=button, aria-label and title Google 로그인, official G image alt empty and aria-hidden. Main Google 계정으로 계속하기 CTA is unchanged; OAuth handler untouched. Dark border CSS scoped and present.",
-    "actual_release_lineage_result": "PENDING_DEPLOYMENT",
-    "final_status": "PENDING_DEPLOYMENT"
+    "actual_release_lineage_result": "PASS: Pages run 47967206420 completed success for source SHA 4ab90f3d3e66b7013fabbbe6d6226841cc116104. Live https://sigub.kr/ serves main.91ff3579.js and main.6152201a.css, both HTTP 200, and official PNG HTTP 200. Runtime bundle contains icon-only class, accessible Korean aria-label, preserved main CTA copy; CSS contains 44x44 target and 28px G image. Live Chromium screenshot at 1440x900 captured.",
+    "final_status": "PASS"
   }
 }
