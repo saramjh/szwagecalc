@@ -99,10 +99,10 @@
       "Production React build and isolated demo build passed.",
       "git diff --check passed."
     ],
-    "desktop_browser_result": "PASS: Chromium screenshots at 1440x1000 and 830x900 show Google SSO and calculator buttons on the same row without clipping or overlap.",
+    "desktop_browser_result": "PASS: local Chromium 1440x1000 and 830x900 screenshots show Google SSO and calculator actions on same row; live deployed Chromium screenshots also captured at 1440x1000 and 830x900 after Pages success.",
     "mobile_browser_result": "PASS: Chromium screenshots at 390x844 and 320x740 show buttons stacked vertically with no horizontal overflow.",
     "cross_surface_regression_result": "PASS: same button labels, official icon, dark-theme styles and existing OAuth callback remain. Only the public landing hero action layout changes.",
-    "actual_release_lineage_result": "Pending deployment of rc19; rc18 prior deployed assets verified live.",
-    "final_status": "PENDING_DEPLOYMENT"
+    "actual_release_lineage_result": "PASS: Pages run 47965315637 completed success for source SHA b594d51205bf3111594d4f8a402488be2efd6bab. Live https://sigub.kr/ serves main.c1174845.js and main.1bf357d9.css, both HTTP 200. Live CSS confirms flex-wrap:nowrap, Google action flex:1 1 360px, single-column landing hero <=900px and mobile stacked actions <=700px.",
+    "final_status": "PASS"
   }
 }
