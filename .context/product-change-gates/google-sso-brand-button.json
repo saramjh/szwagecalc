@@ -92,11 +92,15 @@
     "target": ""
   },
   "verification": {
-    "tests_run_with_result": [],
-    "desktop_browser_result": "",
-    "mobile_browser_result": "",
-    "cross_surface_regression_result": "",
-    "actual_release_lineage_result": "",
-    "final_status": "NOT_RUN"
+    "tests_run_with_result": [
+      "CI=true npm test -- --watchAll=false --runInBand: 44 suites, 391 tests passed.",
+      "src/features/public/PublicIntro.test.js: both entry points render official icon and localized CTA and invoke same existing onLogin callback.",
+      "Production-flag React build and isolated public demo build passed."
+    ],
+    "desktop_browser_result": "PASS. Live https://sigub.kr/ screenshot captured in Chrome Playwright at 1440x1000; header Google login and primary Google account CTA both visible. Actual live build's main JS and CSS returned HTTP 200, with button strings/styles verified.",
+    "mobile_browser_result": "PASS. Live 390x844 screenshot confirms both buttons fit without clipping; local built product separately checked at 320x740 and 390x844 plus dark mode. Main CTA 52px, header CTA 44px, 40px official icon.",
+    "cross_surface_regression_result": "PASS. Header and main first-screen entry points use one shared GoogleSsoButton and the same original handleGoogleLogin callback. Supabase signInWithOAuth implementation unchanged. Calculator link, hero, product demo and landing copy preserved. Official icon PNG returns HTTP 200 and image/png, 4513 bytes.",
+    "actual_release_lineage_result": "PASS. Pages run 47961957938 completed success for source SHA 712f5ff0cabff8be451c0bdfe0a066945625f467. Live site HTML references /static/js/main.e190592d.js and /static/css/main.68df3683.css; both HTTP 200. JS contains both Korean CTA strings and official asset path; CSS contains light and dark button styles. /assets/google/google-g-icon.png HTTP 200, image/png.",
+    "final_status": "PASS"
   }
 }
