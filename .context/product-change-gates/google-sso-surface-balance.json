@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "project_root": "/Users/ojihun/DEV/szwagecalc-release-r34/.context/r77-public-source",
+  "task": "google-sso-surface-balance",
+  "requested_user_job": "헤더 G 아이콘 버튼은 경계선을 없애고 은은한 볼록한 배경 그림자를 준다. 메인 Google 로그인 버튼은 계산기 버튼 대비 과도하게 넓어지지 않도록 내용 기반 폭으로 조정한다. 모바일은 두 버튼이 동일한 전체 너비로 세로 배치되고 문구는 줄바꿈되지 않게 한다.",
+  "decision": "OWNER_AUTHORIZED_REBUILD",
+  "ui_change": true,
+  "baseline": {
+    "kind": "deployed",
+    "runtime_url": "https://sigub.kr/",
+    "observed_at": "2026-12-08T12:57:00+09:00",
+    "desktop_evidence_file": ".context/product-change-gates/evidence/google-sso-balance-before.png",
+    "mobile_evidence_file": ".context/product-change-gates/evidence/google-sso-balance-before.png",
+    "current_user_flow": "PublicIntro reuses GoogleSsoButton compact for header and primary for hero. Hero primary was flex 1 1 360px at desktop, causing it to consume all free row width. At <=700px hero button width 100% max 360 but calculator remained natural width and aligned start. Header icon-only button used 1px border.",
+    "first_viewport_and_viewer_constraints": "Owner image shows dark theme desktop layout with Google CTA substantially wider than calculator, and header G icon inside visible border. Desktop two actions must stay side by side; narrow mobile uses stacked equal-width actions. Keep Google icon official and text unwrapped.",
+    "release_lineage": "rc20 Pages run 47967206420 verified success; live main.91ff3579.js main.6152201a.css. Source main at 4ab90f3; no existing uncommitted changes before edit."
+  },
+  "existing_surfaces": [
+    {
+      "surface": "Public landing header and hero auth actions",
+      "user_question": "Can header G-only login look like a subtly raised button without a border, and can hero Google CTA be balanced against calculator button while mobile uses equal full-width stacked buttons?",
+      "code_or_component_owner": "src/features/public/PublicIntro.js GoogleSsoButton; src/styles/tokens-and-base.css; src/styles/product-art.css",
+      "existing_capability": "Header uses 44px icon-only official G button with 1px border; main CTA grows to consume all available row space; calculator stays content width; mobile SSO button is max 360 and calculator is natural width.",
+      "intended_change": "Remove header border and use subtle theme-aware shadow/elevation. Set desktop hero buttons to intrinsic width with same 52px height. At <=700px set both controls full width, same height, no wrapping."
+    }
+  ],
+  "recursion_answers": {
+    "unmet_task_vs_existing": "Visual hierarchy is currently unbalanced: main CTA takes disproportionate width while header button is outlined rather than raised; mobile controls do not share width.",
+    "correct_surface_owner": "Extend existing GoogleSsoButton and existing public-actions CSS rules; no new component/route.",
+    "duplication_across_surfaces": "Preserve one shared GoogleSsoButton and existing Supabase OAuth callback; only style variants change.",
+    "smallest_alternative": "Set primary flex:0 0 auto and width:auto; set calculator to same 52px min-height; mobile both width:100%. Header remove border and add restrained shadow.",
+    "mobile_and_accessibility_impact": "No text wrapping; buttons remain 44px header and 52px primary/calculator touch areas; existing aria-label persists; visible keyboard focus persists.",
+    "regression_and_rights": "Keep official pre-approved Google G asset unmodified. Theme-aware elevation should work against light and dark headers; maintain hover/active feedback and reduced motion behavior."
+  },
+  "recursion_rounds": [
+    {
+      "challenge": "Removing the header border entirely could make the G icon appear decorative.",
+      "evidence": "A 44px rounded sheet-colored background and subtle persistent box-shadow delineates the clickable surface; hover lifts and active presses it.",
+      "revised_decision": "No visible border; gentle elevation, 14px corners, accessible label and focus outline retained."
+    },
+    {
+      "challenge": "Sizing buttons to intrinsic content on desktop may make Google button wider than calculator because its copy is longer; mobile buttons with different natural widths feel inconsistent.",
+      "evidence": "Natural width eliminates the large artificial stretch from flex:1. Mobile can explicitly use both width:100%. Both can share min-height 52 and nowrap labels.",
+      "revised_decision": "Desktop natural widths; mobile both equal full row width and stacked vertically. Do not force equal widths on desktop."
+    }
+  ],
+  "duplication_audit": [
+    {
+      "proposed_feature": "Google first-screen auth sizing and header depth refinement",
+      "existing_owner_or_none": "Existing GoogleSsoButton plus public-actions CSS",
+      "verdict": "EXTEND_EXISTING",
+      "evidence_and_reason": "The surface already exists; all changes are styling-only and retain the current OAuth handler."
+    }
+  ],
+  "design_fit": {
+    "existing_design_source": "Current Sigub tokens and official pre-approved Google G icon; app light/dark tokens.",
+    "shared_components_to_reuse": [
+      "GoogleSsoButton",
+      "--sheet",
+      "--control-radius",
+      "current OAuth callback"
+    ],
+    "language_and_content_rules": "Do not change Korean text. Keep both CTA labels on a single line. Header visible content stays G only; semantic aria-label/title remains Google 로그인.",
+    "desktop_mobile_composition": "Desktop SSO and calculator buttons side-by-side, both 52px tall and intrinsic width. <=700px mobile buttons stack at identical 100% width and 52px height. Header G control 44px, no border, subtle raised shadow.",
+    "first_viewport_impact": "Restore visual balance between primary login and calculator action; simplify masthead while preserving action affordance."
+  },
+  "change_plan": {
+    "touchpoints": [
+      "src/styles/tokens-and-base.css",
+      "src/styles/product-art.css",
+      "README.md",
+      "package.json",
+      "existing Google SSO release-gate evidence"
+    ],
+    "before_flow": "Header G-only icon has visible border; desktop main CTA flexes into free width; mobile calculator button is only content-width below SSO.",
+    "after_flow": "Header G-only button is borderless with subtle theme-aware elevation. Desktop hero actions have content-sized widths with shared 52px height. Mobile <=700px both actions occupy equal full available width in a vertical stack with nowrap labels.",
+    "smallest_diff_rationale": "Only change existing CSS variants and release metadata; avoid altering component, labels or authentication behavior.",
+    "rejected_alternatives": [
+      "Remove shadow entirely and make the header G a floating unbounded image",
+      "Equalize desktop buttons to the width of the longer CTA",
+      "Stack desktop buttons vertically",
+      "Allow mobile labels to wrap"
+    ],
+    "regression_risks": [
+      "At desktop 830px ensure button total width fits and hero retains side-by-side CTA and calculator.",
+      "At mobile 320px ensure Google label remains one line and neither control overflows.",
+      "Check dark theme raised surface against header and focus visibility."
+    ],
+    "new_routes": [],
+    "new_route_reason": ""
+  },
+  "owner_override": {
+    "exact_direct_quote": "ㄱㄱ",
+    "message_source": "direct_user_message",
+    "target": "Latest approved SSO header elevation and hero/mobile action sizing proposal"
+  },
+  "verification": {
+    "tests_run_with_result": [
+      "CI=true npm test -- --watchAll=false --runInBand: 44 suites, 391 tests passed.",
+      "Production-flag React build passed; isolated public demo build passed.",
+      "git diff --check passed."
+    ],
+    "desktop_browser_result": "PASS: Chromium screenshots at 1440x1000 and 830x900. Both CTAs appear side-by-side at intrinsic content widths, both 52px high. Google CTA no longer consumes free row width. Header G-only control has no border and a subtle raised shadow.",
+    "mobile_browser_result": "PASS: Chromium screenshots at 390x844 and 320x740. Both CTA buttons span identical full width in vertical stack, each 52px high; both Korean labels remain on one line, no horizontal clipping.",
+    "cross_surface_regression_result": "PASS: Header remains 44x44 with 28px official G and aria-label Google 로그인, border removed, theme-aware shadow. Main CTA retains original text, official G asset, and OAuth callback. Calculator route and link preserved. Desktop previous side-by-side layout retained.",
+    "actual_release_lineage_result": "PENDING_DEPLOYMENT",
+    "final_status": "PENDING_DEPLOYMENT"
+  }
+}
