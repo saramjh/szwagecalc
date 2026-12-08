@@ -426,3 +426,20 @@ html[data-refinement=v03] .analytics-page .chart-column[aria-pressed=true] .char
 html[data-refinement=v03] .rights-compose .rights-compose-actions button[type=submit]:disabled{
  opacity:.48;cursor:not-allowed;box-shadow:none;
 }
+
+/* Landing SSO actions: share the available desktop row instead of allowing the
+   primary action's former width:100% to push the calculator to a second line. */
+html[data-refinement=v03] .public-actions{display:flex;align-items:center;flex-wrap:nowrap;gap:var(--space-related)}
+html[data-refinement=v03] .public-actions .google-sso-button--primary{width:auto;min-width:0;max-width:360px;flex:1 1 360px}
+html[data-refinement=v03] .public-actions .sigub-secondary{flex:0 0 auto}
+@media(max-width:900px) and (min-width:701px){
+ html[data-refinement=v03] .public-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"pitch" "demo" "benefits";row-gap:var(--space-5)}
+ html[data-refinement=v03] .public-pitch{grid-area:pitch;align-self:start}
+ html[data-refinement=v03] .public-demo-stage{grid-area:demo;width:min(100%,460px);justify-self:center}
+ html[data-refinement=v03] .public-benefits{grid-area:benefits}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .public-actions{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+ html[data-refinement=v03] .public-actions .google-sso-button--primary{width:100%;max-width:360px;flex:0 1 auto}
+ html[data-refinement=v03] .public-actions .sigub-secondary{align-self:flex-start}
+}

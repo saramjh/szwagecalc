@@ -68,10 +68,11 @@
       "src/features/public/PublicIntro.js",
       "src/styles/product-art.css or existing shared auth button styles",
       "public/assets/google/google-g-icon.png",
-      "PublicIntro tests"
+      "PublicIntro tests",
+      "src/styles/product-art.css: desktop public-actions nowrap, flexible Google button, compact desktop one-column hero at <=900px, stacked CTA <=700px"
     ],
     "before_flow": "녹색 'Google로 무료 시작하기' and generic header '로그인' buttons → existing Supabase Google OAuth.",
-    "after_flow": "Standard recognizable Google SSO button with official G icon and localized CTA from both entry points → same existing Supabase Google OAuth.",
+    "after_flow": "Desktop Google SSO and calculator actions appear side by side; <=900px hero moves to one column to create adequate action width; <=700px actions stack vertically.",
     "smallest_diff_rationale": "One shared button leaf and small scoped style, preserving existing provider handler and landing page content.",
     "rejected_alternatives": [
       "Replace Supabase OAuth with Google Identity Services SDK (unnecessary authentication migration)",
@@ -93,14 +94,15 @@
   },
   "verification": {
     "tests_run_with_result": [
-      "CI=true npm test -- --watchAll=false --runInBand: 44 suites, 391 tests passed.",
-      "src/features/public/PublicIntro.test.js: both entry points render official icon and localized CTA and invoke same existing onLogin callback.",
-      "Production-flag React build and isolated public demo build passed."
+      "Full Jest suite: 44 suites, 391 tests passed.",
+      "Targeted PublicIntro SSO test passed.",
+      "Production React build and isolated demo build passed.",
+      "git diff --check passed."
     ],
-    "desktop_browser_result": "PASS. Live https://sigub.kr/ screenshot captured in Chrome Playwright at 1440x1000; header Google login and primary Google account CTA both visible. Actual live build's main JS and CSS returned HTTP 200, with button strings/styles verified.",
-    "mobile_browser_result": "PASS. Live 390x844 screenshot confirms both buttons fit without clipping; local built product separately checked at 320x740 and 390x844 plus dark mode. Main CTA 52px, header CTA 44px, 40px official icon.",
-    "cross_surface_regression_result": "PASS. Header and main first-screen entry points use one shared GoogleSsoButton and the same original handleGoogleLogin callback. Supabase signInWithOAuth implementation unchanged. Calculator link, hero, product demo and landing copy preserved. Official icon PNG returns HTTP 200 and image/png, 4513 bytes.",
-    "actual_release_lineage_result": "PASS. Pages run 47961957938 completed success for source SHA 712f5ff0cabff8be451c0bdfe0a066945625f467. Live site HTML references /static/js/main.e190592d.js and /static/css/main.68df3683.css; both HTTP 200. JS contains both Korean CTA strings and official asset path; CSS contains light and dark button styles. /assets/google/google-g-icon.png HTTP 200, image/png.",
-    "final_status": "PASS"
+    "desktop_browser_result": "PASS: Chromium screenshots at 1440x1000 and 830x900 show Google SSO and calculator buttons on the same row without clipping or overlap.",
+    "mobile_browser_result": "PASS: Chromium screenshots at 390x844 and 320x740 show buttons stacked vertically with no horizontal overflow.",
+    "cross_surface_regression_result": "PASS: same button labels, official icon, dark-theme styles and existing OAuth callback remain. Only the public landing hero action layout changes.",
+    "actual_release_lineage_result": "Pending deployment of rc19; rc18 prior deployed assets verified live.",
+    "final_status": "PENDING_DEPLOYMENT"
   }
 }
