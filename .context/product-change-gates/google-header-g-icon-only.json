@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "project_root": "/Users/ojihun/DEV/szwagecalc-release-r34/.context/r77-public-source",
+  "task": "google-header-g-icon-only",
+  "requested_user_job": "헤더 오른쪽 Google 로그인은 공식 G 아이콘만 보이는 작은 버튼으로, 메인 SSO CTA 문구는 유지한다. 얇은 경계로 버튼의 클릭 가능성은 드러낸다.",
+  "decision": "OWNER_AUTHORIZED_REBUILD",
+  "ui_change": true,
+  "baseline": {
+    "kind": "deployed",
+    "runtime_url": "https://sigub.kr/",
+    "observed_at": "2026-12-08T02:02:00+09:00",
+    "desktop_evidence_file": ".context/product-change-gates/evidence/google-header-before.png",
+    "mobile_evidence_file": ".context/product-change-gates/evidence/google-header-before.png",
+    "current_user_flow": "PublicIntro renders the same GoogleSsoButton component twice: compact in ledger-public-header and primary in public-actions. Both invoke the existing Supabase OAuth callback.",
+    "first_viewport_and_viewer_constraints": "Header right button at 44px target; main CTA remains descriptive. White G icon source remains the official pre-approved asset. Preserve dark theme, public header composition and mobile sizing.",
+    "release_lineage": "rc19 Pages run 47965315637 successful; live JS/CSS and prior icon asset verified at sigub.kr."
+  },
+  "existing_surfaces": [
+    {
+      "surface": "Unauthenticated public header Google OAuth entry",
+      "user_question": "Header action should identify Google without repeating the full main CTA.",
+      "code_or_component_owner": "src/features/public/PublicIntro.js GoogleSsoButton(compact) and src/styles/tokens-and-base.css",
+      "existing_capability": "Compact button already shared same Supabase OAuth callback, but displayed G plus 'Google 로그인' and had oversized 44px G itself.",
+      "intended_change": "Display only the 28px official G inside a 44x44px button with subtle boundary and accessible aria-label/title."
+    }
+  ],
+  "recursion_answers": {
+    "unmet_task_vs_existing": "The header duplicates the primary SSO copy; icon alone is immediately recognizable and makes the masthead lighter.",
+    "correct_surface_owner": "Extend compact variant of existing GoogleSsoButton in PublicIntro and scoped button styles.",
+    "duplication_across_surfaces": "Reuse the same existing component and OAuth callback; primary CTA remains text-labeled.",
+    "smallest_alternative": "Remove only the visible compact text; shrink icon from 40 to 28 and keep 44x44 touch target and subtle 1px boundary.",
+    "mobile_and_accessibility_impact": "44x44 target on all widths, aria-label/title remain Google 로그인; local and live viewport check.",
+    "regression_and_rights": "Keep unmodified official pre-approved PNG asset and original white icon field, dark button boundary palette, focus ring, and existing OAuth callback."
+  },
+  "recursion_rounds": [
+    {
+      "challenge": "Removing the border could make an icon floating decoration rather than an actionable control, especially on pale header background.",
+      "evidence": "Live header uses light sheet background and the G mark itself has white canvas; an outer subtle neutral border defines clickable target without adding text.",
+      "revised_decision": "Keep a 1px low-contrast boundary and 12px corner radius around 44x44 target."
+    },
+    {
+      "challenge": "Removing text may harm assistive technology.",
+      "evidence": "Button retains aria-label and title; image has empty alt and aria-hidden.",
+      "revised_decision": "Icon-only visually, labeled semantically."
+    }
+  ],
+  "duplication_audit": [
+    {
+      "proposed_feature": "Header G-only button",
+      "existing_owner_or_none": "Existing compact GoogleSsoButton",
+      "verdict": "EXTEND_EXISTING",
+      "evidence_and_reason": "No new login surface or flow; change only compact variant rendering."
+    }
+  ],
+  "design_fit": {
+    "existing_design_source": "Current Sigub header and approved Google icon button palette.",
+    "shared_components_to_reuse": [
+      "GoogleSsoButton",
+      "official public/assets/google/google-g-icon.png",
+      "existing OAuth callback"
+    ],
+    "language_and_content_rules": "No visible header wording; aria-label/title remain 'Google 로그인'.",
+    "desktop_mobile_composition": "44x44px outlined icon control at right of header; main CTA remains text-led on both widths.",
+    "first_viewport_impact": "Reduces masthead visual noise and frees horizontal space."
+  },
+  "change_plan": {
+    "touchpoints": [
+      "src/features/public/PublicIntro.js",
+      "src/features/public/PublicIntro.test.js",
+      "src/styles/tokens-and-base.css",
+      "package.json",
+      "README.md"
+    ],
+    "before_flow": "G mark plus Google 로그인 text in 44px header compact button.",
+    "after_flow": "G mark only, 28px official G inside 44x44 button with subtle outline; accessible label retained.",
+    "smallest_diff_rationale": "Adjust only shared compact variant; no OAuth or profile state changes.",
+    "rejected_alternatives": [
+      "Remove outer border entirely",
+      "Shrink clickable target below 44px",
+      "Change main CTA or replace OAuth integration"
+    ],
+    "regression_risks": [
+      "Header height/alignment",
+      "Dark theme border contrast",
+      "ARIA label absent if span removed"
+    ],
+    "new_routes": [],
+    "new_route_reason": ""
+  },
+  "owner_override": {
+    "exact_direct_quote": "구글 버튼만 있으면 될듯(바운더리까지 남길거냐?) ㅇㅇ.",
+    "message_source": "direct_user_message",
+    "target": "PublicIntro compact header Google SSO button"
+  },
+  "verification": {
+    "tests_run_with_result": [
+      "CI=true npm test -- --watchAll=false --runInBand: 44 suites, 391 tests passed.",
+      "PublicIntro test verifies main CTA retains text, compact header has no visible text, aria-label and 28px icon are present, and both use the same callback.",
+      "Production React build and isolated public demo build passed; git diff --check passed."
+    ],
+    "desktop_browser_result": "PASS: Chromium at 1440x900 shows only small G icon in subtle 1px boundary; main CTA unchanged.",
+    "mobile_browser_result": "PASS: Chromium at 390x844 shows only G icon in 44x44 target; main CTA unchanged.",
+    "cross_surface_regression_result": "PASS: shared component compact path keeps role=button, aria-label and title Google 로그인, official G image alt empty and aria-hidden. Main Google 계정으로 계속하기 CTA is unchanged; OAuth handler untouched. Dark border CSS scoped and present.",
+    "actual_release_lineage_result": "PENDING_DEPLOYMENT",
+    "final_status": "PENDING_DEPLOYMENT"
+  }
+}

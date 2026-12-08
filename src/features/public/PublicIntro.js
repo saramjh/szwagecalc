@@ -5,9 +5,9 @@ import AnimatedLedgerDemo from "./AnimatedLedgerDemo"
 import {readCalculatorDraft} from "../calculator/calculatorDraft"
 
 function GoogleSsoButton({onClick,compact=false}){
- return <button type="button" className={compact?"google-sso-button google-sso-button--compact":"google-sso-button google-sso-button--primary"} onClick={onClick}>
-  <img src="/assets/google/google-g-icon.png" width="40" height="40" alt="" aria-hidden="true"/>
-  <span>{compact?"Google 로그인":"Google 계정으로 계속하기"}</span>
+ return <button type="button" className={compact?"google-sso-button google-sso-button--icon-only":"google-sso-button google-sso-button--primary"} aria-label={compact?"Google 로그인":undefined} title={compact?"Google 로그인":undefined} onClick={onClick}>
+  <img src="/assets/google/google-g-icon.png" width={compact?28:40} height={compact?28:40} alt="" aria-hidden="true"/>
+  {!compact&&<span>Google 계정으로 계속하기</span>}
  </button>
 }
 export default function PublicIntro({onLogin,authFailed}){

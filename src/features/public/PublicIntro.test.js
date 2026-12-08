@@ -21,5 +21,10 @@ test("both first-screen SSO entry points share the official icon, Korean CTA and
   fireEvent.click(button)
  }
  expect(onLogin).toHaveBeenCalledTimes(2)
+ expect(header).toHaveClass("google-sso-button--icon-only")
+ expect(header).not.toHaveTextContent("Google 로그인")
+ expect(header).toHaveAttribute("aria-label","Google 로그인")
+ expect(header.querySelector("img")).toHaveAttribute("width","28")
+ expect(main).toHaveClass("google-sso-button--primary")
  expect(screen.getByRole("link",{name:"시급 계산기"})).toHaveAttribute("href","/seo-preview/hourly-pay/index.html")
 })

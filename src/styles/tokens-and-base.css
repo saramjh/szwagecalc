@@ -20,8 +20,13 @@ html:not([data-design=baseline]) .sigub-main{padding:0!important}
 .google-sso-button:active{background:#f1f3f4}
 .google-sso-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .google-sso-button--primary{width:100%;max-width:360px;min-height:52px;justify-content:flex-start;padding-left:5px;gap:12px}
-.google-sso-button--compact{min-height:44px;padding:1px 12px 1px 5px;gap:8px}
-.google-sso-button--compact img{flex-basis:40px;width:40px;height:40px}
+.google-sso-button--icon-only{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;gap:0;border:1px solid #dadce0;border-radius:12px;background:#fff}
+.google-sso-button--icon-only img{flex:0 0 28px;width:28px;height:28px}
+.google-sso-button--icon-only:hover{background:#f8fafd;border-color:#bdc1c6}
+.google-sso-button--icon-only:active{background:#f1f3f4}
+.dark .google-sso-button--icon-only{background:#131314;border-color:#747775}
+.dark .google-sso-button--icon-only:hover{background:#303134;border-color:#aeb0ad}
+.dark .google-sso-button--icon-only:active{background:#3c4043}
 .dark .google-sso-button{background:#131314;color:#e3e3e3;border-color:#8e918f}
 .dark .google-sso-button:hover{background:#303134;border-color:#aeb0ad}
 .dark .google-sso-button:active{background:#3c4043}
