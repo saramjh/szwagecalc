@@ -3,6 +3,7 @@ import {useDialogPresence} from "./hooks/useDialogPresence"
 import {JobChoice,JobIdentity} from "./JobIdentity"
 import {formatDurationMinutes} from "../utils/formatDuration"
 import ClockInput from "./ClockInput"
+import PremiumEstimate from "../features/payroll/PremiumEstimate"
 import React from "react"
 import dayjs from "dayjs"
 import { DollarSign } from "lucide-react"
@@ -61,6 +62,7 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
               {recordToEdit&&preserveWage&&!existingCalculation&&<p className="shift-hint">과거 계산 근거가 저장되지 않아 기존 임금액을 유지합니다.</p>}
               {breakTimeInfo.breakMinutes>0&&<dl className="shift-break"><div><dt>예상 휴게시간</dt><dd>{formatBreakTime(breakTimeInfo.breakMinutes)} · {breakTimeInfo.isPaid?"유급":"무급"}</dd></div><div><dt>임금 반영</dt><dd>{wageType==="daily"?"일급에 영향 없음":breakTimeInfo.isPaid?"포함 "+breakTimeWageDiff.breakTimePaid.toLocaleString()+"원":"−"+breakTimeWageDiff.wageDifference.toLocaleString()+"원"}</dd></div></dl>}
             </section>
+            {wageType==="hourly"&&validDuration&&Number(appliedRate)>0&&<PremiumEstimate key={selectedJobId+":"+recordDate+":"+startTime+":"+endTime} start={startTime} end={endTime} rate={appliedRate} breakMinutes={breakTimeInfo.breakMinutes} paidBreak={breakTimeInfo.isPaid}/>}
             <section className="shift-section shift-note"><label htmlFor="notes">메모 (선택)</label><textarea id="notes" rows="2" placeholder="근무 관련 메모" value={notes||""} onChange={e=>setNotes(e.target.value)}/></section>
             {showRecalculationNotice&&<p className="shift-warning" role="status">근무 조건 변경으로 임금이 다시 계산됩니다. 기존 {(recordToEdit?.daily_wage||0).toLocaleString()}원 → {dailyWage.toLocaleString()}원</p>}
             {imported&&<div className="calculator-import-review"><strong>계산기 입력값 확인</strong><p>시급 {imported.rate.toLocaleString()}원 · 무급 휴게 {imported.breakMinutes}분 · {imported.amount.toLocaleString()}원</p><p>장부 계산값: {dailyWage.toLocaleString()}원. 실제 저장은 선택한 직업의 시급·휴게 정책을 적용합니다.</p><label><input type="checkbox" checked={importConfirmed} onChange={e=>setImportConfirmed(e.target.checked)}/> 계산 조건과 저장 금액을 확인했습니다.</label></div>}

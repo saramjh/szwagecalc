@@ -1,6 +1,7 @@
 import {useMonthlyReport} from "../features/reports/useMonthlyReport"
 import {formatDuration,formatTotalHours} from "../features/reports/monthlyReportModel"
 import PeriodControl from "./PeriodControl"
+import DeductionEstimate from "../features/payroll/DeductionEstimate"
 import { storedWage } from "../utils/payroll"
 import React from "react"
 import dayjs from "dayjs"
@@ -93,6 +94,8 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 						</>
 					)}
 				</div>
+
+                {selectedJobFilterId!=="all"&&recordsForSelectedMonth.length>0&&<DeductionEstimate key={reportKey} month={dayjs(selectedMonth).format("YYYY-MM")} jobName={jobs.find(j=>j.id===selectedJobFilterId)?.job_name||"선택 직업"} recordedGross={totalGrossIncome+(weeklyAllowanceSummary.totalAllowance||0)}/>}
 
 				{/* 🎯 Etos 디자인: 직업별 휴게시간 차감 요약 */}
 				{jobBreakdowns.length > 0 && (

@@ -13,6 +13,7 @@ import './styles/editorial.css';
 import './styles/product-art.css';
 import './styles/calculator-tools.css';
 import './styles/native-form-controls.css';
+import './styles/payroll-preview.css';
 import {FIXTURE_BUILD,DEMO_FRAME_BUILD} from './app/runtime';
 document.documentElement.dataset.fixtureClient=FIXTURE_BUILD?'true':'false';
 document.documentElement.dataset.design='v02';
