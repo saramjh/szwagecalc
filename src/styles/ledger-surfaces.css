@@ -559,3 +559,20 @@ html[data-refinement=v03] .rights-rotation-progress{position:absolute;bottom:0;l
 @media(prefers-reduced-motion:reduce){
  html[data-refinement=v03] .rights-rotation-progress{animation:none;display:none}
 }
+
+/* Feedback composition and release information use existing dialog/control tokens. */
+html[data-refinement=v03] .feedback-dialog{border:0;background:var(--paper);color:var(--ink);margin:auto;max-height:calc(100dvh - 32px);width:min(520px,calc(100vw - 24px));overflow:auto}
+.feedback-dialog::backdrop{background:rgba(0,0,0,.48)}
+.feedback-dialog :is(label,textarea,select){display:block;width:100%;box-sizing:border-box}
+.feedback-dialog label{font-weight:650;margin:var(--space-group) 0 var(--space-item)}
+.feedback-dialog :is(textarea,select){font:inherit;padding:var(--space-related);border:1px solid var(--line);background:var(--sheet);color:var(--ink);min-height:var(--control-height)}
+.feedback-dialog textarea{resize:vertical;min-height:100px}
+.feedback-dialog small,.feedback-dialog .feedback-address{font-size:var(--type-caption);color:var(--muted);overflow-wrap:anywhere}
+.feedback-dialog .feedback-address{margin:var(--space-group) 0}
+.feedback-dialog .feedback-actions{display:flex;gap:var(--space-related);flex-wrap:wrap}
+.feedback-dialog .feedback-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:var(--space-item)}
+.feedback-dialog .feedback-actions button:disabled{opacity:.45}
+.feedback-dialog [role=status]:empty{display:none}
+html[data-refinement=v03] .sigub-app-version p{padding:0;margin:0}
+html[data-refinement=v03] .sigub-app-version .version-check{min-height:32px;padding:4px 0;margin:0;font-size:var(--type-caption);color:var(--accent)}
+html[data-refinement=v03] .sigub-app-version [role=status]:empty{display:none}

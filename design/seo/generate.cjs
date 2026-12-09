@@ -23,6 +23,7 @@ const toolLinks=[['/hourly-pay/','시급·알바비 계산기'],['/work-time/','
 const breadcrumb=(crumbs)=>({ '@type':'BreadcrumbList',itemListElement:[{name:'시급이요',path:'/'},...crumbs].map((c,i)=>({'@type':'ListItem',position:i+1,name:c.name,item:site+c.path}))});
 const publisher={'@type':'Organization',name:'시급이요',url:site+'/',logo:{'@type':'ImageObject',url:site+'/logo512.png'}};
 const write=(p,s)=>{const f=path.join(out,p.replace(/^\//,''));fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s)};
+write('/version.json',JSON.stringify({version:JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).version})+'\n');
 const pages=new Map();
 const manifest=JSON.parse(fs.readFileSync(path.join(out,'asset-manifest.json'),'utf8'));
 const editorialStyles=manifest.entrypoints.filter(x=>x.endsWith('.css')).map(x=>`<link rel="stylesheet" href="/${x}">`).join('');assert(editorialStyles);

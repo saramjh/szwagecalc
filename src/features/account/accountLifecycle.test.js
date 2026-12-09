@@ -140,3 +140,13 @@ test("OAuth connecting state prevents duplicate requests and recovers from failu
  await act(async()=>screen.getByRole("button",{name:"Google 로그인"}).click());expect(screen.getByText("connecting")).toBeTruthy()
  act(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));expect(screen.getByText("idle")).toBeTruthy()
 })
+
+// Feedback is composed locally; no user data is sent by the application.
+test("feedback destinations encode only the chosen message and running version",()=>{
+ const {feedbackLinks,FEEDBACK_ADDRESS}=require("./FeedbackDialog")
+ const links=feedbackLinks("기능 제안","가나다 & test?","0.2.0-rc.36")
+ const url=new URL(links.gmail);expect(url.origin).toBe("https://mail.google.com");expect(url.searchParams.get("to")).toBe(FEEDBACK_ADDRESS);expect(url.searchParams.get("body")).toBe("가나다 & test?\n\n앱 버전: 0.2.0-rc.36");expect(links.mailto).toContain(encodeURIComponent("가나다 & test?"))
+})
+test("release check reads actual deployment metadata without caching",async()=>{
+ const {fetchDeployedVersion}=require("../../app/version");const fetcher=jest.fn().mockResolvedValue({ok:true,json:async()=>({version:"0.2.0-rc.36"})});expect(await fetchDeployedVersion(fetcher)).toBe("0.2.0-rc.36");expect(fetcher).toHaveBeenCalledWith("/version.json",{cache:"no-store",credentials:"same-origin"});await expect(fetchDeployedVersion(async()=>({ok:true,json:async()=>({version:"unknown"})}))).rejects.toThrow()
+})

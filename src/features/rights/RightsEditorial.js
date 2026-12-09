@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from "react"
 import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X,Clock3,ReceiptText,FileText,ShieldCheck,CalendarDays} from "lucide-react"
-import {rightsTips,reviewedAt,nextTip} from "./rightsTips"
+import {rightsTips,nextTip} from "./rightsTips"
 import {dailyFeaturedArticle} from "./rightsFeatured"
 import {searchRightsArticles} from "./rightsSearch"
 import {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice,rightsPageNumbers} from "./rightsPagination"
@@ -68,7 +68,7 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
       </EditorialRouteLink>
  }
  return <section className="v03-route-page rights-article-page editorial-v2"><div className="editorial-masthead">
-    <div className="editorial-masthead-line"><span>시급이요 / 권리 가이드</span><small>편집 검토 중</small></div>
+    <div className="editorial-masthead-line"><span>시급이요 / 권리 가이드</span></div>
     <h1 className="editorial-display">일하는 나의 권리<span className="editorial-period">.</span></h1>
     <p className="editorial-deck">계약할 때부터, 마지막 임금을 받을 때까지.</p>
    </div><div className="rights-search">
@@ -88,14 +88,14 @@ function MinimumWageComparison(){return <section className="editorial-chapter ed
 export function RightsArticle({tip,navigate,publicLinks=false,discussion=null}){
  const index=rightsTips.findIndex(t=>t.id===tip.id)
  const related=rightsTips.filter(x=>x.id!==tip.id&&x.category===tip.category).sort((a,b)=>Number(b.topic===tip.topic)-Number(a.topic===tip.topic)||a.id.localeCompare(b.id)).slice(0,4)
- return <section className="v03-route-page rights-article-page editorial-v2"><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route="rights"><ChevronLeft size={16}/>권리 가이드</EditorialRouteLink></nav><article key={tip.id}><div className="editorial-article-masthead"><p className="rights-editorial-note">{tip.category} / {tip.topic} · 편집 검토 중</p>
-   <h1>{tip.headline}</h1><p className="editorial-lead">{tip.detail}</p><div className="editorial-byline"><span>시급이요 권리 가이드</span><span>초안 검토 {tip.reviewedAt||reviewedAt}</span></div></div>
+ return <section className="v03-route-page rights-article-page editorial-v2"><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route="rights"><ChevronLeft size={16}/>권리 가이드</EditorialRouteLink></nav><article key={tip.id}><div className="editorial-article-masthead"><p className="rights-editorial-note">{tip.category} / {tip.topic}</p>
+   <h1>{tip.headline}</h1><p className="editorial-lead">{tip.detail}</p><div className="editorial-byline"><span>시급이요 권리 가이드</span></div></div>
    {tip.id==="minimum-wage"&&<MinimumWageComparison/>}
    <section className="editorial-chapter"><span aria-hidden="true" className="editorial-chapter-no">01</span><div><h2>어떤 경우에 적용되나요?</h2><p>{tip.condition}</p></div></section>
    <section className="editorial-chapter"><span aria-hidden="true" className="editorial-chapter-no">02</span><div><h2>이렇게 확인하세요</h2><p>{tip.action}</p></div></section>
    {tip.case&&<><h2>실제 사례{tip.case.type?" · "+tip.case.type:""}</h2><div className="rights-case"><h3>{tip.case.title}</h3><small>{tip.case.date} · {tip.case.reference}</small>{tip.case.background&&<p><strong>사건 배경</strong> {tip.case.background}</p>}{tip.case.issue&&<p><strong>쟁점</strong> {tip.case.issue}</p>}<p>{tip.case.type&&<strong>{tip.case.type==="판례"?"법원의 판단":"감독 결과"} </strong>}{tip.case.summary}</p>{tip.case.limit&&<p><strong>판단의 범위</strong> {tip.case.limit}</p>}<a href={tip.case.url} target="_blank" rel="noopener noreferrer">사례 원문 <ArrowUpRight size={15}/></a></div></>}
    <h2 className="editorial-source-heading">공식 출처</h2><div className="rights-article-sources">{tip.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<ArrowUpRight size={15}/></a>)}</div>
-   <small>초안 검토일 {tip.reviewedAt||reviewedAt} · 적용 조건과 실제 권리 여부는 개인 상황에 따라 달라집니다.</small>
+   <small>적용 조건과 실제 권리 여부는 개인 상황에 따라 달라집니다.</small>
    <h2 className="editorial-source-heading">관련 권리 가이드</h2><div className="rights-article-sources editorial-related">{related.map(t=><EditorialRouteLink key={t.id} publicLinks={publicLinks} navigate={navigate} route={"rights/"+t.id}>{t.topic} · {t.shortTitle}<ArrowUpRight size={15}/></EditorialRouteLink>)}</div>
    {discussion}
    <nav className="rights-article-next"><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route={"rights/"+rightsTips[nextTip(index,-1)].id}><ChevronLeft size={16}/>이전 아티클</EditorialRouteLink><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route={"rights/"+rightsTips[nextTip(index)].id}>다음 아티클<ChevronRight size={16}/></EditorialRouteLink></nav>

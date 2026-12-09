@@ -38,10 +38,11 @@ for p in paths:
  if p in ('/hourly-pay/','/work-time/','/weekly-holiday-pay/'):
   assert 'public-tool-workspace' in html and '/public-tools/calculators.js' in html,p
  if p.startswith('/rights/'):
+  assert '편집 검토 중' not in html and '초안 검토' not in html,p
   assert 'workspace-header' in html and 'workspace-viewport' in html and 'public-rights-workspace' in html and 'v02-content' in html and 'v02-sidebar' in html and 'editorial-v2' in html and 'data-refinement="v03"' in html and '/public-tools/search.css' not in html,p
  if re.fullmatch(r'/rights/[a-z0-9-]+/',p):
   assert 'editorial-article-masthead' in html and 'editorial-chapter-no' in html and 'rights-article-sources' in html,p
-  assert '공식 출처' in html and '어떤 경우에 적용되나요?' in html and '이렇게 확인하세요' in html and '편집 검토 중' in html and '초안 검토' in html,p
+  assert '공식 출처' in html and '어떤 경우에 적용되나요?' in html and '이렇게 확인하세요' in html and '편집 검토 중' not in html and '초안 검토' not in html,p
   assert any(x.startswith('https://') and not x.startswith(origin) for x in d.links),p
   assert not any(x in html for x in ['supabase.co','community_posts','work_records','user_id','auth.users']),p
   if '실제 사례' in html:case_count+=1
