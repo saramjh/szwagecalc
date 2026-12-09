@@ -9,7 +9,7 @@
 .seo-sources,.seo-related{padding-left:1.3em;line-height:1.8;overflow-wrap:anywhere}
 .seo-sources a,.seo-related a{font-size:var(--type-control)}
 .seo-primary,.seo-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:8px;font-weight:650;text-decoration:none;margin:8px 0;max-width:100%;text-align:center;white-space:normal}
-.seo-primary{background:var(--accent);color:var(--accent-ink)}
+.seo-page a.seo-primary:is(:link,:visited,:hover,:focus-visible,:active){background:var(--accent);color:var(--accent-ink)}
 .seo-secondary{border:1px solid var(--line);margin-left:8px}
 .seo-nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .seo-nav a{display:inline-flex;align-items:center;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:var(--type-label);font-weight:600;text-decoration:none;background:var(--sheet)}
