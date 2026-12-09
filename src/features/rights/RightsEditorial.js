@@ -3,6 +3,7 @@ import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X,Clock3,Receipt
 import {rightsTips,reviewedAt,nextTip} from "./rightsTips"
 import {dailyFeaturedArticle,featuredOrder} from "./rightsFeatured"
 import {searchRightsArticles} from "./rightsSearch"
+import {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice,rightsPageNumbers} from "./rightsPagination"
 
 export function EditorialRouteLink({publicLinks=false,navigate,route,children,...props}){
  return publicLinks?<a {...props} href={"/"+route+"/"}>{children}</a>:<button {...props} type="button" onClick={()=>navigate(route)}>{children}</button>
@@ -34,40 +35,52 @@ function FeatureIllustration({tip}){
 }
 // Shared publication surface. Build-time static render and the signed-in app
 // use the same content, hierarchy, controls, feature and editorial styles.
-export function RightsIndex({navigate,publicLinks=false,featuredId}){
+function RightsPagination({page,total,publicLinks,onChange}){
+ if(total<=1)return null
+ const control=(target,label,content,disabled=false)=>publicLinks&&!disabled?<a key={label} href={rightsPagePath(target)} aria-label={label} aria-current={target===page?"page":undefined}>{content}</a>:<button key={label} type="button" aria-label={label} aria-current={!disabled&&target===page?"page":undefined} disabled={disabled} onClick={()=>onChange(target)}>{content}</button>
+ return <nav className="rights-pagination" aria-label="아티클 페이지">{control(page-1,"이전 페이지",<ChevronLeft size={18}/>,page===1)}{rightsPageNumbers(page,total).map(n=>control(n,`${n} 페이지`,n))}{control(page+1,"다음 페이지",<ChevronRight size={18}/>,page===total)}</nav>
+}
+export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1}){
  const [query,setQuery]=useState(""),[category,setCategory]=useState("전체"),[caseOnly,setCaseOnly]=useState(false)
  const categories=["전체","근로계약","임금·수당","근무시간·휴게","사회보험·세금","퇴직·휴가"]
- const searchRef=useRef(null)
+ const [page,setPage]=useState(initialPage)
+ const searchRef=useRef(null), countRef=useRef(null)
+ const resetPage=()=>setPage(1)
+ const changePage=n=>{setPage(n);countRef.current?.scrollIntoView?.({block:"start"});countRef.current?.focus({preventScroll:true})}
  const results=useMemo(()=>searchRightsArticles(query).filter(t=>(category==="전체"||t.category===category)&&(!caseOnly||t.case)),[query,category,caseOnly])
- const showFeature=!query.trim()&&category==="전체"&&!caseOnly
+ const totalPages=Math.max(1,Math.ceil(results.length/RIGHTS_PAGE_SIZE))
+ const currentPage=Math.min(Math.max(1,page),totalPages)
+ const slice=rightsPageSlice(results,currentPage)
+ const showFeature=!query.trim()&&!caseOnly&&currentPage===1&&slice.length>0
  const [publicFeaturedId,setPublicFeaturedId]=useState(featuredId)
- useEffect(()=>{if(publicLinks)setPublicFeaturedId(dailyFeaturedArticle(rightsTips)?.id)},[publicLinks])
- const daily=useMemo(()=>publicFeaturedId?rightsTips.find(t=>t.id===publicFeaturedId):dailyFeaturedArticle(rightsTips),[publicFeaturedId])
- const ordered=showFeature?featuredOrder(results,daily):results
+ useEffect(()=>{if(publicLinks)setPublicFeaturedId(dailyFeaturedArticle(rightsPageSlice(rightsTips,1))?.id)},[publicLinks])
+ const daily=showFeature?(category==="전체"&&publicFeaturedId?slice.find(t=>t.id===publicFeaturedId)||dailyFeaturedArticle(slice):dailyFeaturedArticle(slice)):null
+ const ordered=showFeature?featuredOrder(slice,daily):slice
+ const unfiltered=category==="전체"&&!caseOnly&&!query.trim()
  return <section className="v03-route-page rights-article-page editorial-v2"><div className="editorial-masthead">
     <div className="editorial-masthead-line"><span>시급이요 / 권리 가이드</span><small>편집 검토 중</small></div>
     <h1 className="editorial-display">일하는 나의 권리<span className="editorial-period">.</span></h1>
     <p className="editorial-deck">계약할 때부터, 마지막 임금을 받을 때까지.</p>
    </div><div className="rights-search">
     <label className="sr-only" htmlFor="rights-query">아티클 검색</label>
-    <div className="rights-search-field"><Search size={19} aria-hidden="true"/><input ref={searchRef} id="rights-query" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="예: 4대보험, 계약서, 쉬는 시간" autoComplete="off" enterKeyHint="search" maxLength={150}/>{query&&<button type="button" aria-label="검색어 지우기" onClick={()=>{setQuery("");searchRef.current?.focus()}}><X size={17}/></button>}</div>
-    <div className="rights-category-filter" aria-label="권리 가이드 주제">{categories.map(c=><button type="button" key={c} aria-pressed={c===category} onClick={()=>setCategory(c)}>{c}</button>)}</div>
-    <div className="rights-case-filter"><label><input type="checkbox" checked={caseOnly} onChange={e=>setCaseOnly(e.target.checked)}/> 실제 사례 포함 글만 보기</label></div>
-    <p className="rights-search-count" role="status" aria-live="polite" aria-atomic="true">{query.trim()?"검색 결과":"전체 아티클"} {results.length}개</p>
+    <div className="rights-search-field"><Search size={19} aria-hidden="true"/><input ref={searchRef} id="rights-query" type="search" value={query} onChange={e=>{setQuery(e.target.value);resetPage()}} placeholder="예: 4대보험, 계약서, 쉬는 시간" autoComplete="off" enterKeyHint="search" maxLength={150}/>{query&&<button type="button" aria-label="검색어 지우기" onClick={()=>{setQuery("");resetPage();searchRef.current?.focus()}}><X size={17}/></button>}</div>
+    <div className="rights-category-filter" aria-label="권리 가이드 주제">{categories.map(c=><button type="button" key={c} aria-pressed={c===category} onClick={()=>{setCategory(c);resetPage()}}>{c}</button>)}</div>
+    <div className="rights-case-filter"><label><input type="checkbox" checked={caseOnly} onChange={e=>{setCaseOnly(e.target.checked);resetPage()}}/> 실제 사례 포함 글만 보기</label></div>
+    <p ref={countRef} tabIndex={-1} className="rights-search-count" role="status" aria-live="polite" aria-atomic="true"><span>{query.trim()?"검색 결과":category==="전체"?"전체 아티클":category} {results.length}개</span>{results.length>0&&<span>{(currentPage-1)*RIGHTS_PAGE_SIZE+1}–{Math.min(currentPage*RIGHTS_PAGE_SIZE,results.length)} · {currentPage}/{totalPages} 페이지</span>}</p>
    </div>
    <div className={"rights-article-index editorial-shelf"+(showFeature?" editorial-shelf-featured":"")}>
     {ordered.map(t=>{
      const featured=showFeature&&t.id===daily?.id
      return <EditorialRouteLink key={t.id} publicLinks={publicLinks} navigate={navigate} route={"rights/"+t.id} data-article-id={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"}>
        <div className="editorial-index-copy">
-        <small>{featured&&<span>오늘의 권리 · </span>}<span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
+        <small>{featured&&<span>{category==="전체"?"오늘의 권리":category+" 헤드라인"} · </span>}<span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
         <strong>{t.headline}</strong><p>{featured?t.detail.split(/(?<=\.)\s/)[0]:t.detail}</p>
         {featured&&<span className="editorial-read">가이드 읽기 <ArrowRight size={18}/></span>}
        </div>
        {featured?<FeatureIllustration tip={t}/>:<ArrowUpRight size={19} className="editorial-story-arrow" aria-hidden="true"/>}
       </EditorialRouteLink>
     })}
-   {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div></section>
+   {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);resetPage();searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div><RightsPagination page={currentPage} total={totalPages} publicLinks={publicLinks&&unfiltered} onChange={changePage}/></section>
 }
 
 function MinimumWageComparison(){return <section className="editorial-chapter editorial-wage-comparison"><span aria-hidden="true" className="editorial-chapter-no">↗</span><div><h2>연도별 최저임금 비교</h2><div className="editorial-table-scroll"><table><caption>시간급과 단순 환산 금액(세전)</caption><thead><tr><th>적용 연도</th><th>시간급</th><th>8시간 기준</th><th>209시간 기준</th></tr></thead><tbody><tr><th scope="row">2026년</th><td>10,320원</td><td>82,560원</td><td>2,156,880원</td></tr><tr><th scope="row">2027년</th><td>10,700원</td><td>85,600원</td><td>2,236,300원</td></tr></tbody></table></div><p>2027년 1월 1일부터 시간당 10,700원입니다. 209시간 기준 월 환산액은 주 40시간 근로와 유급 주휴를 전제로 한 고시 기준이며, 실제 임금은 근로시간과 공제에 따라 달라집니다.</p><a className="editorial-tool-link" href="/hourly-pay/">내 근무시간으로 시급 계산하기 <ArrowUpRight size={15}/></a></div></section>}

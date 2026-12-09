@@ -77,3 +77,27 @@ test("daily feature follows actual article ID and is suppressed during search/fi
  fireEvent.click(screen.getByLabelText("실제 사례 포함 글만 보기"))
  expect(container.querySelector(".editorial-feature")).toBeNull()
 })
+
+test("all 150 articles are traversable once across 13 pages; category features and filters reset page",()=>{
+ const {container}=render(<RightsArticlePage route="rights" navigate={jest.fn()}/>)
+ const ids=()=>Array.from(container.querySelectorAll(".editorial-story"),node=>node.dataset.articleId)
+ const seen=[]
+ for(let page=1;page<=13;page++){
+  expect(ids()).toHaveLength(page===13?6:12)
+  expect(screen.getByRole("status").textContent).toContain(`${page}/13`)
+  seen.push(...ids())
+  if(page<13)fireEvent.click(screen.getByRole("button",{name:"다음 페이지"}))
+ }
+ expect(new Set(seen).size).toBe(150)
+ expect(new Set(seen)).toEqual(new Set(rightsTips.map(t=>t.id)))
+ expect(screen.getByRole("button",{name:"다음 페이지"}).disabled).toBe(true)
+ for(const cat of ["근로계약","임금·수당","근무시간·휴게","사회보험·세금","퇴직·휴가"]){
+  fireEvent.click(screen.getByRole("button",{name:cat,exact:true}))
+  expect(container.querySelector(".editorial-feature .editorial-category").textContent).toBe(cat)
+  expect(ids().every(id=>rightsTips.find(t=>t.id===id).category===cat)).toBe(true)
+  expect(screen.getByRole("status").textContent).toContain("1/")
+ }
+ fireEvent.change(screen.getByRole("searchbox"),{target:{value:"不存在의검색어"}})
+ expect(ids()).toHaveLength(0)
+ expect(container.querySelector(".rights-pagination")).toBeNull()
+})

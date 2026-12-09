@@ -1,5 +1,6 @@
 import {COMMUNITY_ENABLED,RIGHTS_ENABLED} from "../../app/runtime"
 import React,{useLayoutEffect,useRef} from "react"
+import {WorkspaceFrame} from "../../components/WorkspaceFrame"
 import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import dayjs from "../../utils/dayjsUtils"
@@ -40,12 +41,8 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
  ]
  if(RIGHTS_ENABLED)buttons.push({title:"권리 가이드",shortTitle:"권리",Icon:BookOpen,action:()=>navigate("rights"),active:route.startsWith("rights"),secondary:true})
  if(COMMUNITY_ENABLED)buttons.push({title:"커뮤니티",unread:communityUnread,Icon:MessagesSquare,action:()=>navigate("community"),active:route.startsWith("community"),secondary:true})
- return <main className="v02-workspace" ref={workspace}>
-  <aside className="v02-sidebar">
-   <nav style={{"--workspace-nav-count":buttons.length}} className="v02-nav" aria-label="주 메뉴">{buttons.map(({title,shortTitle,Icon,action,active,tour,secondary,unread})=><button key={title} data-tour={tour} data-secondary={secondary?"true":undefined} aria-label={unread>0?title+" 미확인 반응 "+unread+"개":shortTitle?title:undefined} aria-current={active?"page":undefined} onClick={action}>{title==="커뮤니티"?<span className="workspace-nav-icon"><Icon/>{unread>0&&<span className="community-unread-badge" aria-hidden="true">{unread>99?"99+":unread}</span>}</span>:<Icon/>}{shortTitle?<><span className="ledger-nav-wide">{title}</span><span className="ledger-nav-short">{shortTitle}</span></>:title}</button>)}</nav>
-
-  </aside>
-  <section className="v02-content">
+ const sidebar=<nav style={{"--workspace-nav-count":buttons.length}} className="v02-nav" aria-label="주 메뉴">{buttons.map(({title,shortTitle,Icon,action,active,tour,secondary,unread})=><button key={title} data-tour={tour} data-secondary={secondary?"true":undefined} aria-label={unread>0?title+" 미확인 반응 "+unread+"개":shortTitle?title:undefined} aria-current={active?"page":undefined} onClick={action}>{title==="커뮤니티"?<span className="workspace-nav-icon"><Icon/>{unread>0&&<span className="community-unread-badge" aria-hidden="true">{unread>99?"99+":unread}</span>}</span>:<Icon/>}{shortTitle?<><span className="ledger-nav-wide">{title}</span><span className="ledger-nav-short">{shortTitle}</span></>:title}</button>)}</nav>
+ return <WorkspaceFrame ref={workspace} sidebar={sidebar}>
    {importPanel}
    {route==="calendar"&&<>
     <div className="v02-summary"><div className="v02-total"><span>이달 기록 임금</span><strong>{(summary.totalIncome||0).toLocaleString("ko-KR")}<small>원</small></strong></div><dl className="v02-month-meta"><div><dt>근무기록</dt><dd>{rows.length}건</dd></div><div><dt>출퇴근 시간</dt><dd>{formatDurationMinutes(Math.round((summary.totalHours||0)*60))}</dd></div><div><dt>다음 급여일</dt><dd>{summary.nextPaydayText||"—"}</dd></div></dl></div>
@@ -61,6 +58,5 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
     {contextualAction&&<aside className="ledger-context-hint"><span>{contextualAction.label}</span><button type="button" className="ledger-control" onClick={contextualAction.onClick}>{contextualAction.action}<ChevronRight size={16}/></button></aside>}
    </>}
    <div className="v03-route-content" hidden={route==="calendar"}>{pageContent}</div>
-  </section>
- </main>
+ </WorkspaceFrame>
 }

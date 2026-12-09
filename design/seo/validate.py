@@ -5,11 +5,12 @@ from urllib.parse import urlsplit,urljoin
 root=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'build').resolve();origin='https://sigub.kr'
 class Page(HTMLParser):
  def __init__(self,html):
-  super().__init__(convert_charrefs=True);self.h1=0;self.links=[];self.assets=[];self.meta={};self.canon=[];self.schemas=[];self.ld=False;self.ldtext='';self.title=False;self.t='';self.feed(html)
+  super().__init__(convert_charrefs=True);self.h1=0;self.article_ids=[];self.links=[];self.assets=[];self.meta={};self.canon=[];self.schemas=[];self.ld=False;self.ldtext='';self.title=False;self.t='';self.feed(html)
  def handle_starttag(self,t,a):
   d=dict(a)
   if t=='h1':self.h1+=1
   if t=='a' and 'href' in d:self.links.append(d['href'])
+  if 'data-article-id' in d:self.article_ids.append(d['data-article-id'])
   if t=='script' and d.get('src','').startswith('/public-tools/'):self.assets.append(d['src'])
   if t=='link' and d.get('rel')=='stylesheet' and d.get('href','').startswith('/'):self.assets.append(d['href'])
   if t=='meta' and 'name' in d:self.meta[d['name']]=d.get('content','')
@@ -22,7 +23,7 @@ class Page(HTMLParser):
  def handle_endtag(self,t):
   if t=='script' and self.ld:self.schemas.append(json.loads(self.ldtext));self.ld=False
   if t=='title':self.title=False
-ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'};urls=[e.text for e in ET.parse(root/'sitemap.xml').findall('.//s:loc',ns)];assert len(urls)==155 and len(set(urls))==155
+ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'};urls=[e.text for e in ET.parse(root/'sitemap.xml').findall('.//s:loc',ns)];assert len(urls)==167 and len(set(urls))==167
 paths={u.removeprefix(origin) for u in urls};assert {'/','/rights/','/hourly-pay/','/work-time/','/weekly-holiday-pay/'}<=paths
 assert all(u.startswith(origin+'/') and not urlsplit(u).fragment and not urlsplit(u).query for u in urls)
 assert len([x for x in paths if re.fullmatch(r'/rights/[a-z0-9-]+/',x)])==150
@@ -33,8 +34,8 @@ for p in paths:
  assert d.canon==[origin+p],(p,d.canon);assert 'noindex' not in d.meta.get('robots','').lower(),p;assert d.h1==1,(p,d.h1);assert d.t.strip() and d.t not in titles,(p,d.t);titles.add(d.t);assert len(d.meta.get('description',''))>=15,p
  assert d.schemas and all(x.get('@context')=='https://schema.org' for x in d.schemas),p
  if p.startswith('/rights/'):
-  assert 'editorial-v2' in html and 'data-refinement="v03"' in html and '/public-tools/search.css' not in html,p
- if p.startswith('/rights/') and p!='/rights/':
+  assert 'public-rights-workspace' in html and 'v02-content' in html and 'v02-sidebar' in html and 'editorial-v2' in html and 'data-refinement="v03"' in html and '/public-tools/search.css' not in html,p
+ if re.fullmatch(r'/rights/[a-z0-9-]+/',p):
   assert 'editorial-article-masthead' in html and 'editorial-chapter-no' in html and 'rights-article-sources' in html,p
   assert '공식 출처' in html and '어떤 경우에 적용되나요?' in html and '이렇게 확인하세요' in html and '편집 검토 중' in html and '초안 검토' in html,p
   assert any(x.startswith('https://') and not x.startswith(origin) for x in d.links),p
@@ -52,7 +53,16 @@ for p in paths:
  assert d.meta['description'] not in descs,(p,'duplicate description');descs.add(d.meta['description'])
 assert case_count==103,case_count
 assert all(inbound[p]>0 for p in paths),[p for p in paths if not inbound[p]]
-assert set(x for x in pages['/rights/'].links if re.fullmatch(r'/rights/[a-z0-9-]+/',x))=={p for p in paths if re.fullmatch(r'/rights/[a-z0-9-]+/',p)}
+index_paths=['/rights/']+[f'/rights/page/{n}/' for n in range(2,14)]
+assert set(index_paths)<=paths
+seen=[]
+for n,p in enumerate(index_paths,1):
+ d=pages[p];assert len(d.article_ids)==(12 if n<13 else 6),(p,len(d.article_ids));assert len(set(d.article_ids))==len(d.article_ids)
+ assert all('/rights/'+id+'/' in d.links for id in d.article_ids),p
+ if n<13:assert f'/rights/page/{n+1}/' in d.links,p
+ if n>1:assert index_paths[n-2] in d.links,p
+ seen.extend(d.article_ids)
+assert len(seen)==len(set(seen))==150 and {'/rights/'+id+'/' for id in seen}=={p for p in paths if re.fullmatch(r'/rights/[a-z0-9-]+/',p)}
 assert 'noindex' in (root/'seo-preview/hourly-pay/index.html').read_text() and '/seo-preview/' not in (root/'sitemap.xml').read_text()
 assert 'noindex' in (root/'404.html').read_text() and 'location.replace' not in (root/'404.html').read_text()
 for private in ['demo','calendar','payroll','analytics','badges','community']:

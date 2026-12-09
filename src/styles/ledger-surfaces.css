@@ -13,11 +13,11 @@ html[data-refinement=v03] .v02-workspace{
 html[data-refinement=v03] .v02-sidebar{top:calc(var(--site-header-height) + var(--space-6));padding-right:var(--space-4)}
 html[data-refinement=v03] .v02-content{gap:var(--space-section)}
 html[data-refinement=v03] .v02-nav{gap:var(--space-item)}
-html[data-refinement=v03] .v02-nav button{padding:var(--space-related) var(--space-group);gap:var(--space-group);min-height:var(--control-height);border-radius:var(--radius-control)}
-html[data-refinement=v03] .v02-nav button svg{width:var(--icon-standard);height:var(--icon-standard);stroke-width:1.75}
-html[data-refinement=v03] .v02-nav button[data-secondary=true]{margin-top:0;border:0}
-html[data-refinement=v03] .v02-nav button:not([data-secondary])+button[data-secondary=true]{margin-top:var(--space-group);padding-top:var(--space-related);border-top:1px solid var(--line)}
-html[data-refinement=v03] .v02-nav button[aria-current=page]{font-weight:650}
+html[data-refinement=v03] .v02-nav :is(button,a){padding:var(--space-related) var(--space-group);gap:var(--space-group);min-height:var(--control-height);border-radius:var(--radius-control)}
+html[data-refinement=v03] .v02-nav :is(button,a) svg{width:var(--icon-standard);height:var(--icon-standard);stroke-width:1.75}
+html[data-refinement=v03] .v02-nav :is(button,a)[data-secondary=true]{margin-top:0;border:0}
+html[data-refinement=v03] .v02-nav :is(button,a):not([data-secondary])+:is(button,a)[data-secondary=true]{margin-top:var(--space-group);padding-top:var(--space-related);border-top:1px solid var(--line)}
+html[data-refinement=v03] .v02-nav :is(button,a)[aria-current=page]{font-weight:650}
 html[data-refinement=v03] .v02-summary{gap:var(--space-group);padding:0 0 var(--space-group);align-items:center}
 html[data-refinement=v03] .v02-calendar{padding:var(--space-panel);border-radius:var(--radius-panel)}
 html[data-refinement=v03] .v02-month-controls{gap:var(--space-related);margin-bottom:var(--space-group)}
@@ -134,7 +134,7 @@ html[data-refinement=v03] .demo-chrome,.demo-caption{padding:var(--space-related
  html[data-refinement=v03] .v02-content{gap:var(--space-related)}
  html[data-refinement=v03] .v02-sidebar{top:auto;padding:var(--space-item) var(--space-item) calc(var(--space-item) + env(safe-area-inset-bottom,0px));box-shadow:none}
  html[data-refinement=v03] .v02-nav{gap:var(--space-micro)}
- html[data-refinement=v03] .v02-nav button,html[data-refinement=v03] .v02-nav button:not([data-secondary])+button[data-secondary=true]{gap:var(--space-item);padding:var(--space-item) var(--space-micro);margin:0;border:0;min-height:56px}
+ html[data-refinement=v03] .v02-nav :is(button,a),html[data-refinement=v03] .v02-nav :is(button,a):not([data-secondary])+:is(button,a)[data-secondary=true]{gap:var(--space-item);padding:var(--space-item) var(--space-micro);margin:0;border:0;min-height:56px}
  html[data-refinement=v03] .v02-summary{padding:0 0 var(--space-item);gap:var(--space-related)}
  html[data-refinement=v03] .v02-calendar{padding:0;border-radius:0}
  html[data-refinement=v03] .v02-month-controls{margin-bottom:var(--space-item)}

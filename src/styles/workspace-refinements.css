@@ -256,7 +256,7 @@ html[data-refinement=v03] .sigub-profile-menu button:focus-visible,html[data-ref
 html[data-refinement=v03] .sigub-profile-menu p{font-size:var(--type-caption);color:var(--muted);padding:var(--space-2)}
 html[data-refinement=v03] .sigub-profile-logout{color:var(--muted)}
 html.dark[data-refinement=v03] .sigub-profile-logout{color:var(--muted)}
-html[data-refinement=v03] .v02-nav button:last-child{margin-top:0}
+html[data-refinement=v03] .v02-nav :is(button,a):last-child{margin-top:0}
 @media(max-width:700px){
  html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  html[data-refinement=v03] .sigub-header-inner{padding-block:var(--space-1)}
@@ -575,11 +575,11 @@ html[data-refinement=v03] .public-benefits{grid-area:benefits;align-self:start}
 /* Primary ledger tasks and two adjacent knowledge destinations: accessible
    everywhere without opening the account popup. Same nav height on phones. */
 html[data-refinement=v03] .v02-nav .ledger-nav-short{display:none}
-html[data-refinement=v03] .v02-nav button[data-secondary=true]:not([data-secondary=true]+button){margin-top:var(--space-3)}
+html[data-refinement=v03] .v02-nav :is(button,a)[data-secondary=true]:not([data-secondary=true]+:is(button,a)){margin-top:var(--space-3)}
 @media(max-width:700px){
  html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
- html[data-refinement=v03] .v02-nav button{min-width:0;white-space:nowrap;font-size:var(--type-dense);padding-inline:1px;gap:3px}
- html[data-refinement=v03] .v02-nav button[data-secondary=true]{margin-top:0!important}
+ html[data-refinement=v03] .v02-nav :is(button,a){min-width:0;white-space:nowrap;font-size:var(--type-dense);padding-inline:1px;gap:3px}
+ html[data-refinement=v03] .v02-nav :is(button,a)[data-secondary=true]{margin-top:0!important}
  html[data-refinement=v03] .v02-nav .ledger-nav-wide{display:none}
  html[data-refinement=v03] .v02-nav .ledger-nav-short{display:inline}
 }
@@ -597,8 +597,8 @@ html[data-refinement=v03] .ledger-insight-detail{font-size:var(--type-label);lin
 html[data-refinement=v03] .ledger-insight:hover{background:var(--soft)}
 html[data-refinement=v03] .ledger-insight:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(max-width:700px){html[data-refinement=v03] .ledger-insight-grid{grid-template-columns:1fr}html[data-refinement=v03] .ledger-insight{padding:var(--space-3);gap:var(--space-1);border-right:0!important}html[data-refinement=v03] .ledger-insight strong{font-size:var(--type-section)}}
-@media(min-width:701px){html[data-refinement=v03] .v02-nav button[data-secondary=true]{margin-top:0}html[data-refinement=v03] .v02-nav button:not([data-secondary])+button[data-secondary=true]{margin-top:var(--space-3);border-top:1px solid var(--line);padding-top:var(--space-3)}}
-@media(max-width:700px){html[data-refinement=v03] .v02-nav button{font-size:var(--type-caption)}}
+@media(min-width:701px){html[data-refinement=v03] .v02-nav :is(button,a)[data-secondary=true]{margin-top:0}html[data-refinement=v03] .v02-nav :is(button,a):not([data-secondary])+:is(button,a)[data-secondary=true]{margin-top:var(--space-3);border-top:1px solid var(--line);padding-top:var(--space-3)}}
+@media(max-width:700px){html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-caption)}}
 
 /* R17: data graphics with a shared baseline, direct values and inspectable
    observations, rather than a stack of generic gradient cards. */
@@ -697,7 +697,7 @@ html[data-refinement=v03] .guide-start .public-live-demo{margin-inline:0;justify
 html[data-refinement=v03]{--page-title:var(--type-title);--section-title:var(--type-section)}
 html[data-refinement=v03] body{font-size:var(--type-body);line-height:var(--leading-body);letter-spacing:-.01em}
 html[data-refinement=v03] .v02-preview-label{font-size:var(--type-caption);line-height:1.35}
-html[data-refinement=v03] .v02-nav button{font-size:var(--type-control);line-height:1.3}
+html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-control);line-height:1.3}
 html[data-refinement=v03] .v02-total>span,html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-label);line-height:1.4}
 html[data-refinement=v03] .v02-total strong{font-size:var(--type-number);line-height:1.2}
 html[data-refinement=v03] .v02-total small,html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-control);line-height:1.4}
@@ -754,7 +754,7 @@ html[data-refinement=v03] .public-benefits dd{font-size:var(--type-body)}
  html[data-refinement=v03] .v02-month-meta dt{white-space:normal;line-height:1.3;font-size:var(--type-caption)}
  html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-label);line-height:1.35}
  html[data-refinement=v03] .v02-total strong{font-size:1.625rem}
- html[data-refinement=v03] .v02-nav button{font-size:var(--type-caption);white-space:normal;line-height:1.2;padding-inline:2px;min-height:56px}
+ html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-caption);white-space:normal;line-height:1.2;padding-inline:2px;min-height:56px}
  html[data-refinement=v03] .v02-grid .calendar-cell{min-height:3rem}
  html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:4.25rem}
  html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-wrapped=true]){min-height:6rem}
@@ -780,7 +780,7 @@ html[data-refinement=v03] .public-benefits dd{font-size:var(--type-body)}
  html[data-refinement=v03] .v02-month-meta>div{display:grid;grid-template-columns:1fr;gap:2px;justify-items:start}
  html[data-refinement=v03] .v02-month-meta dd{justify-self:start;text-align:left}
  html[data-refinement=v03] .v02-preview-label{font-size:var(--type-dense);max-width:110px;white-space:normal;text-align:right}
- html[data-refinement=v03] .v02-nav button{font-size:var(--type-dense)}
+ html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-dense)}
 }
 /* Keep the editorial bar compact: arrows share its full height on mobile,
    rather than occupying a separate toolbar. */
@@ -827,7 +827,7 @@ html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-meta)}
  html[data-refinement=v03] .v02-month-controls h1{font-size:1.25rem}
  html[data-refinement=v03] .v02-month-controls button{min-height:38px;min-width:38px;font-size:var(--type-compact-control)}
  html[data-refinement=v03] .v02-weekdays{font-size:var(--type-meta)}
- html[data-refinement=v03] .v02-nav button{font-size:var(--type-caption)}
+ html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-caption)}
  html[data-refinement=v03] .v02-grid .calendar-day{font-size:var(--type-date);top:1.05rem}
  html[data-refinement=v03] .v02-grid .calendar-cell{min-height:2.75rem}
  html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:3.75rem}

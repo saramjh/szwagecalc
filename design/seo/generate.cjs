@@ -5,10 +5,12 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),babel=requi
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||path.join(root,'build'));
 assert(fs.existsSync(path.join(out,'index.html')),'Build React first');
 const rightsRoot=path.join(root,'src/features/rights')+path.sep, original=Module._extensions['.js'];
-Module._extensions['.js']=(m,f)=>f.startsWith(rightsRoot)?m._compile(babel.transformSync(fs.readFileSync(f,'utf8'),{filename:f,babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx','@babel/plugin-transform-modules-commonjs']}).code,f):original(m,f);
+Module._extensions['.js']=(m,f)=>(f.startsWith(rightsRoot)||f===path.join(root,"src/components/WorkspaceFrame.js"))?m._compile(babel.transformSync(fs.readFileSync(f,'utf8'),{filename:f,babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx','@babel/plugin-transform-modules-commonjs']}).code,f):original(m,f);
 const {rightsTips}=require(path.join(rightsRoot,'rightsTips.js'));
 const {RightsIndex,RightsArticle}=require(path.join(rightsRoot,'RightsEditorial.js'));
 const {dailyFeaturedArticle}=require(path.join(rightsRoot,'rightsFeatured.js'));
+const {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice}=require(path.join(rightsRoot,'rightsPagination.js'));
+const PublicRightsFrame=require(path.join(rightsRoot,'PublicRightsFrame.js')).default;
 Module._extensions['.js']=original;
 const site='https://sigub.kr',escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const json=x=>JSON.stringify(x).replace(/</g,'\\u003c');
@@ -30,17 +32,24 @@ const editorialClient=execFileSync(process.execPath,[path.join(__dirname,'build-
 function render({pathname,title,desc,content,crumbs=[],schema=[],script='',kind='article'}){
  assert(pathname.endsWith('/')&&pathname!=='/'&&!pages.has(pathname));assert(title&&desc&&content);
  const canonical=site+pathname;const graph=[breadcrumb(crumbs),...schema];const editorial=pathname.startsWith('/rights/');
+ const editorialMarkup=editorial?renderToStaticMarkup(React.createElement(PublicRightsFrame,{footer:React.createElement('div',{dangerouslySetInnerHTML:{__html:editorialFooter}})},React.createElement('div',{dangerouslySetInnerHTML:{__html:content}}))):'';
  const visibleCrumbs=`<nav class="seo-crumb" aria-label="현재 위치">${link('/','홈')}${crumbs.map((c,i)=>`<span aria-hidden="true">/</span>${i===crumbs.length-1?`<span aria-current="page">${escape(c.name)}</span>`:link(c.path,c.name)}`).join('')}</nav>`;
- const html=`<!doctype html><html lang="ko" ${editorial?'data-design="v02" data-refinement="v03" data-ledger-public':'data-ledger-public'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | 시급이요</title><meta name="description" content="${escape(desc)}"><link rel="canonical" href="${canonical}"><meta name="robots" content="index,follow"><meta property="og:type" content="${kind==='article'?'article':'website'}"><meta property="og:title" content="${escape(title)} | 시급이요"><meta property="og:description" content="${escape(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${site}/logo512.png"><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/ledger-system.css">${editorial?editorialStyles:'<link rel="stylesheet" href="/public-tools/public-tools.css"><link rel="stylesheet" href="/public-tools/search.css">'}<script src="/public-tools/theme.js"></script><script type="application/ld+json">${json({'@context':'https://schema.org','@graph':graph})}</script></head><body${editorial?' class="public-editorial-shell"':''}>${editorial?editorialHeader:header}<main class="${editorial?'sigub-public ledger-site-frame ledger-content-frame public-reading':'ledger-site-frame ledger-content-frame seo-page '+escape(kind)}">${editorial?'':visibleCrumbs}${content}${editorial?editorialFooter:footer}</main>${script?`<script src="${script}" defer></script>`:''}<script src="/public-tools/measure.js" defer></script></body></html>`;
+ const html=`<!doctype html><html lang="ko" ${editorial?'data-design="v02" data-refinement="v03" data-ledger-public':'data-ledger-public'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | 시급이요</title><meta name="description" content="${escape(desc)}"><link rel="canonical" href="${canonical}"><meta name="robots" content="index,follow"><meta property="og:type" content="${kind==='article'?'article':'website'}"><meta property="og:title" content="${escape(title)} | 시급이요"><meta property="og:description" content="${escape(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${site}/logo512.png"><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/ledger-system.css">${editorial?editorialStyles:'<link rel="stylesheet" href="/public-tools/public-tools.css"><link rel="stylesheet" href="/public-tools/search.css">'}<script src="/public-tools/theme.js"></script><script type="application/ld+json">${json({'@context':'https://schema.org','@graph':graph})}</script></head><body${editorial?' class="public-editorial-shell"':''}>${editorial?editorialHeader+editorialMarkup:header+`<main class="ledger-site-frame ledger-content-frame seo-page ${escape(kind)}">${visibleCrumbs}${content}${footer}</main>`}${script?`<script src="${script}" defer></script>`:''}<script src="/public-tools/measure.js" defer></script></body></html>`;
  write(pathname+'index.html',html);pages.set(pathname,{title,kind});
 }
 function desc(t){const s=t.detail.trim();return s.length<=155?s:s.slice(0,152).replace(/\s+\S*$/,'')+'…'}
 assert(rightsTips.length===150,'Unexpected corpus size');assert(new Set(rightsTips.map(t=>t.id)).size===rightsTips.length);
 assert(new Set(rightsTips.map(t=>t.headline)).size===rightsTips.length,'Duplicate article headlines');
 for(const t of rightsTips){assert(/^[a-z0-9-]+$/.test(t.id));for(const k of ['topic','headline','detail','condition','action','category','shortTitle'])assert(typeof t[k]==='string'&&t[k].trim());assert(t.sources.length&&t.sources.every(s=>s.label&&s.url.startsWith('https://')));if(t.case)assert(t.case.url.startsWith('https://')&&t.case.summary);}
-const featuredId=dailyFeaturedArticle(rightsTips).id;
-const indexMarkup=renderToString(React.createElement(RightsIndex,{publicLinks:true,featuredId}));
-render({pathname:'/rights/',title:'알바·근로자 권리 가이드 150개',desc:'근로계약서, 주휴수당, 최저임금, 휴게시간, 임금체불, 사회보험과 퇴직·휴가에 관한 조건과 공식 출처를 확인하세요.',crumbs:[{name:'권리 가이드',path:'/rights/'}],content:`<div id="rights-index-root" data-featured-id="${escape(featuredId)}">${indexMarkup}</div>`,script:editorialClient,kind:'index',schema:[{'@type':'CollectionPage',name:'일하는 나의 권리',url:site+'/rights/',inLanguage:'ko',publisher}]});
+const featuredId=dailyFeaturedArticle(rightsPageSlice(rightsTips,1)).id;
+const totalPages=Math.ceil(rightsTips.length/RIGHTS_PAGE_SIZE);
+for(let page=1;page<=totalPages;page++){
+ const pathname=rightsPagePath(page), pageName=page===1?'권리 가이드':`${page} 페이지`;
+ const indexMarkup=renderToString(React.createElement(RightsIndex,{publicLinks:true,featuredId,initialPage:page}));
+ const description=page===1?'근로계약서, 주휴수당, 최저임금, 휴게시간, 임금체불, 사회보험과 퇴직·휴가에 관한 조건과 공식 출처를 확인하세요.':`알바·근로자 권리 가이드 ${page}/${totalPages} 페이지. ${rightsPageSlice(rightsTips,page).slice(0,3).map(t=>t.shortTitle).join(', ')} 등 적용 조건과 공식 출처를 확인하세요.`;
+ const crumbs=[{name:'권리 가이드',path:'/rights/'},...(page===1?[]:[{name:pageName,path:pathname}])];
+ render({pathname,title:'알바·근로자 권리 가이드 150개'+(page===1?'':` · ${page} 페이지`),desc:description,crumbs,content:`<div id="rights-index-root" data-featured-id="${escape(featuredId)}" data-initial-page="${page}">${indexMarkup}</div>`,script:editorialClient,kind:'index',schema:[{'@type':'CollectionPage',name:'일하는 나의 권리'+(page===1?'':` · ${page} 페이지`),url:site+pathname,inLanguage:'ko',publisher}]});
+}
 for(const t of rightsTips){
  const heading=t.id==='minimum-wage'?'2026·2027년 최저임금: 시간당 10,320원·10,700원':`${t.topic} · ${t.headline}`;
  const discussion=React.createElement('section',{className:'rights-discussion public-discussion-gate'},React.createElement('h2',null,'질문과 의견'),React.createElement('a',{className:'sigub-secondary',href:'/#/rights/'+t.id},'앱에서 커뮤니티 이용하기'));
@@ -63,4 +72,4 @@ for(const f of ['search.css','work-time.js','weekly-holiday-pay.js','measure.js'
 let home=fs.readFileSync(path.join(out,'index.html'),'utf8');assert(home.includes('https://sigub.kr/'));assert(!home.includes('name="robots" content="noindex'));
 assert(home.includes('application/ld+json'),'Root public schema missing');
 const urls=['/',...pages.keys()].sort();write('/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(p=>`  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
-console.log(`Generated ${urls.length} indexable canonical URLs: home, 150 editorial pages, rights index, 3 distinct tools. No private content or API requests.`);
+console.log(`Generated ${urls.length} indexable canonical URLs: home, 150 editorial pages, 13 rights index pages, 3 distinct tools. No private content or API requests.`);

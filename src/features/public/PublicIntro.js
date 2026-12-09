@@ -5,6 +5,7 @@ import AnimatedLedgerDemo from "./AnimatedLedgerDemo"
 import {readCalculatorDraft} from "../calculator/calculatorDraft"
 import {useWorkspaceRoute} from "../../app/useWorkspaceRoute"
 import RightsNote from "../rights/RightsNote"
+import PublicRightsFrame from "../rights/PublicRightsFrame"
 import RightsArticlePage from "../rights/RightsArticlePage"
 import {ArrowRight,MessagesSquare} from "lucide-react"
 import {rightsTips} from "../rights/rightsTips"
@@ -21,8 +22,10 @@ export default function PublicIntro({onLogin,authFailed}){
  const reading=RIGHTS_PUBLIC_ENABLED&&/^rights(?:\/[a-z0-9-]+)?$/.test(route)
  const communityGate=COMMUNITY_ENABLED&&route==="community"
  const home=()=>{navigate("calendar");window.scrollTo({top:0,behavior:"auto"})}
- return <><header className="ledger-public-header"><div className="ledger-site-frame public-top"><IncubatorBrand onClick={home}/><GoogleSsoButton onClick={onLogin} compact/></div></header><main className={"sigub-public ledger-site-frame"+(reading||communityGate?" public-reading ledger-content-frame":"")}>
- {reading?<><nav className="public-reading-nav" aria-label="공개 페이지 이동"><button type="button" className="public-tool-link" onClick={home}>시급이요 홈</button></nav><RightsArticlePage route={route} navigate={navigate} readOnly onLogin={onLogin}/></>:communityGate?<section className="public-community-gate"><button type="button" className="public-tool-link" onClick={home}>시급이요 홈</button><h1>근로자 커뮤니티</h1><p>현재 질문과 답변 열람 및 참여는 로그인 후 가능합니다.</p><GoogleSsoButton onClick={onLogin}/></section>:<>
+ const header=<header className="ledger-public-header"><div className="ledger-site-frame public-top"><IncubatorBrand onClick={home}/><GoogleSsoButton onClick={onLogin} compact/></div></header>
+ if(reading)return <>{header}<PublicRightsFrame><RightsArticlePage route={route} navigate={navigate} readOnly onLogin={onLogin}/></PublicRightsFrame></>
+ return <>{header}<main className={"sigub-public ledger-site-frame"+(communityGate?" public-reading ledger-content-frame":"")}>
+ {communityGate?<section className="public-community-gate"><button type="button" className="public-tool-link" onClick={home}>시급이요 홈</button><h1>근로자 커뮤니티</h1><p>현재 질문과 답변 열람 및 참여는 로그인 후 가능합니다.</p><GoogleSsoButton onClick={onLogin}/></section>:<>
   <section className="public-hero">
    <div className="public-pitch"><p className="public-eyebrow">무료 근무장부 · 시급 계산</p><h1>일한 시간은,<br/>내가 기록합니다<span className="public-title-period">.</span></h1><p>출퇴근 시간을 기록하고, 일한 만큼의 임금을 확인하세요. 여러 직업의 근무장부를 무료로 관리할 수 있습니다.</p>
     {draft&&<div className="public-import-preview"><strong>계산한 근무를 이어서 기록하기</strong><span>{draft.start} – {draft.end} · {draft.amount.toLocaleString("ko-KR")}원</span><p>로그인 후 날짜와 직업을 확인하고 기록을 저장하세요.</p></div>}
