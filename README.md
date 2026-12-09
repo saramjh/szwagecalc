@@ -11,12 +11,13 @@
 | 구분 | 버전 | 상태 |
 | --- | --- | --- |
 | 운영 서비스 | 0.2.2 | 반응형 UI 개선 · [릴리스 기록](docs/releases/v0.2.2.md) |
-| 직전 운영 후보 | 0.2.0-rc.38 | 계산기 레이아웃 최종 검증 |
+| 직전 정식 버전 | 0.2.1 | [UX 개선](docs/releases/v0.2.1.md) |
+| 정식 전환 기준 | 0.2.0 | [근무장부 개선](docs/releases/v0.2.0.md) |
 | 이전 버전 | 0.1.0 계열 | 이전 운영 버전 |
 
-아래 화면은 **v0.2.0-rc.1의 실제 브라우저 미리보기**이며 가상 근무기록을 사용했습니다. 주요 근무장부 기능은 운영에 반영되었습니다. 현재 운영에는 권리 가이드 150개(사례 포함 103개)와 실제 서버에 연결된 커뮤니티가 표시됩니다. 기존 로그인 계정으로 익명 질문·답변·댓글을 작성할 수 있으며, 신규 게시글은 즉시 공개되며 신고·사후 관리를 운영자가 담당합니다. 이전 미리보기 화면에는 현재 제거된 프로필 성취 뱃지 등이 보일 수 있습니다.
+아래 화면은 **2026년 12월 9일 v0.2.2 운영 사이트**에서 캡처했습니다. 로그인 화면은 격리된 가상 계정(`/demo/`)의 근무기록을 사용하며 개인 정보는 포함하지 않습니다. 공개 권리 가이드와 소개 화면은 실제 공개 페이지입니다.
 
-[2026-12-05 배포 검증 기록](https://github.com/saramjh/szwagecalc/actions/runs/47496809922)
+[최신 릴리스](https://github.com/saramjh/szwagecalc/releases/tag/v0.2.2) · [운영 배포 검증](https://github.com/saramjh/szwagecalc/actions/runs/48285067281) · [현재 버전](https://sigub.kr/version.json)
 
 ## 최신 변경사항
 
@@ -51,16 +52,38 @@
   </tr>
 </table>
 
+### 계산 도구와 통계
+
+![데스크톱 수입 분석: 정렬된 월별·요일별 그래프](docs/screenshots/desktop-analytics-income.png)
+
+![데스크톱 근무 패턴: 동일한 그래프 기준선](docs/screenshots/desktop-analytics-pattern.png)
+
+![로그인 계산 도구](docs/screenshots/desktop-calculator.png)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mobile-calculator-se2.png" width="260" alt="375px WebKit 모바일 계산기: 입력 필드 간격 및 하단 메뉴 5개" /><br/>375px 모바일 계산기</td>
+    <td align="center"><img src="docs/screenshots/mobile-version.png" width="260" alt="모바일 프로필 메뉴: 뱃지, 계산 도구와 현재 앱 v0.2.2" /><br/>프로필 메뉴</td>
+  </tr>
+</table>
+
+<details>
+<summary>근무 기록 공유와 권리 가이드</summary>
+
+![근무 기록 공유 카드 미리보기](docs/screenshots/desktop-share.png)
+
+![권리 가이드 본문](docs/screenshots/desktop-rights.png)
+
+</details>
+
 ### 다크 모드
 
 ![데스크톱 통계 분석 다크 모드](docs/screenshots/desktop-analytics-dark.png)
 
 <details>
-<summary>첫 화면 및 앱 버전 표시</summary>
+<summary>첫 화면</summary>
 
 ![로그인 전 서비스 소개 및 가상 데이터 데모](docs/screenshots/desktop-intro.png)
-
-<img src="docs/screenshots/mobile-version.png" width="320" alt="프로필 메뉴 하단의 v0.2.0-rc.1 버전 표시" />
 
 </details>
 
@@ -72,7 +95,10 @@
 | 직업 관리 | 직업별 색상, 급여일, 휴게시간·주휴수당 정책 설정 |
 | 시급 이력 | 적용일 기준 시급 관리, 과거 기록 임금 및 계산 근거 보존 |
 | 월급 확인 | 월별 근무시간과 기록 임금, 주휴수당 예상액 확인 |
-| 통계 분석 | 기간별 수입, 직업별 수입, 근무 패턴과 추이 |
+| 통계 분석 | 기간별 수입, 직업별 수입, 근무 패턴과 추이, 상세 수치 시각화 |
+| 공유 카드 | 개인 식별 정보와 임금을 제외한 근무 집계 이미지 저장·지원 기기 공유 |
+| 계산 도구 | 시급·근무시간·주휴수당, 등록 시급 불러오기, 명시적 확인 후 장부 연계 |
+| 권리 가이드·커뮤니티 | 150개 권리 가이드, 익명 질문·답변 및 반응 알림 |
 | CSV | 근무기록 및 통계 데이터 내보내기 |
 | PWA | 홈 화면 설치, 캐시된 앱 화면, 사용자 선택에 따른 버전 업데이트 |
 | 접근성·테마 | 모바일/데스크톱 대응, 라이트·다크 모드, 키보드 입력 |
@@ -149,7 +175,7 @@ CI=true REACT_APP_SIGUB_FIXTURE=1 npm test -- --watchAll=false --runInBand
 CI=true REACT_APP_SIGUB_FIXTURE=1 npm run build
 ```
 
-릴리스 검증 및 제한 사항은 [v0.2.0 릴리스 기록](docs/releases/v0.2.0.md)을 참조하세요.
+릴리스 검증 및 제한 사항은 [v0.2.2 릴리스 기록](docs/releases/v0.2.2.md)을 참조하세요. README 스크린샷은 `design/seo/capture-readme.py`로 현재 운영 버전을 확인한 후 갱신합니다.
 
 ## 변경 이력
 
