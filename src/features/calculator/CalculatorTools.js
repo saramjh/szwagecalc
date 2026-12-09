@@ -1,12 +1,11 @@
-import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from "react"
+import React,{useCallback,useEffect,useRef,useState} from "react"
 import RegisteredRateDialog from "./RegisteredRateDialog"
-import {createPortal} from "react-dom"
+import {Wallet} from "lucide-react"
 import {calculatorContent} from "./calculatorContent"
 import {mountCalculator} from "./calculatorController"
 import {queryEffectiveRate} from "../jobs/jobRepository"
 import {supabase} from "../../supabaseClient"
 import dayjs from "../../utils/dayjsUtils"
-const descriptions={"hourly-pay":"시급과 유급 근무시간으로 예상 임금을 계산합니다.","work-time":"출퇴근 시간에서 무급 휴게시간을 빼 계산합니다.","weekly-holiday-pay":"주 5일 통상근로 기준 예상 주휴수당을 계산합니다."}
 const tools=[["hourly-pay","시급 계산기"],["work-time","근무시간 계산기"],["weekly-holiday-pay","주휴수당 계산기"]]
 export default function CalculatorTools({route,navigate,jobs,userId,onCarry}){
  const kind=route.split("/")[1]||"hourly-pay"
@@ -16,16 +15,13 @@ export default function CalculatorTools({route,navigate,jobs,userId,onCarry}){
  const [jobId,setJobId]=useState("")
  const [rateStatus,setRateStatus]=useState("")
  const [busy,setBusy]=useState(false)
- const [rateSlot,setRateSlot]=useState(null)
  const [rateOpen,setRateOpen]=useState(false)
  const [rateApplied,setRateApplied]=useState("")
  const closeRate=()=>{invalidateRate();setRateOpen(false);setBusy(false);setRateStatus("")}
  const [rateDate,setRateDate]=useState(()=>dayjs().format("YYYY-MM-DD"))
  const content=calculatorContent[kind].replaceAll("로그인 없이 무료","예상 계산").replace("무료 장부에 기록하기","근무장부에 가져오기").replace("입력값 유지 · 로그인 후 확인하여 저장","근무일·직업을 확인한 뒤 직접 저장").replace("장부로 가져오는 값은 같은 탭에서 30분간 임시 보관되며 자동 저장하지 않습니다.","장부로 가져오기를 선택해도 직접 확인하여 저장하기 전까지 실제 근무기록은 변경되지 않습니다.")
- const [originalHeading,body]=content.split('<div class="tool-layout">')
- const heading=originalHeading.replace("시급·알바비 계산기","시급 계산기").replace(/<p class="seo-tool-lead">.*?<\/p>/,`<p class="seo-tool-lead">${descriptions[kind]}</p>`)
- const bodyMarkup=('<div class="tool-layout">'+body).replace(/<label for="(rate|holiday-rate)">([^<]+)<\/label>/,(_,id,label)=>`<div class="calculator-rate-label"><label for="${id}">${label}</label><span data-calculator-rate-slot></span></div>`)
- useLayoutEffect(()=>{setRateSlot(root.current?.querySelector("[data-calculator-rate-slot]")||null)},[kind])
+ const bodyMarkup='<div class="tool-layout">'+content.split('<div class="tool-layout">')[1]
+ const title=tools.find(([key])=>key===kind)[1]
  useEffect(()=>{
   const instance=mountCalculator(root.current,{onCarry:d=>callback.current(d),onNavigate:(href,s)=>{
    const target=tools.find(([key])=>href==="/"+key+"/")
@@ -50,10 +46,9 @@ export default function CalculatorTools({route,navigate,jobs,userId,onCarry}){
  }
  return <section className="v03-route-page calculator-workspace" aria-label="계산 도구">
   <div className="seo-page calculator">
-   <div className="calculator-heading" dangerouslySetInnerHTML={{__html:heading}}/>
+   <div className="calculator-heading"><div className="tool-heading"><div><p className="tool-kicker">시급이요 / 계산 도구</p><h1>{title}<span className="tool-period">.</span></h1></div><div className="calculator-heading-action">{kind!=="work-time"&&jobs.length>0?<button type="button" className="calculator-rate-trigger" title="등록 시급 사용" aria-label="등록 시급 사용" onClick={()=>{setRateStatus("");setRateOpen(true)}}><Wallet size={17} aria-hidden="true"/><span>등록 시급</span></button>:<span className="calculator-mode">예상 계산</span>}</div></div></div>
    <nav className="calculator-tabs" aria-label="계산 도구 선택">{tools.map(([key,title])=><button type="button" key={key} aria-current={kind===key?"page":undefined} onClick={()=>navigate("tools/"+key)}>{title}</button>)}</nav>
    <div key={kind} className="calculator-body" ref={root} dangerouslySetInnerHTML={{__html:bodyMarkup}}/>
-   {kind!=="work-time"&&jobs.length>0&&rateSlot&&rateSlot.closest(".calculator-body")===root.current&&createPortal(<button type="button" className="calculator-rate-trigger" onClick={()=>{setRateStatus("");setRateOpen(true)}}>등록 시급 사용</button>,rateSlot)}
    <span className="sr-only" role="status">{rateApplied}</span>
    {rateOpen&&kind!=="work-time"&&<RegisteredRateDialog jobs={jobs} jobId={jobId} setJobId={setJobId} rateDate={rateDate} setRateDate={setRateDate} busy={busy} status={rateStatus} onApply={loadRate} onClose={closeRate}/>}
   </div>
