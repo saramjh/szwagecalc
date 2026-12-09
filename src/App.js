@@ -18,7 +18,7 @@ const JobManagementModal = lazy(() => import("./components/JobManagementModal"))
 
 const AppContent = () => {
  const showToast=useToast()
- const {session,authReady,authFailed,handleGoogleLogin,handleLogout}=useAuthSession(showToast)
+ const {session,authReady,authFailed,oauthPending,handleGoogleLogin,handleLogout}=useAuthSession(showToast)
  const userId=session?.user?.id
  const {clearCache}=useReportCache()
  useEffect(()=>{clearCache()},[userId,clearCache])
@@ -36,7 +36,7 @@ const AppContent = () => {
 
  return (
   <>
-   {session && (
+   {session && !oauthPending && (
     <WorkspaceHeader onHome={handleGoHome}>
        {FIXTURE_BUILD&&<span className="v02-preview-label">미리보기 · 가상 데이터</span>}
        {QA_LOCAL&&<span className="v02-preview-label">운영 DB · 인증 검증</span>}
@@ -44,7 +44,7 @@ const AppContent = () => {
     </WorkspaceHeader>
    )}
    <div className="App bg-gradient-to-b from-cream-white to-gray-50 dark:from-deep-navy dark:to-charcoal-gray min-h-screen flex flex-col items-center justify-center px-4 py-6 pt-16 max-w-[390px] w-full mx-auto overflow-hidden">
-    {!authReady?<AuthPending/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
+    {(!authReady||oauthPending)?<AuthPending oauthPending={oauthPending}/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
 
 					<>
                         <CalendarView key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} />

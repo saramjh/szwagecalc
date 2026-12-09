@@ -1,4 +1,4 @@
-import {useState,useEffect} from "react"
+import {useState,useEffect,useRef} from "react"
 import {supabase} from "../../supabaseClient"
 import {FIXTURE_BUILD,QA_LOCAL} from "../../app/runtime"
 import {clearCalculatorDraft} from "../calculator/calculatorDraft"
@@ -7,6 +7,10 @@ export function useAuthSession(showToast){
   const [session,setSession]=useState(null)
   const [authReady,setAuthReady]=useState(false)
   const [authFailed,setAuthFailed]=useState(false)
+  const [oauthPending,setOauthPending]=useState(false)
+  const oauthInFlight=useRef(false)
+  const finishOAuth=()=>{oauthInFlight.current=false;setOauthPending(false)}
+  useEffect(()=>{const restore=e=>{if(e.persisted){oauthInFlight.current=false;setOauthPending(false)}};window.addEventListener("pageshow",restore);return()=>window.removeEventListener("pageshow",restore)},[])
   useEffect(()=>{
     let active=true,eventSeen=false,retryTimer=null
     const current=()=>active&&!eventSeen
@@ -35,16 +39,16 @@ export function useAuthSession(showToast){
     return ()=>{active=false;if(retryTimer!==null)clearTimeout(retryTimer);subscription.unsubscribe()}
   },[])
 
-	const handleGoogleLogin = async () => {
-		const { error } = await supabase.auth.signInWithOAuth({
-			provider: "google",
-            options: {
-                queryParams: { prompt: "select_account" },
-                ...(QA_LOCAL?{redirectTo:window.location.origin+"/"}:{})
-            }
-		})
-		if (error) console.error("Error logging in with Google:", error.message)
-	}
+  const handleGoogleLogin = async () => {
+    if(oauthInFlight.current)return
+    oauthInFlight.current=true;setOauthPending(true)
+    try{
+      const {data,error}=await supabase.auth.signInWithOAuth({provider:"google",options:{queryParams:{prompt:"select_account"},...(QA_LOCAL?{redirectTo:window.location.origin+"/"}:{})}})
+      if(error)throw error
+      // Supabase owns the redirect; no extra delay or manual token handling.
+      if(!data?.url)finishOAuth()
+    }catch(error){finishOAuth();showToast("Google 로그인에 연결하지 못했습니다. 다시 시도해 주세요.","error")}
+  }
 
 	const handleLogout = async () => {
         clearCalculatorDraft()
@@ -85,5 +89,5 @@ export function useAuthSession(showToast){
 		}
 	}
 
- return {session,authReady,authFailed,handleGoogleLogin,handleLogout}
+ return {session,authReady,authFailed,oauthPending,handleGoogleLogin,handleLogout}
 }

@@ -126,3 +126,17 @@ test("Google OAuth keeps the account chooser when login returns an error",async(
  expect(mockGoogleOAuth).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({queryParams:{prompt:"select_account"}})}))
  error.mockRestore()
 })
+
+test("OAuth connecting state prevents duplicate requests and recovers from failure or returning from provider",async()=>{
+ mockSubscribe.mockImplementation(()=>({data:{subscription:{unsubscribe:jest.fn()}}}))
+ mockGetSession.mockResolvedValue({data:{session:null},error:null})
+ const request=deferred();mockGoogleOAuth.mockReturnValueOnce(request.promise).mockResolvedValueOnce({data:{url:"https://provider.invalid"},error:null})
+ function Harness(){const {oauthPending,handleGoogleLogin}=useAuthSession(toast);return <><output>{oauthPending?"connecting":"idle"}</output><button onClick={handleGoogleLogin}>Google 로그인</button></>}
+ render(<Harness/>);await act(async()=>{})
+ act(()=>screen.getByRole("button",{name:"Google 로그인"}).click())
+ expect(screen.getByText("connecting")).toBeTruthy()
+ act(()=>screen.getByRole("button",{name:"Google 로그인"}).click());expect(mockGoogleOAuth).toHaveBeenCalledTimes(1)
+ await act(async()=>request.resolve({error:new Error("unavailable")}));expect(screen.getByText("idle")).toBeTruthy();expect(toast).toHaveBeenCalledWith(expect.any(String),"error")
+ await act(async()=>screen.getByRole("button",{name:"Google 로그인"}).click());expect(screen.getByText("connecting")).toBeTruthy()
+ act(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));expect(screen.getByText("idle")).toBeTruthy()
+})

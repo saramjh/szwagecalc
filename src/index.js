@@ -30,6 +30,7 @@ if (savedTheme === "dark" || (!savedTheme && systemPrefersDark)) {
 
 // React 17 스타일 렌더링으로 임시 변경
 ReactDOM.render(<App />, document.getElementById('root'));
+delete document.documentElement.dataset.sigubBoot;
 
 // Preserve explicit activation and never offer an update inside an editor.
 if (process.env.NODE_ENV === 'production' && !FIXTURE_BUILD) {

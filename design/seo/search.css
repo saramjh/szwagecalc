@@ -1,5 +1,5 @@
 /* Static search surfaces use the same ledger tokens, without loading React. */
-.seo-page{padding-block:20px 48px;min-height:70vh}
+.seo-page{padding:0;min-height:70vh;min-width:0}
 .seo-page .seo-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--muted);font-size:var(--type-label);margin:0 0 22px;overflow-wrap:anywhere}
 .seo-top-home{font-weight:650;font-size:var(--type-label);text-decoration:none;white-space:nowrap}
 .seo-page h1{font-size:clamp(1.5rem,4.6vw,2.4rem);font-weight:750;letter-spacing:-.045em;overflow-wrap:anywhere}
@@ -21,4 +21,4 @@
 #holiday-form select{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:8px}
 .seo-page output{display:block;overflow-wrap:anywhere}
 .seo-page .tool-result-panel output[data-invalid=true]{font-size:var(--type-section)}
-@media(max-width:700px){.seo-page{padding-block:12px 32px}.seo-page .seo-crumb{margin-bottom:16px}.seo-chapter{padding:20px 0}.seo-nav{gap:6px}.seo-nav a{padding:6px 9px}.seo-secondary{margin-left:0}#work-time-form,#holiday-form{padding:12px 0}.seo-page .tool-result-panel{padding:12px 0;border-left:0}}
+@media(max-width:700px){.seo-page{padding:0}.seo-page .seo-crumb{margin-bottom:16px}.seo-chapter{padding:20px 0}.seo-nav{gap:6px}.seo-nav a{padding:6px 9px}.seo-secondary{margin-left:0}#work-time-form,#holiday-form{padding:12px 0}.seo-page .tool-result-panel{padding:12px 0;border-left:0}}

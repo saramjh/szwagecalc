@@ -33,6 +33,10 @@ for p in paths:
  html=f.read_text();d=Page(html);pages[p]=d
  assert d.canon==[origin+p],(p,d.canon);assert 'noindex' not in d.meta.get('robots','').lower(),p;assert d.h1==1,(p,d.h1);assert d.t.strip() and d.t not in titles,(p,d.t);titles.add(d.t);assert len(d.meta.get('description',''))>=15,p
  assert d.schemas and all(x.get('@context')=='https://schema.org' for x in d.schemas),p
+ if p!='/':
+  assert all(x in html for x in ['workspace-header','workspace-viewport','v02-content','v02-sidebar']),p
+ if p in ('/hourly-pay/','/work-time/','/weekly-holiday-pay/'):
+  assert 'public-tool-workspace' in html and '/public-tools/scoped-tools.css' in html,p
  if p.startswith('/rights/'):
   assert 'workspace-header' in html and 'workspace-viewport' in html and 'public-rights-workspace' in html and 'v02-content' in html and 'v02-sidebar' in html and 'editorial-v2' in html and 'data-refinement="v03"' in html and '/public-tools/search.css' not in html,p
  if re.fullmatch(r'/rights/[a-z0-9-]+/',p):
