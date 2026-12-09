@@ -19,8 +19,8 @@ with sync_playwright() as p:
     assert q.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(key,w)
     if key in ['night-pay','overtime-pay','holiday-pay']:
      if key=='overtime-pay':
-      panel.get_by_label('오늘 이 근무 전 일한 시간(분)').fill('0');panel.get_by_label('이번 주 이미 일한 기본 근무시간(분)').fill('0')
-     if key=='holiday-pay':panel.get_by_label('이 휴일에 앞서 일한 시간(분)').fill('0')
+      panel.get_by_label('오늘 이 근무 전 일한 시간 시간').fill('0');panel.get_by_label('이번 주 이미 일한 기본 근무시간 시간').fill('0')
+     if key=='holiday-pay':panel.get_by_label('이 휴일에 앞서 일한 시간 시간').fill('0')
      panel.get_by_role('checkbox',name=re.compile('가산 조건을 확인')).check()
      expected={'night-pay':'144,000원','overtime-pay':'114,000원','holiday-pay':'168,000원'}[key]
      expect(panel.locator('.payroll-breakdown').last.locator('div:last-child dd')).to_have_text(expected)

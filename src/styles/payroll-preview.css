@@ -151,3 +151,29 @@ html[data-refinement=v03] .additional-receipt-total{font-size:var(--type-title);
 html[data-refinement=v03] .additional-receipt-summary .payment-compare-line{grid-template-columns:max-content minmax(0,1fr) max-content}
 html[data-refinement=v03] .additional-receipt-summary .payroll-breakdown dt small{display:block}
 html[data-refinement=v03] .additional-receipt-summary .payroll-breakdown dd{white-space:nowrap}
+
+/* Human time units; shared for job schedules and actual duration inputs. */
+html[data-refinement=v03] .contract-schedule{display:grid;gap:12px;min-width:0}
+html[data-refinement=v03] .duration-field{display:grid;min-width:0;gap:6px}
+html[data-refinement=v03] .duration-title{font-size:var(--type-label);line-height:1.4}
+html[data-refinement=v03] .duration-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+html[data-refinement=v03] .duration-pair>label{display:flex!important;align-items:center;gap:4px;min-width:0;margin:0!important;padding:0!important}
+html[data-refinement=v03] .duration-pair>label>input{flex:1 1 0;width:0!important;min-width:0!important;max-width:100%!important;text-align:center;padding-inline:4px!important;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+html[data-refinement=v03] .duration-pair input::-webkit-inner-spin-button,html[data-refinement=v03] .duration-pair input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+html[data-refinement=v03] .duration-pair>label>span{flex:none;font-size:var(--type-caption);color:var(--muted);white-space:nowrap}
+html[data-refinement=v03] .contract-weekday-list{display:grid;gap:8px}
+html[data-refinement=v03] .contract-day-row{display:grid;grid-template-columns:max-content minmax(0,1fr) 52px;gap:8px;align-items:center;min-width:0}
+html[data-refinement=v03] .contract-day-name{font-weight:600;font-size:var(--type-label);white-space:nowrap}
+html[data-refinement=v03] .contract-day-toggle{border:1px solid var(--line);background:var(--tint);color:var(--accent);border-radius:var(--radius-control);min-height:44px;padding:0 4px;font-size:var(--type-control);white-space:nowrap}
+html[data-refinement=v03] .contract-day-toggle[aria-pressed=true]{background:var(--soft);color:var(--muted)}
+html[data-refinement=v03] .contract-day-row[data-off=true] .duration-pair input{color:var(--muted)}
+html[data-refinement=v03] .contract-week-total{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;background:var(--soft);border-radius:var(--radius-control);font-size:var(--type-label);min-width:0}
+html[data-refinement=v03] .contract-week-total strong{color:var(--accent);font-variant-numeric:tabular-nums;text-align:right}
+html[data-refinement=v03] .contract-day-picker{display:grid;gap:8px}
+html[data-refinement=v03] .schedule-preset,html[data-refinement=v03] .duration-reset{justify-self:start;min-height:44px}
+html[data-refinement=v03] .premium-prior-fields .payroll-fields{grid-template-columns:minmax(0,1fr)}
+html[data-refinement=v03] .premium-rest-row>.duration-field{grid-column:1/-1}
+@media(max-width:360px){html[data-refinement=v03] .contract-day-row{grid-template-columns:40px minmax(0,1fr) 42px;gap:5px}html[data-refinement=v03] .contract-day-row .duration-pair{gap:4px}html[data-refinement=v03] .contract-day-row .duration-pair>label{gap:2px}}
+html[data-refinement=v03] .break-rule-editor{display:grid;gap:10px;padding-block:12px;border-bottom:1px solid var(--line);min-width:0}
+html[data-refinement=v03] .advanced-tool-form>.payroll-fields>label{grid-row:auto;grid-template-rows:none}
+html[data-refinement=v03] .contract-day-row>button.contract-day-toggle{height:44px!important;min-height:44px!important;max-height:none!important}

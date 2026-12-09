@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react"
 // 🚀 트리셰이킹 최적화: 개별 import
 import { PlusIcon, Trash2Icon } from "lucide-react"
+import DurationFields from "../features/payroll/DurationFields"
 import { DEFAULT_BREAK_POLICIES, createBreakPolicy, validateBreakPolicies, formatBreakTime } from "../utils/breakTime"
 
 /**
@@ -164,58 +165,12 @@ const BreakTimePolicyManager = ({
 
               <div className="ledger-policy-rules space-y-2 max-h-40 overflow-y-auto">
                 {localPolicies.map((policy, index) => (
-                  <div key={index} className="grid grid-cols-12 gap-2 items-center">
-                    {/* 최소 시간 */}
-                    <div className="col-span-3">
-                      <input
-                        type="number"
-                        value={policy.minHours}
-                        onChange={(e) => handlePolicyChange(index, 'minHours', e.target.value)}
-                        className="w-full px-1 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-mint-green bg-cream-white dark:bg-charcoal-gray text-dark-navy dark:text-white"
-                        min="0"
-                        step="0.5"
-                      />
-                    </div>
-
-                    <div className="col-span-1 text-center text-xs text-medium-gray">~</div>
-
-                    {/* 최대 시간 */}
-                    <div className="col-span-3">
-                      <input
-                        type="number"
-                        value={policy.maxHours}
-                        onChange={(e) => handlePolicyChange(index, 'maxHours', e.target.value)}
-                        className="w-full px-1 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-mint-green bg-cream-white dark:bg-charcoal-gray text-dark-navy dark:text-white"
-                        min="0"
-                        step="0.5"
-                      />
-                    </div>
-
-                    <div className="col-span-1 text-center text-xs text-medium-gray">→</div>
-
-                    {/* 휴게시간 */}
-                    <div className="col-span-3">
-                      <input
-                        type="number"
-                        value={policy.breakMinutes}
-                        onChange={(e) => handlePolicyChange(index, 'breakMinutes', e.target.value)}
-                        className="w-full px-1 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-mint-green bg-cream-white dark:bg-charcoal-gray text-dark-navy dark:text-white"
-                        min="0"
-                        step="5"
-                      />
-                    </div>
-
-                    {/* 삭제 버튼 */}
-                    <div className="col-span-1 flex justify-center">
-                      {localPolicies.length > 1 && (
-                        <button
-                          onClick={() => handleDeletePolicy(index)}
-                          className="p-1 text-coral-pink hover:bg-red-100 dark:hover:bg-red-900 rounded transition-colors"
-                        >
-                          <Trash2Icon size={12} />
-                        </button>
-                      )}
-                    </div>
+                  <div key={index} className="break-rule-editor">
+                    <div className="payment-section-title"><strong>휴게시간 규칙 {index+1}</strong>{localPolicies.length>1&&<button type="button" className="ledger-icon-action ledger-danger" aria-label={'휴게 규칙 '+(index+1)+' 삭제'} onClick={()=>handleDeletePolicy(index)}><Trash2Icon size={16}/></button>}</div>
+                    <DurationFields label={'규칙 '+(index+1)+' · 출퇴근 시간 이상'} value={Math.round(policy.minHours*60)} max={Math.max(1440,Math.round(policy.minHours*60))} onChange={v=>handlePolicyChange(index,'minHours',Number(v)/60)}/>
+                    <DurationFields label={'규칙 '+(index+1)+' · 출퇴근 시간 미만'} value={Math.round(policy.maxHours*60)} max={Math.max(1440,Math.round(policy.maxHours*60))} onChange={v=>handlePolicyChange(index,'maxHours',Number(v)/60)}/>
+                    <DurationFields label={'규칙 '+(index+1)+' · 쉬는 시간'} value={policy.breakMinutes} max={1439} onChange={v=>handlePolicyChange(index,'breakMinutes',v)}/>
+                    {!validateBreakPolicies(localPolicies)&&<p className="shift-hint" role="status">시간 범위와 휴게시간을 확인해 주세요. 아직 변경값이 반영되지 않았어요.</p>}
                   </div>
                 ))}
 
