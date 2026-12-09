@@ -46,7 +46,14 @@ export function useCommunityPage(connection,action,args){
   const token=scope.current
   const result=await communityRequest(client,connection.userId,actionName,payload)
   if(scope.current!==token||keyRef.current!==key)throw new Error("화면이 변경되었습니다.")
-  refresh();return result
+  // A successful post belongs at the end of a chronological detail/article
+  // stream. Keep the confirmed projection visible even after a 30-row page;
+  // merge by id on subsequent pagination instead of dropping the new reply.
+  if(actionName==="post"&&["detail","article"].includes(action)&&result.entry){
+   setState(prev=>prev.key===key&&!prev.loading?{...prev,entries:[...new Map([...prev.entries,result.entry].map(e=>[e.id,e])).values()]}:prev)
+   if(visible.loading)refresh()
+  }else refresh()
+  return result
  }
  return {...visible,refresh,more,mutate}
 }

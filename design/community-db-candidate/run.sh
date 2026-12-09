@@ -36,6 +36,7 @@ INSERT INTO public.work_records VALUES(1,96000);
 RESET ROLE;
 SQL
 PGUSER=postgres "$BIN/psql" -X -v ON_ERROR_STOP=1 -q -f "$ROOT/schema.sql"
+PGUSER=postgres "$BIN/psql" -X -v ON_ERROR_STOP=1 -q -f "$ROOT/r85_threaded_replies.sql"
 if [[ "${1:-}" == "--serve" ]]; then
   python3 -u "$ROOT/serve_qa.py" "$2" "$3"
 else

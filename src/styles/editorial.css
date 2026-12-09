@@ -158,3 +158,12 @@ html[data-refinement=v03] .rights-case-filter label{display:inline-flex;align-it
 html[data-refinement=v03] .rights-case-filter input{accent-color:var(--accent);width:17px;height:17px}
 html[data-refinement=v03] .editorial-case-type{color:var(--muted);font-size:var(--type-meta)}
 html[data-refinement=v03] .rights-case p+p{margin-top:10px}
+
+/* Threaded community replies reuse the existing editorial row/composer. */
+html[data-refinement=v03] .community-thread-entry{min-width:0}
+html[data-refinement=v03] .community-thread-child{margin-inline-start:var(--space-4);padding-inline-start:var(--space-3);border-inline-start:2px solid var(--line)}
+html[data-refinement=v03] .rights-reply .community-reply-to,html[data-refinement=v03] .rights-question-detail .community-reply-to{display:flex;align-items:center;gap:var(--space-1);color:var(--muted);font-size:var(--type-caption);font-weight:500;margin:0 0 var(--space-2)}
+html[data-refinement=v03] .community-reply-action{display:inline-flex;align-items:center;min-height:44px;padding-inline:var(--space-2);background:transparent;color:var(--accent);font-size:var(--type-label);font-weight:600;border-radius:var(--control-radius)}
+html[data-refinement=v03] .community-reply-action:hover,html[data-refinement=v03] .community-reply-action[aria-expanded=true]{background:var(--tint)}
+html[data-refinement=v03] .community-thread-entry>.rights-compose{margin-block:var(--space-2) var(--space-4)}
+@media(max-width:700px){html[data-refinement=v03] .community-thread-child{margin-inline-start:var(--space-2);padding-inline-start:var(--space-2)}}

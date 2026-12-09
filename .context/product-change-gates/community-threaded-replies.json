@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "project_root": "/Users/ojihun/DEV/szwagecalc-release-r34/.context/r77-public-source",
+  "task": "community-threaded-replies",
+  "requested_user_job": "댓글 및 답변에 대댓글 작성, 한 단계 시각적 들여쓰기, 실제 답글 수신자 알림과 해당 댓글 바로가기, 기존 신고·삭제·관리 기능 유지.",
+  "decision": "LEAF_EXTENSION",
+  "ui_change": true,
+  "baseline": {
+    "kind": "existing_local",
+    "runtime_url": "http://127.0.0.1:4279/ (isolated synthetic QA; R83 existing authenticated community components unchanged in rc23)",
+    "observed_at": "2026-12-09T04:05:11.341083+00:00",
+    "desktop_evidence_file": ".context/product-change-gates/evidence/community-replies/baseline-1440.png",
+    "mobile_evidence_file": ".context/product-change-gates/evidence/community-replies/baseline-390.png",
+    "current_user_flow": "Existing ServerThread/ServerDiscussion flat answers/comments. Inline report or own deletion only. Bottom composer creates root-level answer/comment. Activity only question-owner direct answers. R83 production function hashes verified.",
+    "first_viewport_and_viewer_constraints": "Use existing reply rows, privacy-confirmed composer and unread badge; no new panel or route. One visual indent at any logical reply depth. Existing UI baseline captured on synthetic isolated PG.",
+    "release_lineage": "rc23 bd0b329 deployed Pages 48217033381; current source ddf0c34; live R83 dispatch md5 069a0f61c754de5781e137aa4b8160e7."
+  },
+  "existing_surfaces": [
+    {
+      "surface": "Question detail and rights article comments",
+      "user_question": "Can I reply to a specific comment?",
+      "code_or_component_owner": "RightsCommunity.js ServerPost, ServerDiscussion, ServerThread, CommunityComposer",
+      "existing_capability": "Flat reply list, anonymous alias, privacy-confirmed composer, report/delete",
+      "intended_change": "Add inline reply composer and group replies by parent; preserve original actions."
+    },
+    {
+      "surface": "Community DB and inbox",
+      "user_question": "Can the actual recipient get a notification and open the reply?",
+      "code_or_component_owner": "community_dispatch, community_activity, community_visible_activity, community_project, communityServer.js",
+      "existing_capability": "Question-owner direct-answer notifications, strict projections, idempotent requests, thread locks.",
+      "intended_change": "Nullable parent_id, same-thread visible-parent validation and exact recipient; versioned projection and inbox for old-client compatibility."
+    }
+  ],
+  "recursion_answers": {
+    "unmet_task_vs_existing": "Flat list cannot identify recipient or reply relationship.",
+    "correct_surface_owner": "Extend existing post model, RPC and shared existing reply composer/inbox.",
+    "duplication_across_surfaces": "No new board or storage system. Same post kinds and admin operations.",
+    "smallest_alternative": "Add nullable parent_id; use v2 action namespace through existing authenticated RPC with backward-compatible legacy projection.",
+    "mobile_and_accessibility_impact": "Single-level indent with exact parent alias label, accessible inline reply button and existing form; avoid recursive horizontal indentation.",
+    "regression_and_rights": "No anonymous grants, no raw account identity, no global author key. Enforce same thread, visible parent, kind, existing rate limit, consent, idempotency, moderation and report rules. Hidden/deleted parent body never projected; retain independent child content."
+  },
+  "recursion_rounds": [
+    {
+      "challenge": "Old cached PWA strict decoder rejects new fields.",
+      "evidence": "communityServer.js rejects unknown projection keys; existing public.community_action called by deployed app.",
+      "revised_decision": "New v2 action names for decorated reads/post/inbox; legacy response shape and notifications remain compatible."
+    },
+    {
+      "challenge": "Nested replies could notify wrong root owner or reveal hidden/deleted parent.",
+      "evidence": "Existing activity joins question owner; admin and moderation restore insert root owner notification.",
+      "revised_decision": "New reply notification to actual visible parent owner only, exact recipient validation for v2 inbox, no self-notify, hide parent alias and body if not visible; legacy notifications stay direct-root only."
+    }
+  ],
+  "duplication_audit": [
+    {
+      "proposed_feature": "Threaded reply UI and recipient notification",
+      "existing_owner_or_none": "Existing RightsCommunity and private community_dispatch/activity tables",
+      "verdict": "EXTEND_EXISTING",
+      "evidence_and_reason": "Same posts and existing composer, aliases, inbox, moderation; no separate community."
+    }
+  ],
+  "design_fit": {
+    "existing_design_source": "Existing editorial rights reply rows and composer in R83 baseline",
+    "shared_components_to_reuse": [
+      "ServerPost",
+      "CommunityComposer",
+      "UnreadReply",
+      "PostActions",
+      "useCommunityPage",
+      "community activity badge"
+    ],
+    "language_and_content_rules": "Short 답글 달기, 익명 N에게 답글 labels; preserve privacy consent and content warnings.",
+    "desktop_mobile_composition": "One indent on nested entries, parent label, inline composer; retain existing layout and navigation.",
+    "first_viewport_impact": "Small per-comment action only; composer opens on demand."
+  },
+  "change_plan": {
+    "touchpoints": [
+      "design/community-db-candidate/r85_threaded_replies.sql",
+      "design/community-db-candidate/run.sh",
+      "design/community-db-candidate/test_contract.py",
+      "src/features/community/communityServer.js",
+      "src/features/community/RightsCommunity.js",
+      "src/styles/editorial.css"
+    ],
+    "before_flow": "All replies flat, question-owner notification only.",
+    "after_flow": "Reply to any visible answer/comment; one indent and exact target label; parent receives unread notification and opens exact target; old app retains legacy shape.",
+    "smallest_diff_rationale": "Additive column, guarded functions, existing RPC and post kinds, no route changes.",
+    "rejected_alternatives": [
+      "Duplicate reply table and moderation system",
+      "Expose private identity",
+      "Recursive multi-level indentation",
+      "Change legacy response fields"
+    ],
+    "regression_risks": [
+      "Cross-thread forgery, hidden parent, idempotency with altered parent, self-notification, old PWA compatibility, pagination, parent deleted, admin hide/restore, anonymous denial"
+    ],
+    "new_routes": [],
+    "new_route_reason": ""
+  },
+  "owner_override": {
+    "exact_direct_quote": "",
+    "message_source": "",
+    "target": ""
+  },
+  "verification": {
+    "tests_run_with_result": [
+      "Local real PostgreSQL 17: 21/21 contract tests; original 19 tests plus nested question and article comment replies with exact recipients, legacy compatibility, idempotency, wrong-thread/kind/deleted-parent rejection, hide/restore, read authorization, no self-notification.",
+      "Jest: 46 suites, 411/411 tests passed. Inline composer tests ensure parent binding and consent; strict projection tests and stable reply ordering.",
+      "Production and isolated public demo builds and synthetic community QA build passed; git diff --check passed.",
+      "Actual synthetic A/B Chromium + PostgreSQL smoke: 5/5 flows, no JS errors."
+    ],
+    "desktop_browser_result": "PASS: local synthetic QA Chromium 1440x900, A opens inline reply composer, consent gates submit, new reply shown indented with exact anonymous parent label, B only receives notification. Screenshot visually reviewed.",
+    "mobile_browser_result": "PASS: local synthetic Chromium 390x844 notification opens exact reply and parent; B replies to nested reply, both descendants use one visual indentation. 320x740 dark guide comment reply and 390px guide notification navigation. No horizontal overflow. Screenshots visually reviewed.",
+    "cross_surface_regression_result": "PASS: same post kinds and moderation actions; old API projection unchanged, legacy root-answer inbox remains available; no new public grants, no actual account data used in QA. Production baseline before migration: posts2 threads1 activity1 reports0 registry150 work_records362 auth.users14 moderators1, anon RPC false and direct authenticated posts false. Migration SHA256 e80baf1969c5c2615527885314326d490f8017b0cff428b85141e62fb529b646",
+    "actual_release_lineage_result": "Verified local rc24 candidate against live R83 function hash 069a0f61c754de5781e137aa4b8160e7; release deployment pending.",
+    "final_status": "PASS"
+  }
+}

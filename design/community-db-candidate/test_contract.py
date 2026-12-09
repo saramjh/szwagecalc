@@ -260,3 +260,81 @@ def backoffice():
  admin(M,'admin_restore',payload,error='22023')
 test('backoffice permissions, audit, report resolution, stale atomic bulk trash, restore, owner scrub, normalized blockword',backoffice)
 print(json.dumps({'checks':len(checks),'results':checks,'scope':'local PG17 synthetic accounts only'}))
+
+# R85: independent synthetic users, not real accounts; legacy and versioned
+# contracts share the same persisted rows and existing moderation operations.
+X,Y,Z=[str(uuid.uuid4()) for _ in range(3)]
+sql("INSERT INTO auth.users(id) VALUES "+','.join("("+lit(v)+")" for v in (X,Y,Z))+";")
+def post_v2(user,kind,**kw):
+ d={'kind':kind,'request_id':str(uuid.uuid4()),'body':'대댓글 합성 검증입니다.','confirmed':True,**kw}
+ e=rpc(user,'v2_post',d)['entry']
+ assert not any(v in json.dumps(e) for v in (X,Y,Z))
+ return e,d
+def replies():
+ q,_=post_v2(X,'question',title='대댓글 검증',topic='기타')
+ t=q['thread_id']
+ a,_=post_v2(Y,'answer',thread_id=t)
+ assert a['parent_id'] is None and a['parent_alias_no'] is None
+ assert rpc(X,'v2_activity_count')=={'count':1}
+ assert rpc(X,'v2_activity_read',{'post_id':a['id']})=={'read':True}
+ b,d=post_v2(Z,'answer',thread_id=t,parent_id=a['id'])
+ assert b['parent_id']==a['id'] and b['parent_alias_no']==a['alias_no']
+ assert rpc(Y,'v2_activity_count')=={'count':1}
+ assert rpc(X,'v2_activity_count')=={'count':0}
+ assert rpc(Y,'activity_count')=={'count':0}
+ assert rpc(Z,'v2_post',d)['entry']['id']==b['id']
+ rpc(Z,'v2_post',{**d,'parent_id':None},error='22023')
+ assert rpc(Y,'v2_activity_count')=={'count':1}
+ target=rpc(Y,'v2_activity_target',{'thread_id':t,'post_id':b['id']})['entries']
+ assert [p['id'] for p in target]==[a['id'],b['id']] and target[0]['is_mine'] and target[1]['is_unread']
+ rpc(X,'v2_activity_target',{'thread_id':t,'post_id':b['id']},error='42501')
+ rpc(X,'v2_activity_read',{'post_id':b['id']},error='42501')
+ assert rpc(Y,'v2_activity_read',{'post_id':b['id']})=={'read':True}
+ assert rpc(Y,'v2_activity_read',{'post_id':b['id']})=={'read':True}
+ assert rpc(Y,'v2_activity_count')=={'count':0}
+ c,_=post_v2(X,'answer',thread_id=t,parent_id=b['id'])
+ assert c['parent_id']==b['id'] and rpc(Z,'v2_activity_count')=={'count':1}
+ own,_=post_v2(Z,'answer',thread_id=t,parent_id=b['id'])
+ assert rpc(Z,'v2_activity_count')=={'count':1}
+ legacy=rpc(Y,'detail',{'thread_id':t})['entries']
+ assert all('parent_id' not in e and 'parent_alias_no' not in e for e in legacy)
+ assert len(legacy)==5
+ # Reject cross-thread/parent-kind forgery, including question masquerading as nested target.
+ q2,_=post_v2(Y,'question',title='다른 스레드',topic='기타')
+ for parent,thread in [(a['id'],q2['thread_id']),(q['id'],t),(str(uuid.uuid4()),t)]:
+  rpc(Z,'v2_post',{'kind':'answer','thread_id':thread,'parent_id':parent,'body':'검증','confirmed':True,'request_id':str(uuid.uuid4())},error='42501')
+ rpc(Z,'v2_post',{'kind':'question','title':'잘못된 답글','topic':'기타','parent_id':a['id'],'body':'검증','confirmed':True,'request_id':str(uuid.uuid4())},error='22023')
+ # Existing reports and moderator actions work unchanged; hidden parent suppresses activity and alias.
+ rpc(X,'report',{'post_id':b['id'],'reason':'spam'})
+ rpc(M,'moderate',{'post_id':b['id'],'status':'hidden','reason':'spam'})
+ assert rpc(Z,'v2_activity_count')=={'count':0}
+ projected=next(e for e in rpc(X,'v2_detail',{'thread_id':t})['entries'] if e['id']==c['id'])
+ assert projected['parent_id']==b['id'] and projected['parent_alias_no'] is None
+ rpc(Y,'v2_post',{'kind':'answer','thread_id':t,'parent_id':b['id'],'body':'검증','confirmed':True,'request_id':str(uuid.uuid4())},error='42501')
+ row=next(e for e in admin(M,'admin_list',{'filter':'hidden'})['entries'] if e['id']==b['id'])
+ admin(M,'admin_show',{'posts':[{'id':b['id'],'revision':row['revision']}],'reason':'복원 검증'})
+ assert rpc(Z,'v2_activity_count')=={'count':1}
+ assert rpc(X,'v2_activity_count')=={'count':0}
+ rpc(Z,'delete',{'post_id':b['id']})
+ assert rpc(Z,'v2_activity_count')=={'count':0}
+ projected=next(e for e in rpc(X,'v2_detail',{'thread_id':t})['entries'] if e['id']==c['id'])
+ assert projected['parent_alias_no'] is None
+ assert sql("SELECT body='' FROM sigub_private.community_posts WHERE id="+lit(b['id']))=='t'
+test('nested question replies, exact recipient, idempotency, cross-thread rejection, legacy compatibility, hide/restore/delete',replies)
+def guide_replies():
+ a,_=post_v2(Y,'comment',article_id='rest-time-001')
+ b,d=post_v2(X,'comment',article_id='rest-time-001',parent_id=a['id'])
+ assert b['kind']=='comment' and b['parent_id']==a['id']
+ assert rpc(Y,'v2_activity_count')=={'count':1}
+ item=rpc(Y,'v2_activity')['entries'][0]
+ assert item['target_post_id']==b['id'] and item['title']=='권리 가이드 댓글'
+ entries=rpc(Y,'v2_activity_target',{'thread_id':a['thread_id'],'post_id':b['id']})['entries']
+ assert [p['id'] for p in entries]==[a['id'],b['id']] and entries[1]['article_id']=='rest-time-001'
+ assert rpc(Y,'v2_activity_read',{'post_id':b['id']})=={'read':True}
+ rpc(X,'v2_post',{**d,'request_id':str(uuid.uuid4()),'article_id':'contract'},error='42501')
+ rpc(X,'v2_article',{'article_id':'rest-time-001'},expected=Y,error='42501')
+ rpc(None,'v2_activity_count',error='42501',role='anon')
+ sql("SET ROLE authenticated; SELECT sigub_private.community_dispatch_v2(gen_random_uuid(),'activity_count','{}');",'42501')
+ assert rpc(Y,'v2_activity_count')=={'count':0}
+test('article comment replies, private activity target, article isolation and RPC authorization',guide_replies)
+print(json.dumps({'checks':len(checks),'scope':'local PG17 synthetic identities only','r85':'PASS'},ensure_ascii=False))

@@ -3,11 +3,12 @@ import functools,http.server,json,os,pathlib,subprocess,sys
 ROOT=pathlib.Path(sys.argv[1]).resolve()
 PORT=int(sys.argv[2])
 assert (ROOT/'index.html').is_file()
-assert ROOT.name in {'r43-community-qa-build','r44-community-qa-build','r64-community-qa-build','r66-community-qa-build','r68-community-qa-build','r83-community-qa-build'}
+assert ROOT.name in {'r43-community-qa-build','r44-community-qa-build','r64-community-qa-build','r66-community-qa-build','r68-community-qa-build','r83-community-qa-build','r85-community-qa-build'}
 assert pathlib.Path(os.environ['PGHOST']).name.startswith('sigub-community.')
 assert os.environ['PGUSER']=='recovery_admin'
 IDS={'a':'00000000-0000-0000-0000-0000000000a1','b':'00000000-0000-0000-0000-0000000000a2','moderator':'00000000-0000-0000-0000-0000000000a3'}
 ACTIONS={'list','detail','article','mine','queue','capabilities','post','delete','report','moderate','appeal','activity','activity_count','activity_target','activity_read','admin_list','admin_words','admin_audit','admin_author','admin_block_add','admin_block_remove','admin_trash','admin_restore','admin_hide','admin_show','admin_purge','admin_resolve'}
+ACTIONS|={'v2_'+a for a in ('list','detail','article','mine','queue','post','activity','activity_count','activity_target','activity_read')}
 BIN=os.environ['PG_BIN']+'/psql'
 def query(sql):
  return subprocess.run([BIN,'-XAtq','-v','ON_ERROR_STOP=1'],input=sql,text=True,capture_output=True,timeout=15)

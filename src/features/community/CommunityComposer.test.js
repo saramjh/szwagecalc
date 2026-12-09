@@ -35,3 +35,20 @@ test("checking an empty or identifiable draft never enables submission",()=>{
  fireEvent.click(checkbox());expect(button()).toBeDisabled()
  expect(screen.getByText("이메일 정보를 지운 뒤 다시 확인하세요.")).toBeInTheDocument()
 })
+
+test.each(["answer","comment"])("inline reply composer preserves confirmation and binds exact %s target",async kind=>{
+ const {ThreadedReplies}=require("./RightsCommunity")
+ const page={mutate:jest.fn().mockResolvedValue({})},connection={client:{},userId:"synthetic",qa:true}
+ const entry={id:"reply-target",threadId:"thread-target",articleId:kind==="comment"?"rest-time-001":null,kind,title:"",topic:"",body:"원댓글",status:"visible",aliasNo:2,isMine:false,date:"2026-12-09"}
+ render(<ThreadedReplies entries={[entry]} page={page} connection={connection} postingOpen/>)
+ fireEvent.click(screen.getByRole("button",{name:"답글 달기"}))
+ expect(screen.getByRole("heading",{name:"익명 2에게 답글 작성"})).toBeInTheDocument()
+ fireEvent.change(screen.getByLabelText("답글"),{target:{value:"대댓글 검증 내용"}})
+ expect(screen.getByRole("button",{name:"답글 등록"})).toBeDisabled()
+ fireEvent.click(screen.getByRole("checkbox"))
+ await act(async()=>fireEvent.click(screen.getByRole("button",{name:"답글 등록"})))
+ expect(page.mutate).toHaveBeenCalledTimes(1)
+ expect(page.mutate).toHaveBeenCalledWith("post",expect.objectContaining({kind,parent_id:entry.id,confirmed:true,...(kind==="answer"?{thread_id:entry.threadId}:{article_id:entry.articleId})}))
+ expect(screen.queryByRole("heading",{name:"익명 2에게 답글 작성"})).not.toBeInTheDocument()
+ expect(screen.getByText("답글을 등록했습니다.")).toBeInTheDocument()
+})
