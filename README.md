@@ -10,16 +10,18 @@
 
 | 구분 | 버전 | 상태 |
 | --- | --- | --- |
-| 운영 서비스 | 0.2.2 | 반응형 UI 개선 · [릴리스 기록](docs/releases/v0.2.2.md) |
-| 직전 정식 버전 | 0.2.1 | [UX 개선](docs/releases/v0.2.1.md) |
+| 운영 서비스 | 0.2.3 | 모바일 입력 안정화 · [릴리스 기록](docs/releases/v0.2.3.md) |
+| 직전 정식 버전 | 0.2.2 | [반응형 UI 개선](docs/releases/v0.2.2.md) |
 | 정식 전환 기준 | 0.2.0 | [근무장부 개선](docs/releases/v0.2.0.md) |
 | 이전 버전 | 0.1.0 계열 | 이전 운영 버전 |
 
 아래 화면은 **2026년 12월 9일 v0.2.2 운영 사이트**에서 캡처했습니다. 로그인 화면은 격리된 가상 계정(`/demo/`)의 근무기록을 사용하며 개인 정보는 포함하지 않습니다. 공개 권리 가이드와 소개 화면은 실제 공개 페이지입니다.
 
-[최신 릴리스](https://github.com/saramjh/szwagecalc/releases/tag/v0.2.2) · [운영 배포 검증](https://github.com/saramjh/szwagecalc/actions/runs/48285067281) · [현재 버전](https://sigub.kr/version.json)
+[최신 릴리스](https://github.com/saramjh/szwagecalc/releases/tag/v0.2.3) · [운영 배포 검증](https://github.com/saramjh/szwagecalc/actions/runs/48285067281) · [현재 버전](https://sigub.kr/version.json)
 
 ## 최신 변경사항
+
+- **v0.2.3 (2026-12-09)**: 작은 모바일 화면에서 근무일·직업 선택을 세로 배치하고 날짜/시간/선택 컨트롤의 공통 크기 제한을 적용했습니다. [릴리스 기록](docs/releases/v0.2.3.md).
 
 - **v0.2.2 (2026-12-09)**: 데스크톱 그래프 기준선 정렬, 모바일 시간 입력 겹침 해결, 모바일 하단 메뉴 5개 및 프로필 메뉴 이동. [릴리스 기록](docs/releases/v0.2.2.md).
 
@@ -175,9 +177,11 @@ CI=true REACT_APP_SIGUB_FIXTURE=1 npm test -- --watchAll=false --runInBand
 CI=true REACT_APP_SIGUB_FIXTURE=1 npm run build
 ```
 
-릴리스 검증 및 제한 사항은 [v0.2.2 릴리스 기록](docs/releases/v0.2.2.md)을 참조하세요. README 스크린샷은 `design/seo/capture-readme.py`로 현재 운영 버전을 확인한 후 갱신합니다.
+릴리스 검증 및 제한 사항은 [v0.2.3 릴리스 기록](docs/releases/v0.2.3.md)을 참조하세요. README 스크린샷은 `design/seo/capture-readme.py`로 현재 운영 버전을 확인한 후 갱신합니다.
 
 ## 변경 이력
+
+- **0.2.3 (2026-12-09)**: [모바일 입력 안정화](docs/releases/v0.2.3.md).
 
 - **0.2.2 (2026-12-09)**: [반응형 UI 개선](docs/releases/v0.2.2.md).
 
