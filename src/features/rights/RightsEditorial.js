@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from "react"
 import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X,Clock3,ReceiptText,FileText,ShieldCheck,CalendarDays} from "lucide-react"
 import {rightsTips,reviewedAt,nextTip} from "./rightsTips"
-import {dailyFeaturedArticle,featuredOrder} from "./rightsFeatured"
+import {dailyFeaturedArticle} from "./rightsFeatured"
 import {searchRightsArticles} from "./rightsSearch"
 import {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice,rightsPageNumbers} from "./rightsPagination"
 
@@ -51,12 +51,22 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
  const totalPages=Math.max(1,Math.ceil(results.length/RIGHTS_PAGE_SIZE))
  const currentPage=Math.min(Math.max(1,page),totalPages)
  const slice=rightsPageSlice(results,currentPage)
- const showFeature=!query.trim()&&!caseOnly&&currentPage===1&&slice.length>0
+ const showFeature=!query.trim()&&(!caseOnly||category!=="전체")&&currentPage===1&&slice.length>0
  const [publicFeaturedId,setPublicFeaturedId]=useState(featuredId)
  useEffect(()=>{if(publicLinks)setPublicFeaturedId(dailyFeaturedArticle(rightsPageSlice(rightsTips,1))?.id)},[publicLinks])
  const daily=showFeature?(category==="전체"&&publicFeaturedId?slice.find(t=>t.id===publicFeaturedId)||dailyFeaturedArticle(slice):dailyFeaturedArticle(slice)):null
- const ordered=showFeature?featuredOrder(slice,daily):slice
+ const ordered=showFeature?slice.filter(t=>t.id!==daily?.id):slice
  const unfiltered=category==="전체"&&!caseOnly&&!query.trim()
+ const renderStory=(t,featured=false)=>{
+  return <EditorialRouteLink key={t.id} publicLinks={publicLinks} navigate={navigate} route={"rights/"+t.id} data-article-id={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"}>
+       <div className="editorial-index-copy">
+        <small><span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
+        <strong>{t.headline}</strong><p>{featured?t.detail.split(/(?<=\.)\s/)[0]:t.detail}</p>
+        {featured&&<span className="editorial-read">가이드 읽기 <ArrowRight size={18}/></span>}
+       </div>
+       {featured?<FeatureIllustration tip={t}/>:<ArrowUpRight size={19} className="editorial-story-arrow" aria-hidden="true"/>}
+      </EditorialRouteLink>
+ }
  return <section className="v03-route-page rights-article-page editorial-v2"><div className="editorial-masthead">
     <div className="editorial-masthead-line"><span>시급이요 / 권리 가이드</span><small>편집 검토 중</small></div>
     <h1 className="editorial-display">일하는 나의 권리<span className="editorial-period">.</span></h1>
@@ -68,18 +78,9 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
     <div className="rights-case-filter"><label><input type="checkbox" checked={caseOnly} onChange={e=>{setCaseOnly(e.target.checked);resetPage()}}/> 실제 사례 포함 글만 보기</label></div>
     <p ref={countRef} tabIndex={-1} className="rights-search-count" role="status" aria-live="polite" aria-atomic="true"><span>{query.trim()?"검색 결과":category==="전체"?"전체 아티클":category} {results.length}개</span>{results.length>0&&<span>{(currentPage-1)*RIGHTS_PAGE_SIZE+1}–{Math.min(currentPage*RIGHTS_PAGE_SIZE,results.length)} · {currentPage}/{totalPages} 페이지</span>}</p>
    </div>
-   <div className={"rights-article-index editorial-shelf"+(showFeature?" editorial-shelf-featured":"")}>
-    {ordered.map(t=>{
-     const featured=showFeature&&t.id===daily?.id
-     return <EditorialRouteLink key={t.id} publicLinks={publicLinks} navigate={navigate} route={"rights/"+t.id} data-article-id={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"}>
-       <div className="editorial-index-copy">
-        <small>{featured&&<span>{category==="전체"?"오늘의 권리":category+" 헤드라인"} · </span>}<span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
-        <strong>{t.headline}</strong><p>{featured?t.detail.split(/(?<=\.)\s/)[0]:t.detail}</p>
-        {featured&&<span className="editorial-read">가이드 읽기 <ArrowRight size={18}/></span>}
-       </div>
-       {featured?<FeatureIllustration tip={t}/>:<ArrowUpRight size={19} className="editorial-story-arrow" aria-hidden="true"/>}
-      </EditorialRouteLink>
-    })}
+   {showFeature&&daily&&<section className="editorial-headline" aria-labelledby="rights-headline-heading"><h2 id="rights-headline-heading">{category==="전체"?"오늘의 권리":category+" 헤드라인"}</h2><div className="editorial-shelf editorial-shelf-featured">{renderStory(daily,true)}</div></section>}
+   {results.length>0&&<h2 className="editorial-list-heading">{query.trim()?"검색 결과":"아티클"}</h2>}
+   <div className="rights-article-index editorial-shelf">{ordered.map(t=>renderStory(t))}
    {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);resetPage();searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div><RightsPagination page={currentPage} total={totalPages} publicLinks={publicLinks&&unfiltered} onChange={changePage}/></section>
 }
 

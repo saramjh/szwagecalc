@@ -60,3 +60,15 @@ test.each(["#/payroll","#/analytics","#/community/moderation","#/community/new"]
  expect(screen.getByRole("heading",{level:1,name:/일한 시간은/})).toBeInTheDocument()
  expect(screen.queryByTestId("authenticated-discussion")).not.toBeInTheDocument()
 })
+
+test("guest community uses the shared workspace, active navigation, and login gate without private data",()=>{
+ window.history.replaceState(null,"","/#/community")
+ const onLogin=jest.fn()
+ const {container}=render(<PublicIntro onLogin={onLogin}/>)
+ expect(container.querySelector(".v02-workspace .v02-sidebar .v02-nav")).toBeTruthy()
+ expect(screen.getByRole("link",{name:"커뮤니티"})).toHaveAttribute("aria-current","page")
+ expect(screen.getByRole("link",{name:"권리 가이드"})).not.toHaveAttribute("aria-current")
+ expect(screen.queryByTestId("authenticated-discussion")).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole("button",{name:"Google 계정으로 계속하기"}))
+ expect(onLogin).toHaveBeenCalledTimes(1)
+})

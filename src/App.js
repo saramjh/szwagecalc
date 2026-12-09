@@ -17,7 +17,6 @@ const HourlyRateSettingModal = lazy(() => import("./components/HourlyRateSetting
 const JobManagementModal = lazy(() => import("./components/JobManagementModal"))
 
 const AppContent = () => {
- const [badgeProfile,setBadgeProfile]=useState(null)
  const showToast=useToast()
  const {session,authReady,authFailed,handleGoogleLogin,handleLogout}=useAuthSession(showToast)
  const userId=session?.user?.id
@@ -44,7 +43,7 @@ const AppContent = () => {
       <div className="sigub-preview-account">
        {FIXTURE_BUILD&&<span className="v02-preview-label">미리보기 · 가상 데이터</span>}
        {QA_LOCAL&&<span className="v02-preview-label">운영 DB · 인증 검증</span>}
-       <ProfileMenu onInstall={deferredPrompt?handleInstallPWA:undefined} badgeReceipt={badgeProfile?.userId===session?.user?.id?badgeProfile?.receipt:null} session={session} username={username} onJobs={()=>setIsJobManagementModalOpen(true)} onRates={()=>window.dispatchEvent(new Event("sigub-open-rate"))} onLogout={handleLogout}/>
+       <ProfileMenu onInstall={deferredPrompt?handleInstallPWA:undefined} session={session} username={username} onJobs={()=>setIsJobManagementModalOpen(true)} onRates={()=>window.dispatchEvent(new Event("sigub-open-rate"))} onLogout={handleLogout}/>
       </div>
      </div>
     </header>
@@ -53,7 +52,7 @@ const AppContent = () => {
     {!authReady?<AuthPending/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
 
 					<>
-                        <CalendarView key={session.user.id} onBadgeProfile={setBadgeProfile} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} />
+                        <CalendarView key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} />
                         <Suspense fallback={null}>
                         <HourlyRateSettingModal key={session.user.id}
 							isOpen={isHourlyRateModalOpen}

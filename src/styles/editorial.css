@@ -196,3 +196,11 @@ html[data-refinement=v03] .rights-pagination button:disabled{opacity:.35;cursor:
 html[data-refinement=v03] .rights-pagination :is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 html[data-refinement=v03] .rights-search-count{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;scroll-margin-top:calc(var(--site-header-height) + 12px)}
 @media(max-width:360px){html[data-refinement=v03] .rights-pagination{gap:2px}html[data-refinement=v03] .rights-pagination :is(a,button){min-width:32px;padding:0 4px}}
+
+/* Featured story is a separate publication section, not an ordinary list item. */
+html[data-refinement=v03] .editorial-v2 .editorial-headline{margin:0 0 var(--space-5);min-width:0}
+html[data-refinement=v03] .editorial-v2 :is(.editorial-headline>h2,.editorial-list-heading){font-size:var(--type-section);font-weight:700;color:var(--ink);margin:0 0 var(--space-related);line-height:1.4}
+html[data-refinement=v03] .editorial-v2 .editorial-headline>h2{padding-top:var(--space-related)}
+html[data-refinement=v03] .editorial-v2 .editorial-list-heading{padding-bottom:var(--space-item);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .workspace-badge-unread{background:var(--seal-gold);color:var(--ink)}
+html[data-refinement=v03] .public-community-gate .editorial-masthead{width:100%}

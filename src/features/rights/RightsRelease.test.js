@@ -93,11 +93,24 @@ test("all 150 articles are traversable once across 13 pages; category features a
  expect(screen.getByRole("button",{name:"다음 페이지"}).disabled).toBe(true)
  for(const cat of ["근로계약","임금·수당","근무시간·휴게","사회보험·세금","퇴직·휴가"]){
   fireEvent.click(screen.getByRole("button",{name:cat,exact:true}))
-  expect(container.querySelector(".editorial-feature .editorial-category").textContent).toBe(cat)
+  expect(container.querySelector(".editorial-headline h2").textContent).toBe(cat+" 헤드라인")
+  expect(container.querySelector(".editorial-headline .editorial-feature .editorial-category").textContent).toBe(cat)
+  expect(container.querySelector(".rights-article-index .editorial-feature")).toBeNull()
   expect(ids().every(id=>rightsTips.find(t=>t.id===id).category===cat)).toBe(true)
   expect(screen.getByRole("status").textContent).toContain("1/")
  }
  fireEvent.change(screen.getByRole("searchbox"),{target:{value:"不存在의검색어"}})
  expect(ids()).toHaveLength(0)
  expect(container.querySelector(".rights-pagination")).toBeNull()
+})
+
+test("category-specific headline remains above the case-only result list",()=>{
+ const {container}=render(<RightsArticlePage route="rights" navigate={jest.fn()}/>)
+ fireEvent.click(screen.getByRole("button",{name:"근무시간·휴게"}))
+ fireEvent.click(screen.getByLabelText("실제 사례 포함 글만 보기"))
+ const feature=container.querySelector(".editorial-headline .editorial-feature")
+ expect(feature).toBeTruthy()
+ expect(rightsTips.find(t=>t.id===feature.dataset.articleId).case).toBeTruthy()
+ expect(container.querySelector(".rights-article-index .editorial-feature")).toBeNull()
+ expect(container.querySelectorAll(".editorial-story")).toHaveLength(12)
 })

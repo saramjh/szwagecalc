@@ -24,8 +24,8 @@ export default function PublicIntro({onLogin,authFailed}){
  const home=()=>{navigate("calendar");window.scrollTo({top:0,behavior:"auto"})}
  const header=<header className="ledger-public-header"><div className="ledger-site-frame public-top"><IncubatorBrand onClick={home}/><GoogleSsoButton onClick={onLogin} compact/></div></header>
  if(reading)return <>{header}<PublicRightsFrame><RightsArticlePage route={route} navigate={navigate} readOnly onLogin={onLogin}/></PublicRightsFrame></>
- return <>{header}<main className={"sigub-public ledger-site-frame"+(communityGate?" public-reading ledger-content-frame":"")}>
- {communityGate?<section className="public-community-gate"><button type="button" className="public-tool-link" onClick={home}>시급이요 홈</button><h1>근로자 커뮤니티</h1><p>현재 질문과 답변 열람 및 참여는 로그인 후 가능합니다.</p><GoogleSsoButton onClick={onLogin}/></section>:<>
+ if(communityGate)return <>{header}<PublicRightsFrame activeSection="community"><section className="v03-route-page rights-article-page editorial-v2 public-community-gate"><div className="editorial-masthead"><div className="editorial-masthead-line"><span>시급이요 / 커뮤니티</span></div><h1 className="editorial-display">근로자 커뮤니티<span className="editorial-period">.</span></h1><p className="editorial-deck">현재 질문과 답변 열람 및 참여는 로그인 후 가능합니다.</p></div><GoogleSsoButton onClick={onLogin}/></section></PublicRightsFrame></>
+ return <>{header}<main className="sigub-public ledger-site-frame">
   <section className="public-hero">
    <div className="public-pitch"><p className="public-eyebrow">무료 근무장부 · 시급 계산</p><h1>일한 시간은,<br/>내가 기록합니다<span className="public-title-period">.</span></h1><p>출퇴근 시간을 기록하고, 일한 만큼의 임금을 확인하세요. 여러 직업의 근무장부를 무료로 관리할 수 있습니다.</p>
     {draft&&<div className="public-import-preview"><strong>계산한 근무를 이어서 기록하기</strong><span>{draft.start} – {draft.end} · {draft.amount.toLocaleString("ko-KR")}원</span><p>로그인 후 날짜와 직업을 확인하고 기록을 저장하세요.</p></div>}
@@ -43,6 +43,5 @@ export default function PublicIntro({onLogin,authFailed}){
    <dl className="public-benefits"><div><dt>급여를 확인할 근거</dt><dd>근무시간과 적용 시급을 기록해 급여명세서와 대조합니다.</dd></div><div><dt>공제 내역을 이해하기</dt><dd>기록 임금과 실제 입금액을 구분해 세금·보험료를 확인할 자료를 남깁니다.</dd></div>{!RIGHTS_PUBLIC_ENABLED&&<div><dt>일하는 나의 권리</dt><dd>근로계약서, 휴게시간, 사회보험의 기본부터 알아봅니다.</dd></div>}</dl>
      <nav className="public-seo-links" aria-label="무료 계산 도구와 권리 가이드"><h2>일하는 나를 위한 도구</h2><div><a href="/hourly-pay/">시급·알바비 계산기</a><a href="/work-time/">근무시간 계산기</a><a href="/weekly-holiday-pay/">주휴수당 계산기</a><a href="/rights/minimum-wage/">2026·2027년 최저임금</a><a href="/rights/">근로 권리 가이드</a></div></nav>
   </section>
- </>}
  </main></>
 }

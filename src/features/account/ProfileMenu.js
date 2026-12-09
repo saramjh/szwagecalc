@@ -1,17 +1,14 @@
 import {APP_VERSION} from "../../app/version"
-import {FIXTURE_BUILD,BADGES_ENABLED} from "../../app/runtime"
-import {BADGES} from "../badges/badges"
+import {FIXTURE_BUILD} from "../../app/runtime"
 import React,{useEffect,useRef,useState} from "react"
-import {UserRound,BriefcaseBusiness,Clock,Moon,Sun,Mail,LogOut,HelpCircle,Type,Award,Download} from "lucide-react"
+import {UserRound,BriefcaseBusiness,Clock,Moon,Sun,Mail,LogOut,HelpCircle,Type,Download} from "lucide-react"
 
-export default function ProfileMenu({session,username,onJobs,onRates,onLogout,badgeReceipt,onInstall}){
+export default function ProfileMenu({session,username,onJobs,onRates,onLogout,onInstall}){
  const [open,setOpen]=useState(false),[imageFailed,setImageFailed]=useState(false)
  const [dark,setDark]=useState(()=>document.documentElement.classList.contains("dark"))
  const [textJobs,setTextJobs]=useState(()=>document.documentElement.dataset.jobDisplay==="text")
  const [notice,setNotice]=useState(false)
  const root=useRef(null),trigger=useRef(null),first=useRef(null)
- const unseen=badgeReceipt?.unseen?.length||0
- const count=Object.keys(badgeReceipt?.earned||{}).length
  const avatar=session?.user?.user_metadata?.avatar_url
  const imageUrl=typeof avatar==="string"&&avatar.startsWith("https://")&&!imageFailed?avatar:null
  useEffect(()=>setImageFailed(false),[avatar])
@@ -35,7 +32,6 @@ export default function ProfileMenu({session,username,onJobs,onRates,onLogout,ba
    {id:"jobs",name:"직업 관리",Icon:BriefcaseBusiness,action:onJobs,tour:"job-management"},
    {id:"rates",name:"시급 설정",Icon:Clock,action:onRates,tour:"hourly-rate"},
   ]},
-  ...(!BADGES_ENABLED?[]:[{id:"activity",label:"나의 활동",items:[{id:"badges",name:"나의 뱃지",Icon:Award,action:()=>window.dispatchEvent(new CustomEvent("sigub-route",{detail:"badges"}))}]}]),
   {id:"preferences",label:"환경설정",items:[
    {id:"theme",name:dark?"라이트 모드":"다크 모드",Icon:dark?Sun:Moon,action:()=>{const d=!dark;setDark(d);document.documentElement.classList.toggle("dark",d);localStorage.setItem("theme",d?"dark":"light")}},
    {id:"job-display",name:"직업명으로 표시",Icon:Type,pressed:textJobs,stayOpen:true,action:()=>{const next=!textJobs;setTextJobs(next);document.documentElement.dataset.jobDisplay=next?"text":"color";localStorage.setItem("sigub-job-display",next?"text":"color")}},
@@ -56,7 +52,7 @@ export default function ProfileMenu({session,username,onJobs,onRates,onLogout,ba
   {open&&<div id="sigub-profile-menu" className="sigub-profile-menu" aria-label="계정 메뉴">
    <div className="sigub-profile-identity"><strong>{username||"내 계정"}</strong>{FIXTURE_BUILD&&<small>미리보기 · 가상 계정</small>}</div>
    {groups.map((group,g)=><div key={group.id} className="sigub-profile-group" role="group" aria-label={group.label} data-group={group.id}>
-    {group.items.map(({id,name,Icon,action,tour,stayOpen,pressed},i)=><button ref={g===0&&i===0?first:undefined} type="button" key={id} data-tour={tour} aria-label={pressed!==undefined||id==="badges"?name:undefined} aria-describedby={id==="badges"&&badgeReceipt?"profile-badge-count":undefined} aria-pressed={pressed} className={id==="logout"?"sigub-profile-logout":undefined} onClick={()=>stayOpen?action():act(action)}><Icon size={17} aria-hidden="true"/><span>{name}</span>{id==="badges"&&badgeReceipt&&<span id="profile-badge-count" className="profile-badge-count">{count}/{BADGES.length}{unseen>0&&<i aria-label="새 뱃지"/>}</span>}{pressed!==undefined&&<span className="job-display-state">{pressed?"켜짐":"꺼짐"}</span>}</button>)}
+    {group.items.map(({id,name,Icon,action,tour,stayOpen,pressed},i)=><button ref={g===0&&i===0?first:undefined} type="button" key={id} data-tour={tour} aria-label={pressed!==undefined?name:undefined} aria-pressed={pressed} className={id==="logout"?"sigub-profile-logout":undefined} onClick={()=>stayOpen?action():act(action)}><Icon size={17} aria-hidden="true"/><span>{name}</span>{pressed!==undefined&&<span className="job-display-state">{pressed?"켜짐":"꺼짐"}</span>}</button>)}
     {group.id==="support"&&notice&&<p role="status">가상 데이터 미리보기에서는 외부 메일을 전송하지 않습니다.</p>}
    </div>)}
    <p className="sigub-app-version" aria-label={"앱 버전 "+APP_VERSION}>v{APP_VERSION}</p>
