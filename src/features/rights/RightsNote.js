@@ -2,8 +2,12 @@ import React,{useEffect,useRef,useState} from "react"
 import { ChevronLeft,ChevronRight,X,ArrowUpRight,BookOpen,Pause,Play } from "lucide-react"
 import { rightsTips,reviewedAt,nextTip } from "./rightsTips"
 import { useModalManager } from "../../utils/modalManager"
+import RightsVerticalFeed from "./RightsVerticalFeed"
 const ROTATION_MS=7000
-export default function RightsNote({compact=false,onOpenArticle}){
+export default function RightsNote({variant,...props}){
+ return variant==="vertical"?<RightsVerticalFeed {...props}/>:<CompactRightsNote {...props}/>
+}
+function CompactRightsNote({compact=false,onOpenArticle}){
  const [index,setIndex]=useState(()=>{
   if(!compact)return 0
   try{

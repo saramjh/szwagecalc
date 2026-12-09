@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "project_root": "/Users/ojihun/DEV/szwagecalc-release-r34/.context/r77-public-source",
+  "task": "public-landing-rights-access",
+  "requested_user_job": "Owner approved prior live UI concept: 4 guide rows desktop, 3 mobile, 4-second upward infinite loop over 150 existing articles, category and headline, pause on hover/focus/touch, manual up/down, guest article navigation; preserve 7-step simulation and calendar compact carousel.",
+  "decision": "LEAF_EXTENSION",
+  "ui_change": true,
+  "baseline": {
+    "kind": "deployed",
+    "runtime_url": "https://sigub.kr/",
+    "observed_at": "2026-12-09T02:36:37.413939+00:00",
+    "desktop_evidence_file": ".context/product-change-gates/evidence/public-landing-before-desktop.png",
+    "mobile_evidence_file": ".context/product-change-gates/evidence/public-landing-before-mobile.png",
+    "current_user_flow": "Live desktop: introduction left, 7-step fixture simulation right, benefit rows below intro. Mobile: intro, SSO and calculator, simulation then benefits. App.js mounts PublicIntro for all guest hash routes. Calendar has RightsNote compact with seven-second rotation and pause/navigation; RightsArticlePage is within authenticated CalendarView. ArticleDiscussion requires userId.",
+    "first_viewport_and_viewer_constraints": "Keep actual AnimatedLedgerDemo iframe, pause/replay and seven stages. Mobile rights entry should appear before long simulation; desktop right-hand demo remains alongside pitch. Use existing Korean copy and tokens.",
+    "release_lineage": "rc22 source 37e7cc4; Pages run 48022709857 successful; current HEAD 35a41c7. Live desktop and mobile screenshots captured."
+  },
+  "existing_surfaces": [
+    {
+      "surface": "Logged-out first screen",
+      "user_question": "What can I use before login?",
+      "code_or_component_owner": "PublicIntro, AnimatedLedgerDemo, product-art.css",
+      "existing_capability": "Google login, calculator, authentic isolated simulation, benefit copy.",
+      "intended_change": "Extend RightsNote with vertical variant only for public discovery. Four rows desktop, three mobile, category/title, pause and previous/next controls, fixed row height, full corpus."
+    },
+    {
+      "surface": "Rights guides",
+      "user_question": "Can I read and search without an account?",
+      "code_or_component_owner": "RightsArticlePage, rightsTips, useWorkspaceRoute",
+      "existing_capability": "150 guides, search, filters, articles, sources, discussion in authenticated workspace.",
+      "intended_change": "Reuse existing hash routes in logged-out shell, pass explicit readOnly prop; do not mount authenticated ArticleDiscussion."
+    },
+    {
+      "surface": "Community",
+      "user_question": "Can guests browse posts?",
+      "code_or_component_owner": "RightsCommunity, private community_action RPC",
+      "existing_capability": "Authenticated-only projection and actions; previous policy no anonymous access.",
+      "intended_change": "Show community as login-gated during candidate phase. Do not expose existing private-scope posts or modify server permissions in this design slice."
+    }
+  ],
+  "recursion_answers": {
+    "unmet_task_vs_existing": "Guest sees only product intro and simulation, no way to open 150 guide pages. Add meaningful free exploration without losing demo.",
+    "correct_surface_owner": "Reuse PublicIntro shell, existing RightsNote compact and RightsArticlePage. Do not duplicate editorial corpus or simulation.",
+    "duplication_across_surfaces": "Calendar carousel unchanged; same component reused. Same existing route format for rights pages; no second guide implementation.",
+    "smallest_alternative": "Add vertical presentation variant to existing RightsNote owner, retaining compact default and shared rightsTips; bounded six-row render window, no duplicated guide dataset.",
+    "mobile_and_accessibility_impact": "Three rows at <=700px, four elsewhere; pause while interacting or offscreen, reduced motion default paused, controls manually navigate, only visible rows focusable.",
+    "regression_and_rights": "No backend grants, data modifications, personal queries or exposure of community content. No change to existing signed-in workspace or demo build. Guide editorial labels and official sources preserved; static SEO HTML separate."
+  },
+  "recursion_rounds": [
+    {
+      "challenge": "If carousel is added below the large simulation, mobile visitors may never discover it.",
+      "evidence": "Live mobile screenshot shows simulation starts near middle and occupies remaining viewport; RightsNote is already a compact single-item carousel.",
+      "revised_decision": "Put guide access immediately after the CTA area, inside pitch before demo."
+    },
+    {
+      "challenge": "If guest simply mounts authenticated CalendarView or RightsCommunity, auth-dependent queries and write controls could leak or fail.",
+      "evidence": "App.js auth branch; communityRequest requires valid userId and existing RPC, ArticleDiscussion mounts account-dependent component.",
+      "revised_decision": "Use explicit guest-only rights route and readOnly article mode. Do not change anonymous database permissions or expose legacy posts. Community remains login-gated pending dedicated public read contract."
+    },
+    {
+      "challenge": "Continuous vertical movement can make it hard to select a title or destabilize surrounding content.",
+      "evidence": "Owner approved fixed-height four-row editorial preview; compact RightsNote already supports pause, hover, focus, reduced motion and viewport visibility.",
+      "revised_decision": "Use fixed row height, bounded moving window, pause on focus/hover/touch, previous/next buttons, no offscreen keyboard targets."
+    }
+  ],
+  "duplication_audit": [
+    {
+      "proposed_feature": "Public guide carousel and reading",
+      "existing_owner_or_none": "RightsNote, RightsArticlePage",
+      "verdict": "EXTEND_EXISTING",
+      "evidence_and_reason": "Reuse exact components, dataset and article route; no alternate corpus."
+    },
+    {
+      "proposed_feature": "Community read-only access",
+      "existing_owner_or_none": "RightsCommunity and community_action",
+      "verdict": "LINK_TO_EXISTING",
+      "evidence_and_reason": "Existing authenticated community remains unchanged; no new community board or anonymous backend access in this candidate. A labeled sign-in entry links to the existing community route."
+    }
+  ],
+  "design_fit": {
+    "existing_design_source": "rc22 deployed Sigub editorial/ledger theme, existing public hero and compact rights carousel.",
+    "shared_components_to_reuse": [
+      "AnimatedLedgerDemo",
+      "RightsNote",
+      "RightsArticlePage",
+      "IncubatorBrand",
+      "GoogleSsoButton",
+      "existing token scale"
+    ],
+    "language_and_content_rules": "Existing headline, core service explanation and editorial notices retained; short labels. No invented posts, counters or marketing claims.",
+    "desktop_mobile_composition": "Existing two-column hero, four visible guide rows left and real simulation right. Mobile three visible rows before simulation. Existing guide index/detail reused.",
+    "first_viewport_impact": "Guide entrance immediately follows CTA, not hidden beneath demo."
+  },
+  "change_plan": {
+    "touchpoints": [
+      "src/features/public/PublicIntro.js",
+      "src/features/rights/RightsArticlePage.js",
+      "src/styles/product-art.css",
+      "src/features/public/PublicIntro.test.js",
+      "src/features/rights/RightsNote.js",
+      "src/features/rights/RightsVerticalFeed.js",
+      "src/features/rights/RightsVerticalFeed.test.js"
+    ],
+    "before_flow": "Guest can only open calculator or sign in; direct rights hash shows landing.",
+    "after_flow": "Guest can navigate article titles or all guides, browse 150 articles in 4s vertical loop; simulation remains unchanged; community currently login-gated pending separate public read contract.",
+    "smallest_diff_rationale": "Extend existing shell and rights component, preserve actual demo, no duplicate views or DB changes.",
+    "rejected_alternatives": [
+      "Replace simulation with static artwork",
+      "Duplicate guide dataset",
+      "Expose authenticated community API to anonymous clients",
+      "Force login to read guides"
+    ],
+    "regression_risks": [
+      "Guest route allowlist",
+      "No discussion queries when logged out",
+      "Header and CTA mobile overflow",
+      "Simulation remains fixture-isolated",
+      "Loop wrap and transition cleanup; pause when hover/focus/touch or offscreen; reduced motion; only visible links keyboard-accessible; mobile 320 width"
+    ],
+    "new_routes": [],
+    "new_route_reason": ""
+  },
+  "verification": {
+    "tests_run_with_result": [
+      "Jest 45 suites, 404/404 tests passed, including 5 vertical carousel tests and 7 guest landing tests",
+      "Production build and isolated public demo build passed; fixture-only demo CSP connect-src none; git diff --check passed",
+      "Full 150-guide manual loop exactly once; mobile count, automatic interval, wrap both directions, explicit pause, hover, focus, touch, reduced motion, guest routes tested"
+    ],
+    "desktop_browser_result": "PASS: Chromium 1440 and 830px; 4 rows exactly 80px high, real fixture demo mounted, no horizontal overflow, previous/next and guide index/article opened; automatic 4-second rotation and hover pause exercised at 1440px. 1440 light screenshot visually inspected. 1440 dark preference tested.",
+    "mobile_browser_result": "PASS: 390 and 320px; 3 rows exactly 80px high, same-width SSO/calculator, no horizontal overflow, real fixture demo mounted below rights feed, article and all 150 index entries opened. 390 light screenshot visually inspected. 390 dark preference tested.",
+    "cross_surface_regression_result": "PASS: Existing CompactRightsNote implementation remains unchanged inside wrapper; original AnimatedLedgerDemo unchanged; guest rights routes explicitly read-only, community and private workspace remain authenticated. Community guest read and crawlable static article URLs not part of this release.",
+    "actual_release_lineage_result": "Local candidate verified from clean remote base 35a41c7851129c51efa9394465f88a91b4028857 (rc22); rc23 deploy not yet run. Release candidate checks passed, production lineage to be recorded after GitHub Pages deployment.",
+    "final_status": "PASS"
+  },
+  "owner_approval_note": {
+    "exact_direct_quote": "딱 좋은거같네. / ㄱㄱ",
+    "message_source": "direct user messages approving previous interactive vertical feed concept",
+    "target": "Logged-out landing rights feed only"
+  }
+}

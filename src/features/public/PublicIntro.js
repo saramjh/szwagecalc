@@ -1,8 +1,13 @@
-import {DEMO_ENABLED} from "../../app/runtime"
+import {DEMO_ENABLED,RIGHTS_PUBLIC_ENABLED,COMMUNITY_ENABLED} from "../../app/runtime"
 import React from "react"
 import {IncubatorBrand} from "../../components/DesignShell"
 import AnimatedLedgerDemo from "./AnimatedLedgerDemo"
 import {readCalculatorDraft} from "../calculator/calculatorDraft"
+import {useWorkspaceRoute} from "../../app/useWorkspaceRoute"
+import RightsNote from "../rights/RightsNote"
+import RightsArticlePage from "../rights/RightsArticlePage"
+import {ArrowRight,MessagesSquare} from "lucide-react"
+import {rightsTips} from "../rights/rightsTips"
 
 function GoogleSsoButton({onClick,compact=false}){
  return <button type="button" className={compact?"google-sso-button google-sso-button--icon-only":"google-sso-button google-sso-button--primary"} aria-label={compact?"Google 로그인":undefined} title={compact?"Google 로그인":undefined} onClick={onClick}>
@@ -12,7 +17,12 @@ function GoogleSsoButton({onClick,compact=false}){
 }
 export default function PublicIntro({onLogin,authFailed}){
  const draft=readCalculatorDraft()
- return <><header className="ledger-public-header"><div className="ledger-site-frame public-top"><IncubatorBrand onClick={()=>window.scrollTo({top:0,behavior:"auto"})}/><GoogleSsoButton onClick={onLogin} compact/></div></header><main className="sigub-public ledger-site-frame">
+ const {route,navigate}=useWorkspaceRoute()
+ const reading=RIGHTS_PUBLIC_ENABLED&&/^rights(?:\/[a-z0-9-]+)?$/.test(route)
+ const communityGate=COMMUNITY_ENABLED&&route==="community"
+ const home=()=>{navigate("calendar");window.scrollTo({top:0,behavior:"auto"})}
+ return <><header className="ledger-public-header"><div className="ledger-site-frame public-top"><IncubatorBrand onClick={home}/><GoogleSsoButton onClick={onLogin} compact/></div></header><main className={"sigub-public ledger-site-frame"+(reading||communityGate?" public-reading":"")}>
+ {reading?<><nav className="public-reading-nav" aria-label="공개 페이지 이동"><button type="button" className="public-tool-link" onClick={home}>시급이요 홈</button></nav><RightsArticlePage route={route} navigate={navigate} readOnly onLogin={onLogin}/></>:communityGate?<section className="public-community-gate"><button type="button" className="public-tool-link" onClick={home}>시급이요 홈</button><h1>근로자 커뮤니티</h1><p>현재 질문과 답변 열람 및 참여는 로그인 후 가능합니다.</p><GoogleSsoButton onClick={onLogin}/></section>:<>
   <section className="public-hero">
    <div className="public-pitch"><p className="public-eyebrow">무료 근무장부 · 시급 계산</p><h1>일한 시간은,<br/>내가 기록합니다<span className="public-title-period">.</span></h1><p>출퇴근 시간을 기록하고, 일한 만큼의 임금을 확인하세요. 여러 직업의 근무장부를 무료로 관리할 수 있습니다.</p>
     {draft&&<div className="public-import-preview"><strong>계산한 근무를 이어서 기록하기</strong><span>{draft.start} – {draft.end} · {draft.amount.toLocaleString("ko-KR")}원</span><p>로그인 후 날짜와 직업을 확인하고 기록을 저장하세요.</p></div>}
@@ -20,9 +30,15 @@ export default function PublicIntro({onLogin,authFailed}){
     {authFailed&&<p role="alert">로그인 상태를 확인하지 못했습니다. 다시 로그인하거나 페이지를 새로고침해 주세요.</p>}
 
     {DEMO_ENABLED&&<small>가상 근무기록으로 사용 방법을 확인하세요.</small>}
+    {RIGHTS_PUBLIC_ENABLED&&<section className="public-discovery" aria-labelledby="public-rights-heading">
+     <div className="public-discovery-heading"><h2 id="public-rights-heading">일하는 나의 권리</h2><a href="#/rights" className="public-discovery-link" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();navigate("rights")}}}>전체 {rightsTips.length}개 가이드 <ArrowRight size={16} aria-hidden="true"/></a></div>
+     <RightsNote variant="vertical" onOpenArticle={id=>navigate("rights/"+id)}/>
+     {COMMUNITY_ENABLED&&<a className="public-community-entry" href="#/community"><MessagesSquare size={18} aria-hidden="true"/><span>커뮤니티</span><small>로그인 후 이용</small><ArrowRight size={16} aria-hidden="true"/></a>}
+    </section>}
    </div>
    {DEMO_ENABLED&&<div className="public-demo-stage"><AnimatedLedgerDemo/></div>}
-   <dl className="public-benefits"><div><dt>급여를 확인할 근거</dt><dd>근무시간과 적용 시급을 기록해 급여명세서와 대조합니다.</dd></div><div><dt>공제 내역을 이해하기</dt><dd>기록 임금과 실제 입금액을 구분해 세금·보험료를 확인할 자료를 남깁니다.</dd></div><div><dt>일하는 나의 권리</dt><dd>근로계약서, 휴게시간, 사회보험의 기본부터 알아봅니다.</dd></div></dl>
+   <dl className="public-benefits"><div><dt>급여를 확인할 근거</dt><dd>근무시간과 적용 시급을 기록해 급여명세서와 대조합니다.</dd></div><div><dt>공제 내역을 이해하기</dt><dd>기록 임금과 실제 입금액을 구분해 세금·보험료를 확인할 자료를 남깁니다.</dd></div>{!RIGHTS_PUBLIC_ENABLED&&<div><dt>일하는 나의 권리</dt><dd>근로계약서, 휴게시간, 사회보험의 기본부터 알아봅니다.</dd></div>}</dl>
   </section>
+ </>}
  </main></>
 }

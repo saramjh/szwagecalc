@@ -33,7 +33,7 @@ function FeatureIllustration({tip}){
 }
 // Existing short editorial notes are unapproved prototype material, not a
 // published legal article corpus. Do not invent cases or user comments.
-export default function RightsArticlePage({route,navigate,store,setStore,userId}){
+export default function RightsArticlePage({route,navigate,store,setStore,userId,readOnly=false,onLogin}){
  const [query,setQuery]=useState(""),[category,setCategory]=useState("전체")
  const categories=["전체","근로계약","임금·수당","근무시간·휴게","사회보험·세금","퇴직·휴가"]
  const [caseOnly,setCaseOnly]=useState(false)
@@ -75,7 +75,7 @@ export default function RightsArticlePage({route,navigate,store,setStore,userId}
    {tip.case&&<><h2>실제 사례{tip.case.type?" · "+tip.case.type:""}</h2><div className="rights-case"><h3>{tip.case.title}</h3><small>{tip.case.date} · {tip.case.reference}</small>{tip.case.background&&<p><strong>사건 배경</strong> {tip.case.background}</p>}{tip.case.issue&&<p><strong>쟁점</strong> {tip.case.issue}</p>}<p>{tip.case.type&&<strong>{tip.case.type==="판례"?"법원의 판단":"감독 결과"} </strong>}{tip.case.summary}</p>{tip.case.limit&&<p><strong>판단의 범위</strong> {tip.case.limit}</p>}<a href={tip.case.url} target="_blank" rel="noopener noreferrer">사례 원문 <ArrowUpRight size={15}/></a></div></>}
    <h2 className="editorial-source-heading">공식 출처</h2><div className="rights-article-sources">{tip.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<ArrowUpRight size={15}/></a>)}</div>
    <small>초안 검토일 {tip.reviewedAt||reviewedAt} · 적용 조건과 실제 권리 여부는 개인 상황에 따라 달라집니다.</small>
-   {COMMUNITY_ENABLED&&<ArticleDiscussion userId={userId} key={tip.id} articleId={tip.id} store={store} setStore={setStore} navigate={navigate}/>}
+   {COMMUNITY_ENABLED&&(readOnly?<section className="rights-discussion public-discussion-gate"><h2>질문과 의견</h2><button type="button" className="sigub-secondary" onClick={onLogin}>로그인하고 커뮤니티 이용하기</button></section>:<ArticleDiscussion userId={userId} key={tip.id} articleId={tip.id} store={store} setStore={setStore} navigate={navigate}/>)}
    <nav className="rights-article-next"><button onClick={()=>navigate("rights/"+rightsTips[nextTip(index,-1)].id)}><ChevronLeft size={16}/>이전 아티클</button><button onClick={()=>navigate("rights/"+rightsTips[nextTip(index)].id)}>다음 아티클<ChevronRight size={16}/></button></nav>
   </article></>}
  </section>
