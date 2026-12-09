@@ -1,6 +1,6 @@
 import {COMMUNITY_ENABLED,RIGHTS_ENABLED,BADGES_ENABLED} from "../../app/runtime"
 import React,{useLayoutEffect,useRef} from "react"
-import {WorkspaceFrame} from "../../components/WorkspaceFrame"
+import {WorkspaceFrame,WorkspaceNav} from "../../components/WorkspaceFrame"
 import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import dayjs from "../../utils/dayjsUtils"
@@ -42,7 +42,7 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
  if(BADGES_ENABLED)buttons.push({title:"나의 뱃지",shortTitle:"뱃지",Icon:Award,action:()=>navigate("badges"),active:route==="badges",unread:badgeUnread,badge:true})
  if(RIGHTS_ENABLED)buttons.push({title:"권리 가이드",shortTitle:"권리",Icon:BookOpen,action:()=>navigate("rights"),active:route.startsWith("rights"),secondary:true})
  if(COMMUNITY_ENABLED)buttons.push({title:"커뮤니티",unread:communityUnread,Icon:MessagesSquare,action:()=>navigate("community"),active:route.startsWith("community"),secondary:true})
- const sidebar=<nav style={{"--workspace-nav-count":buttons.length}} className="v02-nav" aria-label="주 메뉴">{buttons.map(({title,shortTitle,Icon,action,active,tour,secondary,unread,badge})=><button key={title} data-tour={tour} data-secondary={secondary?"true":undefined} aria-label={unread>0?title+(badge?" 새 뱃지 ":" 미확인 반응 ")+unread+"개":shortTitle?title:undefined} aria-current={active?"page":undefined} onClick={action}>{(title==="커뮤니티"||badge)?<span className="workspace-nav-icon"><Icon/>{unread>0&&<span className={badge?"community-unread-badge workspace-badge-unread":"community-unread-badge"} aria-hidden="true">{unread>99?"99+":unread}</span>}</span>:<Icon/>}{shortTitle?<><span className="ledger-nav-wide">{title}</span><span className="ledger-nav-short">{shortTitle}</span></>:title}</button>)}</nav>
+ const sidebar=<WorkspaceNav items={buttons}/>
  return <WorkspaceFrame ref={workspace} sidebar={sidebar}>
    {importPanel}
    {route==="calendar"&&<>

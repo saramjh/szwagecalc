@@ -11,6 +11,7 @@ const {RightsIndex,RightsArticle}=require(path.join(rightsRoot,'RightsEditorial.
 const {dailyFeaturedArticle}=require(path.join(rightsRoot,'rightsFeatured.js'));
 const {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice}=require(path.join(rightsRoot,'rightsPagination.js'));
 const PublicRightsFrame=require(path.join(rightsRoot,'PublicRightsFrame.js')).default;
+const {WorkspaceHeader}=require(path.join(root,"src/components/WorkspaceFrame.js"));
 Module._extensions['.js']=original;
 const site='https://sigub.kr',escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const json=x=>JSON.stringify(x).replace(/</g,'\\u003c');
@@ -26,7 +27,7 @@ const write=(p,s)=>{const f=path.join(out,p.replace(/^\//,''));fs.mkdirSync(path
 const pages=new Map();
 const manifest=JSON.parse(fs.readFileSync(path.join(out,'asset-manifest.json'),'utf8'));
 const editorialStyles=manifest.entrypoints.filter(x=>x.endsWith('.css')).map(x=>`<link rel="stylesheet" href="/${x}">`).join('');assert(editorialStyles);
-const editorialHeader=`<header class="ledger-public-header"><div class="ledger-site-frame public-top"><a class="sigub-brand" href="/"><img src="/brand-mark.svg" alt="" class="sigub-mark" width="36" height="36"><span>시급이요</span></a><a class="public-tool-link" href="/">무료 근무장부</a></div></header>`;
+const editorialHeader=renderToStaticMarkup(React.createElement(WorkspaceHeader,null,React.createElement('a',{className:'google-sso-button google-sso-button--icon-only',href:'/',title:'Google 로그인 페이지', 'aria-label':'Google 로그인 페이지'},React.createElement('img',{src:'/assets/google/google-g-icon.png',width:28,height:28,alt:'','aria-hidden':true}))));
 const editorialFooter=`<nav class="public-seo-links" aria-label="무료 계산 도구"><h2>일하는 나를 위한 도구</h2><div>${toolLinks.map(([u,l])=>link(u,l)).join('')}</div></nav>`;
 const editorialClient=execFileSync(process.execPath,[path.join(__dirname,'build-rights-index.cjs'),out],{encoding:'utf8'}).trim();assert(/^\/public-tools\/rights-index\.[a-f0-9]+\.js$/.test(editorialClient));
 function render({pathname,title,desc,content,crumbs=[],schema=[],script='',kind='article'}){

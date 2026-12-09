@@ -856,3 +856,11 @@ html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-meta)}
  html[data-refinement=v03] .v02-month-controls{margin-bottom:2px}
 }
 @media(max-width:360px){html[data-refinement=v03] .v02-content{gap:2px}}
+
+/* Common fixed header offset and document scroll contract, including SSR rights. */
+html[data-refinement=v03] .App:has(.workspace-viewport){padding-top:0!important}
+html[data-refinement=v03] .workspace-viewport{padding-top:var(--site-header-height);min-width:0;overflow:visible}
+html[data-refinement=v03] .workspace-header{height:var(--site-header-height);box-sizing:border-box;position:fixed;inset:0 0 auto;z-index:40}
+html[data-refinement=v03] .workspace-header .sigub-header-inner{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);height:var(--site-header-height);box-sizing:border-box}
+html[data-refinement=v03] .workspace-header a.sigub-brand{text-decoration:none;color:inherit}
+html[data-refinement=v03] .workspace-header a.google-sso-button{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

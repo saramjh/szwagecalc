@@ -62,7 +62,7 @@ test("evidence-only filter shows 103 case articles and combines with category se
  expect(screen.getByRole("status").textContent).toContain("12개")
 })
 
-test("daily feature follows actual article ID and is suppressed during search/filter",()=>{
+test("daily feature follows actual article ID, hides only during text search",()=>{
  const navigate=jest.fn()
  const {container}=render(<RightsArticlePage route="rights" navigate={navigate}/>)
  const feature=container.querySelector(".editorial-feature")
@@ -75,7 +75,7 @@ test("daily feature follows actual article ID and is suppressed during search/fi
  fireEvent.change(screen.getByRole("searchbox"),{target:{value:""}})
  expect(container.querySelector(".editorial-feature").dataset.articleId).toBe(feature.dataset.articleId)
  fireEvent.click(screen.getByLabelText("실제 사례 포함 글만 보기"))
- expect(container.querySelector(".editorial-feature")).toBeNull()
+ expect(container.querySelector(".editorial-feature")).toBeTruthy()
 })
 
 test("all 150 articles are traversable once across 13 pages; category features and filters reset page",()=>{
@@ -84,6 +84,7 @@ test("all 150 articles are traversable once across 13 pages; category features a
  const seen=[]
  for(let page=1;page<=13;page++){
   expect(ids()).toHaveLength(page===13?6:12)
+  expect(container.querySelector(".editorial-headline h2").textContent).toBe("전체 헤드라인")
   expect(screen.getByRole("status").textContent).toContain(`${page}/13`)
   seen.push(...ids())
   if(page<13)fireEvent.click(screen.getByRole("button",{name:"다음 페이지"}))

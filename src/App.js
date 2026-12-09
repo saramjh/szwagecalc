@@ -6,7 +6,7 @@ import {FIXTURE_BUILD,QA_LOCAL} from "./app/runtime"
 import PublicIntro from "./features/public/PublicIntro"
 import AuthPending from "./features/account/AuthPending"
 import ProfileMenu from "./features/account/ProfileMenu"
-import { IncubatorBrand } from "./components/DesignShell"
+import {WorkspaceHeader} from "./components/WorkspaceFrame"
 import React, { useState, useEffect, useCallback, Suspense, lazy } from "react"
 import CalendarView from "./components/CalendarView"
 import { ToastProvider, useToast } from "./contexts/ToastContext"
@@ -37,16 +37,11 @@ const AppContent = () => {
  return (
   <>
    {session && (
-    <header className="sigub-header fixed top-0 left-0 right-0 z-layer-nav bg-transparent pointer-events-none">
-     <div className="sigub-header-inner flex justify-between items-center px-3 py-4 pointer-events-auto max-w-[390px] w-full mx-auto">
-      <IncubatorBrand onClick={handleGoHome}/>
-      <div className="sigub-preview-account">
+    <WorkspaceHeader onHome={handleGoHome}>
        {FIXTURE_BUILD&&<span className="v02-preview-label">미리보기 · 가상 데이터</span>}
        {QA_LOCAL&&<span className="v02-preview-label">운영 DB · 인증 검증</span>}
        <ProfileMenu onInstall={deferredPrompt?handleInstallPWA:undefined} session={session} username={username} onJobs={()=>setIsJobManagementModalOpen(true)} onRates={()=>window.dispatchEvent(new Event("sigub-open-rate"))} onLogout={handleLogout}/>
-      </div>
-     </div>
-    </header>
+    </WorkspaceHeader>
    )}
    <div className="App bg-gradient-to-b from-cream-white to-gray-50 dark:from-deep-navy dark:to-charcoal-gray min-h-screen flex flex-col items-center justify-center px-4 py-6 pt-16 max-w-[390px] w-full mx-auto overflow-hidden">
     {!authReady?<AuthPending/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(

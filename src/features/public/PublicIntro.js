@@ -1,6 +1,7 @@
 import {DEMO_ENABLED,RIGHTS_PUBLIC_ENABLED,COMMUNITY_ENABLED} from "../../app/runtime"
 import React from "react"
 import {IncubatorBrand} from "../../components/DesignShell"
+import {WorkspaceHeader} from "../../components/WorkspaceFrame"
 import AnimatedLedgerDemo from "./AnimatedLedgerDemo"
 import {readCalculatorDraft} from "../calculator/calculatorDraft"
 import {useWorkspaceRoute} from "../../app/useWorkspaceRoute"
@@ -23,8 +24,9 @@ export default function PublicIntro({onLogin,authFailed}){
  const communityGate=COMMUNITY_ENABLED&&route==="community"
  const home=()=>{navigate("calendar");window.scrollTo({top:0,behavior:"auto"})}
  const header=<header className="ledger-public-header"><div className="ledger-site-frame public-top"><IncubatorBrand onClick={home}/><GoogleSsoButton onClick={onLogin} compact/></div></header>
- if(reading)return <>{header}<PublicRightsFrame><RightsArticlePage route={route} navigate={navigate} readOnly onLogin={onLogin}/></PublicRightsFrame></>
- if(communityGate)return <>{header}<PublicRightsFrame activeSection="community"><section className="v03-route-page rights-article-page editorial-v2 public-community-gate"><div className="editorial-masthead"><div className="editorial-masthead-line"><span>시급이요 / 커뮤니티</span></div><h1 className="editorial-display">근로자 커뮤니티<span className="editorial-period">.</span></h1><p className="editorial-deck">현재 질문과 답변 열람 및 참여는 로그인 후 가능합니다.</p></div><GoogleSsoButton onClick={onLogin}/></section></PublicRightsFrame></>
+ const workspaceHeader=<WorkspaceHeader onHome={home}><GoogleSsoButton onClick={onLogin} compact/></WorkspaceHeader>
+ if(reading)return <>{workspaceHeader}<PublicRightsFrame><RightsArticlePage route={route} navigate={navigate} readOnly onLogin={onLogin}/></PublicRightsFrame></>
+ if(communityGate)return <>{workspaceHeader}<PublicRightsFrame activeSection="community"><section className="v03-route-page rights-article-page editorial-v2 public-community-gate"><div className="editorial-masthead"><div className="editorial-masthead-line"><span>시급이요 / 커뮤니티</span></div><h1 className="editorial-display">근로자 커뮤니티<span className="editorial-period">.</span></h1><p className="editorial-deck">현재 질문과 답변 열람 및 참여는 로그인 후 가능합니다.</p></div><GoogleSsoButton onClick={onLogin}/></section></PublicRightsFrame></>
  return <>{header}<main className="sigub-public ledger-site-frame">
   <section className="public-hero">
    <div className="public-pitch"><p className="public-eyebrow">무료 근무장부 · 시급 계산</p><h1>일한 시간은,<br/>내가 기록합니다<span className="public-title-period">.</span></h1><p>출퇴근 시간을 기록하고, 일한 만큼의 임금을 확인하세요. 여러 직업의 근무장부를 무료로 관리할 수 있습니다.</p>

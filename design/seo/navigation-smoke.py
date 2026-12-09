@@ -14,7 +14,7 @@ with sync_playwright() as p:
   q.goto(base+'/rights/');q.locator('#rights-index-root[data-hydrated=true]').wait_for(timeout=20000)
   rights=q.locator('.v02-content').bounding_box();assert rights
   for cat in ['전체','근로계약','임금·수당','근무시간·휴게','사회보험·세금','퇴직·휴가']:
-   q.get_by_role('button',name=cat,exact=True).click();head=q.locator('.editorial-headline');assert head.is_visible();assert head.locator('h2').inner_text()==('오늘의 권리' if cat=='전체' else cat+' 헤드라인');assert head.bounding_box()['y']<q.locator('.rights-article-index').bounding_box()['y'];assert q.locator('.rights-article-index .editorial-feature').count()==0;assert q.locator('.editorial-story').count()<=12
+   q.get_by_role('button',name=cat,exact=True).click();head=q.locator('.editorial-headline');assert head.is_visible();assert head.locator('h2').inner_text()==('전체 헤드라인' if cat=='전체' else cat+' 헤드라인');assert head.bounding_box()['y']<q.locator('.rights-article-index').bounding_box()['y'];assert q.locator('.rights-article-index .editorial-feature').count()==0;assert q.locator('.editorial-story').count()<=12
    if cat!='전체':assert head.locator('.editorial-category').inner_text()==cat
   q.get_by_label('실제 사례 포함 글만 보기').check();assert q.locator('.editorial-headline').is_visible()
   q.get_by_role('link',name='커뮤니티',exact=True).click();q.locator('.public-community-gate').wait_for(timeout=20000);assert q.get_by_role('link',name='커뮤니티',exact=True).get_attribute('aria-current')=='page';assert q.locator('.rights-compose').count()==0

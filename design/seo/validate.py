@@ -34,7 +34,7 @@ for p in paths:
  assert d.canon==[origin+p],(p,d.canon);assert 'noindex' not in d.meta.get('robots','').lower(),p;assert d.h1==1,(p,d.h1);assert d.t.strip() and d.t not in titles,(p,d.t);titles.add(d.t);assert len(d.meta.get('description',''))>=15,p
  assert d.schemas and all(x.get('@context')=='https://schema.org' for x in d.schemas),p
  if p.startswith('/rights/'):
-  assert 'public-rights-workspace' in html and 'v02-content' in html and 'v02-sidebar' in html and 'editorial-v2' in html and 'data-refinement="v03"' in html and '/public-tools/search.css' not in html,p
+  assert 'workspace-header' in html and 'workspace-viewport' in html and 'public-rights-workspace' in html and 'v02-content' in html and 'v02-sidebar' in html and 'editorial-v2' in html and 'data-refinement="v03"' in html and '/public-tools/search.css' not in html,p
  if re.fullmatch(r'/rights/[a-z0-9-]+/',p):
   assert 'editorial-article-masthead' in html and 'editorial-chapter-no' in html and 'rights-article-sources' in html,p
   assert '공식 출처' in html and '어떤 경우에 적용되나요?' in html and '이렇게 확인하세요' in html and '편집 검토 중' in html and '초안 검토' in html,p
@@ -57,7 +57,7 @@ index_paths=['/rights/']+[f'/rights/page/{n}/' for n in range(2,14)]
 assert set(index_paths)<=paths
 seen=[]
 for n,p in enumerate(index_paths,1):
- d=pages[p];assert len(d.article_ids)==(12 if n<13 else 6),(p,len(d.article_ids));assert len(set(d.article_ids))==len(d.article_ids)
+ d=pages[p];assert "editorial-headline" in (root/p.lstrip("/")/"index.html").read_text(),p;assert len(d.article_ids)==(12 if n<13 else 6),(p,len(d.article_ids));assert len(set(d.article_ids))==len(d.article_ids)
  assert all('/rights/'+id+'/' in d.links for id in d.article_ids),p
  if n<13:assert f'/rights/page/{n+1}/' in d.links,p
  if n>1:assert index_paths[n-2] in d.links,p
