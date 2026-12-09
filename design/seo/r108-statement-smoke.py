@@ -20,8 +20,8 @@ with sync_playwright() as p:
    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
    q=c.new_page();errors=[];q.on('pageerror',lambda e:errors.append(str(e)))
    q.goto(base+'/demo/?payroll=sample#/payroll');expect(q.locator('.ledger-report-summary')).to_be_visible();q.locator('.payroll-job-filter-grid').get_by_role('button',name=re.compile('매장')).click()
-   expect(q.locator('.payment-statement')).to_be_visible();expect(q.locator('.payment-composition svg')).to_be_visible()
-   q.locator('.payment-statement').scroll_into_view_if_needed();snap(q,engine,w,'statement')
+   expect(q.get_by_role('region',name='예상 급여명세서')).to_be_visible();expect(q.locator('.payment-composition svg')).to_be_visible()
+   q.get_by_role('region',name='예상 급여명세서').scroll_into_view_if_needed();snap(q,engine,w,'statement')
    q.locator('.payment-composition').scroll_into_view_if_needed();snap(q,engine,w,'composition')
    nav(q,'통계');q.get_by_role('button',name=re.compile('^수입')).click();expect(q.locator('.payment-comparison .payment-compare-row')).to_have_count(3);q.locator('.payment-comparison').scroll_into_view_if_needed();snap(q,engine,w,'monthly')
    q.get_by_role('button',name='직업별',exact=True).click();expect(q.locator('.payment-comparison .payment-compare-row')).to_have_count(2);snap(q,engine,w,'jobs')
@@ -33,10 +33,11 @@ with sync_playwright() as p:
    panel=q.locator('.payroll-deduction-preview');panel.locator('summary').first.click();expect(panel.get_by_label('소득 유형',exact=True)).to_have_value('business')
    panel.get_by_label('지급액(원)',exact=True).fill('1000000');panel.get_by_label('지급월',exact=True).fill('2026-12');panel.get_by_label('이번 지급 건 과세 대상 금액(원)').fill('1000000');panel.get_by_role('checkbox',name=re.compile('근로자 부담 보험이 공제되지')).check();panel.get_by_role('checkbox',name=re.compile('동일 지급처')).check()
    expect(panel.locator('.payroll-breakdown>div:last-child dd')).to_have_text('967,000원')
-   panel.get_by_label('실제 입금액(원) · 선택').fill('960000');panel.get_by_role('button',name='예상 지급 내역 저장').click();expect(q.locator('.payment-statement')).to_contain_text('967,000원');expect(q.locator('.payment-statement')).to_contain_text('960,000원');expect(q.locator('.payment-statement')).to_contain_text('-7,000원')
-   nav(q,'통계');q.get_by_role('button',name=re.compile('^수입')).click();expect(q.locator('.payment-comparison')).to_contain_text('967,000원');expect(q.locator('.payment-comparison')).to_contain_text('960,000원')
+   panel.get_by_role('button',name='예상 지급 내역 저장').click();expect(q.get_by_role('region',name='예상 급여명세서')).to_contain_text('967,000원')
+   ledger=q.get_by_role('region',name='월급 수령 내역');ledger.get_by_role('button',name='수령 내역 기록').click();ledger.get_by_label('받기로 확인한 실수령액 (원) · 선택').fill('967000');ledger.get_by_role('button',name='입금 추가').click();ledger.get_by_label('월급 입금일 1').fill('2026-12-09');ledger.get_by_label('월급 입금액 1').fill('960000');ledger.get_by_role('button',name='수령 내역 저장').click();expect(ledger).to_contain_text('960,000원');expect(ledger).to_contain_text('7,000원')
+   nav(q,'통계');q.get_by_role('button',name=re.compile('^수입')).click();expect(q.locator('.payment-comparison')).to_contain_text('967,000원');expect(q.locator('.wage-receipt-analytics')).to_contain_text('960,000원')
    with q.expect_download() as dl:q.get_by_role('button',name='통계 다운로드').click()
-   rows=list(csv.reader(open(dl.value.path(),encoding='utf-8-sig')));assert any('967000' in row and '960000' in row for row in rows),rows[-5:]
+   rows=list(csv.reader(open(dl.value.path(),encoding='utf-8-sig')));assert any('967000' in row and '960000' in row and '7000' in row for row in rows),rows[-5:]
    # all six signed-in routes use actual shared calculators.
    for key,name in [('night-pay','야간수당 계산기'),('overtime-pay','연장근로수당 계산기'),('holiday-pay','휴일근로수당 계산기'),('net-pay','알바 실수령액 계산기'),('withholding-tax','3.3% 세금 계산기'),('social-insurance','4대보험 계산기')]:
     q.goto(base+'/demo/#/tools/'+key);expect(q.get_by_role('heading',name=re.compile(name))).to_be_visible();assert q.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

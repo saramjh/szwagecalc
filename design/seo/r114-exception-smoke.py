@@ -50,7 +50,7 @@ with sync_playwright() as p:
    q.goto(base+'/demo/?payroll=auto#/calendar');q.get_by_role('button',name=re.compile('^2026-12-08 ·')).click();q.wait_for_timeout(450)
    if not q.get_by_role('dialog',name='새 근무기록').is_visible():q.get_by_role('button',name='근무 추가',exact=True).click()
    d=q.get_by_role('dialog',name='새 근무기록');d.get_by_role('button',name='매장',exact=True).click();d.locator('#startTime').fill('18:00');d.locator('#endTime').fill('04:00')
-   f=d.get_by_label('받은 날짜 1',exact=True);expect(f).to_have_attribute('max',re.compile(r'^\d{4}-\d{2}-\d{2}$'));f.fill('2099-01-01');expect(d).to_contain_text('받은 날짜는 오늘 이후일 수 없어요.')
+   expect(d.locator('.shift-total strong')).to_contain_text('171,000');f=d.get_by_label('받은 날짜 1',exact=True);expect(f).to_have_attribute('max',re.compile(r'^\d{4}-\d{2}-\d{2}$'));f.fill('2099-01-01');expect(d).to_contain_text('받은 날짜는 오늘 이후일 수 없어요.');expect(d.locator('.shift-total strong')).to_contain_text('171,000')
    snap(q,engine,w,'future-receipt',f);d.get_by_role('button',name='저장',exact=True).click();expect(d).to_be_visible()
    f.fill('2026-12-08');d.get_by_role('button',name='저장',exact=True).click();expect(d).to_be_hidden()
    assert q.evaluate('document.documentElement.scrollWidth<=innerWidth+1') and not errors,errors

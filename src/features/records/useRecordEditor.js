@@ -140,7 +140,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
   setAdditionalPayments(old=>old.length===1&&old[0].kind==="meal"&&!old[0].receivedDate?[defaultMeal(jobMeal)]:old)
  },[isOpen,recordToEdit,selectedJobId,scopeKey,jobMeal])
  const normalizedPayments=normalizeAdditionalPayments(additionalPayments)
- const totals=paymentTotals(normalizedPayments||[])
+ const totals=paymentTotals(normalizedPayments||normalizeAdditionalPayments(additionalPayments,{allowFuture:true})||[])
  const effectiveMeal=premiumPersistenceEnabled?totals.meal:mealAllowance
  const baseJob=useMemo(()=>existingCalculation?.policy && existingCalculation.wage_type===wageType ? {...currentJob,...existingCalculation.policy}:currentJob,[currentJob,existingCalculation,wageType])
  const restValue=restOverride===""?null:Number(restOverride)

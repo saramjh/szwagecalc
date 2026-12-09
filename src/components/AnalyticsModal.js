@@ -6,6 +6,7 @@ import WorkShareCard from "../features/reports/WorkShareCard"
 import AdditionalReceiptSummary from "../features/payroll/AdditionalReceiptSummary"
 import PaymentAnalytics from "../features/payroll/PaymentAnalytics"
 import {paymentRows} from "../features/payroll/paymentModel"
+import {wageReceiptsEnabled,wageReceiptRows,wageBalanceRows} from "../features/payroll/wageReceiptModel"
 import AnalyticsVisuals from "../features/reports/AnalyticsVisuals"
 import React, { useState } from "react"
 import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target, Share2 } from "lucide-react"
@@ -21,7 +22,7 @@ const AnalyticsModal = ({ isOpen, onClose, session, jobs=[] }) => {
  const exportReport = () => {
    if (!ready) return
    try {
-     downloadCsv(buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,payments:paymentRows(jobs,bounds)}), `시급이요_통계리포트_${bounds.start}_${bounds.end}.csv`)
+     downloadCsv(buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,payments:paymentRows(jobs,bounds),wageReceipts:wageReceiptsEnabled?wageReceiptRows(jobs,bounds):[],wageBalances:wageReceiptsEnabled?wageBalanceRows(jobs,bounds):[]}), `시급이요_통계리포트_${bounds.start}_${bounds.end}.csv`)
 
      showToast('통계 다운로드를 요청했습니다', 'success')
    } catch (error) {

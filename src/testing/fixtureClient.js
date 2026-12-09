@@ -11,7 +11,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const day=(n)=>dayjs().subtract(n,"day").format("YYYY-MM-DD")
 let fixtureSequence=0
 const id=()=>"fixture-"+(++fixtureSequence)
-const options={break_time_enabled:false,break_time_paid:false,break_time_policies:[],weekly_allowance_enabled:false,weekly_allowance_min_hours:15,is_deleted:false}
+const options={wage_receipts:{},wage_receipts_revision:0,break_time_enabled:false,break_time_paid:false,break_time_policies:[],weekly_allowance_enabled:false,weekly_allowance_min_hours:15,is_deleted:false}
 export function makeFixture(scenario="normal"){
  const jobs=[{...options,id:"job-cafe",user_id:uid,job_name:"카페",description:"가상 직업",payday:10,color:"#087D61",created_at:day(60)},{...options,id:"job-shop",user_id:uid,job_name:"매장",description:"가상 직업",payday:25,color:"#64748b",created_at:day(45)}]
  if(scenario==="allowance"){jobs[0].weekly_allowance_enabled=true;jobs[0].break_time_enabled=true;jobs[0].break_time_policies=[{minHours:4,maxHours:8,breakMinutes:30},{minHours:8,maxHours:24,breakMinutes:60}]}

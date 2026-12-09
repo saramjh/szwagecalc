@@ -3,7 +3,7 @@ import {safeCsvText} from "../../utils/csv"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import {formatWon} from "../../utils/statistics"
 
-export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,generatedAt=dayjs(),payments=[]}){
+export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,generatedAt=dayjs(),payments=[],wageReceipts=[],wageBalances=[]}){
      const csvData = []
 
      csvData.push(['시급이요 통계 리포트', periodLabel])
@@ -58,6 +58,8 @@ export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthl
        }
      })
 
- if(payments.length){csvData.push([],["=== 저장된 예상 지급 건 ==="],["근무월","지급월","직업","세전","공제","예상 실수령","실제 입금"]);for(const p of payments)csvData.push([p.workMonth,p.input.month,p.jobName,p.gross,p.totalDeduction,p.net,p.actual??""])}
+ if(payments.length){csvData.push([],["=== 저장된 예상 지급 건 ==="],["근무월","지급월","직업","세전","공제","예상 실수령","이전 입금 기록 (날짜 미기록)"]);for(const p of payments)csvData.push([p.workMonth,p.input.month,p.jobName,p.gross,p.totalDeduction,p.net,p.actual??""])}
+ if(wageReceipts.length){csvData.push([],["=== 월급 입금 내역 (수령일 기준) ==="],["수령일","근무월","직업","수령액"]);for(const r of wageReceipts)csvData.push([r.date,r.workMonth,r.jobName,r.amount])}
+ if(wageBalances.length){csvData.push([],["=== 월급 잔액 (근무월 기준) ==="],["근무월","직업","확인 금액","전체 기록 수령액","남은 금액","초과 수령"]);for(const r of wageBalances)csvData.push([r.workMonth,r.jobName,r.target??"",r.received,r.remaining??"",r.excess??""])}
  return csvData.map(row=>row.map(safeCsvText))
 }
