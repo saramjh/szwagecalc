@@ -1,14 +1,16 @@
 import {buildAnalyticsExportRows} from "../features/reports/analyticsExportModel"
 import {useAnalyticsReport} from "../features/reports/useAnalyticsReport"
 import {downloadCsv} from "../utils/csv"
+import WorkShareCard from "../features/reports/WorkShareCard"
 import AnalyticsVisuals from "../features/reports/AnalyticsVisuals"
 import React, { useState } from "react"
-import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target } from "lucide-react"
+import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target, Share2 } from "lucide-react"
 import { useToast } from "../contexts/ToastContext"
 
 const AnalyticsModal = ({ isOpen, onClose, session }) => {
 	const showToast = useToast()
  const [selectedTab,setSelectedTab]=useState("overview")
+ const [shareOpen,setShareOpen]=useState(false)
  const {selectedPeriod,setSelectedPeriod,customOpen,setCustomOpen,draft,setDraft,custom,draftError,today,periodLabel,activeBounds,openCustom,applyCustom,ready,failed,loaded,setRefresh,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}=useAnalyticsReport(isOpen,session)
 
 
@@ -32,7 +34,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
 
                 <header className="analytics-header ledger-page-header ledger-analytics-heading">
                   <h2>통계 분석</h2>
-                  <button type="button" className="ledger-export-action analytics-export" aria-label="통계 다운로드" title="통계 CSV 다운로드" disabled={!ready} onClick={exportReport}><Download size={15} aria-hidden="true"/><span>CSV</span></button>
+                  <div className="analytics-header-actions"><button type="button" className="ledger-export-action analytics-export" aria-label="근무 기록 공유" disabled={!ready||!overallStats.totalRecords} onClick={()=>setShareOpen(true)}><Share2 size={15} aria-hidden="true"/><span>공유</span></button><button type="button" className="ledger-export-action analytics-export" aria-label="통계 다운로드" title="통계 CSV 다운로드" disabled={!ready} onClick={exportReport}><Download size={15} aria-hidden="true"/><span>CSV</span></button></div>
                 </header>
 
 				<div className="analytics-period ledger-export-period bg-gray-50 dark:bg-gray-800 px-3 sm:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
@@ -101,6 +103,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
                     {ready && <>
                       {(overallStats.missingWages>0||overallStats.missingDurations>0)&&<p role="alert" className="visual-note">일부 기록의 임금 또는 시간이 누락되어 확인 가능한 값만 집계했습니다.</p>}
                       <AnalyticsVisuals tab={selectedTab} stats={{bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}} records={loaded.records} onSelect={setSelectedTab} onCalendar={onClose}/>
+                      {shareOpen&&overallStats.totalRecords>0&&<WorkShareCard stats={{bounds,overallStats}} onClose={()=>setShareOpen(false)}/>}
                       <details className="visual-definition"><summary>집계 기준</summary><p>전월 동기간 대비는 조회 기간의 종료월과 그 전월을 같은 일수 기준으로 비교합니다.</p><p>저장된 기록 임금을 합산합니다. 체류시간당 임금은 식대 제외 기록 임금 ÷ 출퇴근 간격이며 계약 시급이나 실근로시간당 임금이 아닙니다.</p></details>
                     </>}
 				</div>

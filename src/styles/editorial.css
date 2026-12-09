@@ -203,3 +203,8 @@ html[data-refinement=v03] .editorial-v2 .editorial-headline>h2{padding-top:var(-
 html[data-refinement=v03] .editorial-v2 .editorial-list-heading{padding-bottom:var(--space-item);border-bottom:1px solid var(--line)}
 html[data-refinement=v03] .workspace-badge-unread{background:var(--seal-gold);color:var(--ink)}
 html[data-refinement=v03] .public-community-gate .editorial-masthead{width:100%}
+
+/* Article and return navigation use the same workspace column, not a centered sub-column. */
+html[data-refinement=v03] .rights-reading-page>article,
+html[data-refinement=v03] .rights-reading-page>.rights-breadcrumb{width:100%;max-width:none;min-width:0;margin-inline:0!important;box-sizing:border-box}
+html[data-refinement=v03] .rights-reading-page>article{overflow-wrap:anywhere}

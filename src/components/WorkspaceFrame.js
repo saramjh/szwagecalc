@@ -2,7 +2,7 @@ import React from "react"
 
 // All workspace surfaces share one header, navigation, scroll owner and frame.
 export function WorkspaceHeader({onHome,homeHref="/",children}){
- const brand=<><img src="/brand-mark.svg" alt="" className="sigub-mark" width="36" height="36"/><span>시급이요</span></>
+ const brand=<><img src="/brand-mark.svg" alt="" className="sigub-mark" width="36" height="36"/><span className="sigub-wordmark">시급이요<span className="sigub-brand-period" aria-hidden="true">.</span></span></>
  return <header className="sigub-header workspace-header fixed top-0 left-0 right-0 z-layer-nav bg-transparent pointer-events-none">
   <div className="sigub-header-inner ledger-site-frame flex justify-between items-center pointer-events-auto w-full mx-auto">
    {onHome?<button type="button" className="sigub-brand" onClick={onHome}>{brand}</button>:<a className="sigub-brand" href={homeHref}>{brand}</a>}

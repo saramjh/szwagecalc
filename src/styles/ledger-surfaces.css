@@ -576,3 +576,12 @@ html[data-refinement=v03] .feedback-dialog{border:0;background:var(--paper);colo
 html[data-refinement=v03] .sigub-app-version p{padding:0;margin:0}
 html[data-refinement=v03] .sigub-app-version .version-check{min-height:32px;padding:4px 0;margin:0;font-size:var(--type-caption);color:var(--accent)}
 html[data-refinement=v03] .sigub-app-version [role=status]:empty{display:none}
+
+/* Center native top-layer dialogs on the visual viewport independently of document scrolling and scrollbar width. */
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog{
+ position:fixed;inset:auto;top:50dvh;left:50vw;transform:translate(-50%,-50%)!important;margin:0!important;width:min(520px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 24px)!important;max-width:calc(100vw - 24px)!important;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog:not([open]){display:none}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog[open]{display:block}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog>.ledger-dialog-heading{padding-inline:0!important}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog .calculator-rate-picker{padding-block:var(--space-3)}

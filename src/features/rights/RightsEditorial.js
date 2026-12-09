@@ -88,7 +88,7 @@ function MinimumWageComparison(){return <section className="editorial-chapter ed
 export function RightsArticle({tip,navigate,publicLinks=false,discussion=null}){
  const index=rightsTips.findIndex(t=>t.id===tip.id)
  const related=rightsTips.filter(x=>x.id!==tip.id&&x.category===tip.category).sort((a,b)=>Number(b.topic===tip.topic)-Number(a.topic===tip.topic)||a.id.localeCompare(b.id)).slice(0,4)
- return <section className="v03-route-page rights-article-page editorial-v2"><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route="rights"><ChevronLeft size={16}/>권리 가이드</EditorialRouteLink></nav><article key={tip.id}><div className="editorial-article-masthead"><p className="rights-editorial-note">{tip.category} / {tip.topic}</p>
+ return <section className="v03-route-page rights-article-page editorial-v2 rights-reading-page"><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route="rights"><ChevronLeft size={16}/>권리 가이드</EditorialRouteLink></nav><article key={tip.id}><div className="editorial-article-masthead"><p className="rights-editorial-note">{tip.category} / {tip.topic}</p>
    <h1>{tip.headline}</h1><p className="editorial-lead">{tip.detail}</p><div className="editorial-byline"><span>시급이요 권리 가이드</span></div></div>
    {tip.id==="minimum-wage"&&<MinimumWageComparison/>}
    <section className="editorial-chapter"><span aria-hidden="true" className="editorial-chapter-no">01</span><div><h2>어떤 경우에 적용되나요?</h2><p>{tip.condition}</p></div></section>

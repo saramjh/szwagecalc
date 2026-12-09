@@ -112,3 +112,6 @@ html[data-sigub-boot] #sigub-search-fallback{display:none}
 
 /* A short tool page must not push the common sticky rail under its fixed header. */
 @media(min-width:701px){html[data-refinement=v03] .workspace-viewport .v02-sidebar{height:calc(100dvh - var(--site-header-height) - var(--space-6) - var(--space-12));min-height:0;overflow-y:auto;overscroll-behavior:contain}}
+
+/* Shared brand punctuation, using the title accent in both themes. */
+.sigub-wordmark .sigub-brand-period{color:var(--accent)}
