@@ -1,0 +1,4 @@
+/* Compile just the shared editorial index, never the authenticated app. */
+const path=require('path'),webpack=require('webpack');
+const output=path.resolve(process.argv[2],'public-tools');
+webpack({mode:'production',target:'web',entry:path.join(__dirname,'rights-index-client.js'),output:{path:output,filename:'rights-index.[contenthash:12].js'},module:{rules:[{test:/\.js$/,include:[path.resolve(__dirname,'../../src/features/rights'),__dirname],use:{loader:require.resolve('babel-loader'),options:{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx']}}}]},optimization:{splitChunks:false,runtimeChunk:false},performance:{hints:false}},(err,stats)=>{if(err||stats.hasErrors()){console.error(err||stats.toString({errors:true,all:false}));process.exitCode=1;return}const files=Object.keys(stats.compilation.assets).filter(n=>/^rights-index\.[a-f0-9]+\.js$/.test(n));if(files.length!==1){process.exitCode=1;return}console.log('/public-tools/'+files[0])});

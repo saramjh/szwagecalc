@@ -88,3 +88,10 @@ html[data-design=v02][data-refinement=v03],html[data-ledger-public]{
 @media(prefers-reduced-motion:reduce){
  :is(html[data-design=v02][data-refinement=v03],html[data-ledger-public]) :is(button,a.sigub-secondary,input,select,textarea,summary){transition:none!important;animation:none!important}
 }
+
+/* A single width contract for workspace and public content. Public pages
+   center the same available reading width instead of inventing a sidebar. */
+html[data-refinement=v03],html[data-ledger-public]{--workspace-rail:192px;--workspace-gap:32px;--workspace-reserve:calc(var(--workspace-rail) + var(--workspace-gap));--editorial-reading-max:760px}
+@media(max-width:1000px){html[data-refinement=v03],html[data-ledger-public]{--workspace-rail:156px;--workspace-gap:24px}}
+@media(max-width:700px){html[data-refinement=v03],html[data-ledger-public]{--workspace-reserve:0px}}
+.ledger-content-frame{width:calc(100% - var(--workspace-reserve));max-width:calc(var(--site-width) - var(--workspace-reserve));margin-inline:auto;min-width:0}

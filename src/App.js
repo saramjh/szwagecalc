@@ -4,6 +4,7 @@ import {usePwaInstall} from "./features/account/usePwaInstall"
 import {useWorkRecordExport} from "./features/reports/useWorkRecordExport"
 import {FIXTURE_BUILD,QA_LOCAL} from "./app/runtime"
 import PublicIntro from "./features/public/PublicIntro"
+import AuthPending from "./features/account/AuthPending"
 import ProfileMenu from "./features/account/ProfileMenu"
 import { IncubatorBrand } from "./components/DesignShell"
 import React, { useState, useEffect, useCallback, Suspense, lazy } from "react"
@@ -49,7 +50,7 @@ const AppContent = () => {
     </header>
    )}
    <div className="App bg-gradient-to-b from-cream-white to-gray-50 dark:from-deep-navy dark:to-charcoal-gray min-h-screen flex flex-col items-center justify-center px-4 py-6 pt-16 max-w-[390px] w-full mx-auto overflow-hidden">
-    {!authReady?<main className="sigub-auth-pending" role="status">로그인 상태 확인 중…</main>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
+    {!authReady?<AuthPending/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
 
 					<>
                         <CalendarView key={session.user.id} onBadgeProfile={setBadgeProfile} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} />
