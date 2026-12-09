@@ -177,3 +177,25 @@ html[data-refinement=v03] .premium-rest-row>.duration-field{grid-column:1/-1}
 html[data-refinement=v03] .break-rule-editor{display:grid;gap:10px;padding-block:12px;border-bottom:1px solid var(--line);min-width:0}
 html[data-refinement=v03] .advanced-tool-form>.payroll-fields>label{grid-row:auto;grid-template-rows:none}
 html[data-refinement=v03] .contract-day-row>button.contract-day-toggle{height:44px!important;min-height:44px!important;max-height:none!important}
+
+/* R112 guided settings: clear sections, explicit unknown choices, native controls. */
+html[data-refinement=v03] .guide-step{display:grid;gap:12px;min-width:0;padding-block:14px;border-top:1px solid var(--line)}
+html[data-refinement=v03] .guide-step>h3{font-size:var(--type-label);font-weight:700;margin:0;line-height:1.5}
+html[data-refinement=v03] .guide-question{display:grid;min-width:0;border:0;margin:0;padding:0;gap:7px}
+html[data-refinement=v03] .guide-question legend{font-size:var(--type-label);font-weight:600;line-height:1.45;padding:0 0 6px;width:100%}
+html[data-refinement=v03] .guide-choices{display:grid;gap:6px}
+html[data-refinement=v03] .guide-choice{display:grid!important;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:10px;min-height:44px;padding:10px!important;margin:0!important;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--radius-control);text-align:left;font-size:var(--type-control);line-height:1.4;cursor:pointer}
+html[data-refinement=v03] .guide-choice[data-selected=true]{border-color:var(--accent);background:var(--tint)}
+html[data-refinement=v03] .guide-choice input[type=radio]{appearance:auto!important;-webkit-appearance:radio!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;margin:0!important;padding:0!important;accent-color:var(--accent)}
+html[data-refinement=v03] .guide-choice span{min-width:0;overflow-wrap:anywhere}
+html[data-refinement=v03] .guide-choice small{display:block;color:var(--muted);font-size:var(--type-caption);margin-top:4px}
+html[data-refinement=v03] .guide-advanced{display:block;min-width:0}
+html[data-refinement=v03] .guide-advanced>summary{cursor:pointer;line-height:1.5;padding-block:8px;font-size:var(--type-control);font-weight:600}
+html[data-refinement=v03] .guide-advanced[open]>*:not(summary){margin-top:8px}
+html[data-refinement=v03] .guide-result .payroll-breakdown dd{min-width:0;text-align:right}
+html[data-refinement=v03] .guide-pending{background:var(--soft);border-radius:var(--radius-control);padding:12px;display:grid;gap:8px;color:var(--ink);font-size:var(--type-caption);line-height:1.55}
+html[data-refinement=v03] .guide-pending p{margin:0}
+html[data-refinement=v03] .guide-links{display:flex;flex-wrap:wrap;gap:8px 12px}
+html[data-refinement=v03] :is(.guide-link,.guide-links a){color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+html[data-refinement=v03] .tax-mode-guide{display:grid;gap:6px;min-width:0}
+html[data-refinement=v03] .insurance-base-help{grid-column:1/-1}

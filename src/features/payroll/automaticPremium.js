@@ -1,3 +1,4 @@
+import {missingJobFacts} from './jobGuidance'
 import {estimatePremium,detectPremiumPossibility} from './premiumEngine'
 import {validPremiumPolicy,defaultsForRecord} from './jobPremiumPolicy'
 // Job coverage is the authority, not a per-record preference. Unknown facts stay pending.
@@ -5,6 +6,7 @@ export function automaticPremium({policy,date,start,end,rate,breakMinutes,paidBr
  const possible=detectPremiumPossibility(start,end,breakMinutes)
  if(!validPremiumPolicy(policy)||policy.coverage==='unknown'||!policy.confirmed)return {status:'pending',reason:'policy',possible}
  if(policy.coverage==='not-covered')return {status:'not-applicable'}
+ const missing=missingJobFacts(policy,holidayFact);if(missing)return {status:'pending',reason:missing,possible}
  const d=defaultsForRecord(policy,date)
  if(!d)return {status:'pending',reason:'policy',possible}
  if(holidayFact==='unknown')return {status:'pending',reason:'holiday',possible}
