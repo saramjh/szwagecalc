@@ -3,7 +3,7 @@
 .seo-page .seo-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--muted);font-size:var(--type-label);margin:0 0 22px;overflow-wrap:anywhere}
 .seo-top-home{font-weight:650;font-size:var(--type-label);text-decoration:none;white-space:nowrap}
 .seo-page h1{font-size:clamp(1.5rem,4.6vw,2.4rem);font-weight:750;letter-spacing:-.045em;overflow-wrap:anywhere}
-.seo-chapter{padding:24px 0;border-top:1px solid var(--line);margin-top:18px;overflow-wrap:anywhere}
+.seo-chapter{padding:0;margin-top:var(--space-section);overflow-wrap:anywhere}
 .seo-chapter h2,.seo-category h2{font-size:var(--type-section);font-weight:750;color:var(--ink);margin-bottom:12px}
 .seo-chapter p{font-size:var(--type-reading);line-height:1.8;color:var(--ink)}
 .seo-sources,.seo-related{padding-left:1.3em;line-height:1.8;overflow-wrap:anywhere}
@@ -21,4 +21,14 @@
 #holiday-form select{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:8px}
 .seo-page output{display:block;overflow-wrap:anywhere}
 .seo-page .tool-result-panel output[data-invalid=true]{font-size:var(--type-section)}
-@media(max-width:700px){.seo-page{padding:0}.seo-page .seo-crumb{margin-bottom:16px}.seo-chapter{padding:20px 0}.seo-nav{gap:6px}.seo-nav a{padding:6px 9px}.seo-secondary{margin-left:0}#work-time-form,#holiday-form{padding:12px 0}.seo-page .tool-result-panel{padding:12px 0;border-left:0}}
+@media(max-width:700px){.seo-page{padding:0}.seo-page .seo-crumb{margin-bottom:16px}.seo-chapter{padding:0;margin-top:var(--space-panel)}.seo-nav{gap:6px}.seo-nav a{padding:6px 9px}.seo-secondary{margin-left:0}#work-time-form,#holiday-form{padding:12px 0}.seo-page .tool-result-panel{padding:12px 0;border-left:0}}
+
+/* One primary action contract for all calculators, including anchor actions.
+   Use section spacing rather than stacked horizontal dividers. */
+.seo-page .tool-result-panel :is(#carry,a.seo-primary){font-family:var(--ledger-font);font-size:var(--type-body);font-weight:650;line-height:1.4;min-height:var(--control-large);padding:var(--space-group) var(--space-5);border-radius:var(--radius-control);margin:0;box-sizing:border-box;width:100%;text-align:left;justify-content:space-between}
+.seo-page .tool-result-panel a.seo-primary::after{content:"→";flex-shrink:0;font-size:1.25rem;line-height:1;margin-left:var(--space-2)}
+.seo-page .tool-layout{border-bottom:0}
+.seo-page .tool-details{border-block:0;margin-top:var(--space-panel);padding-block:0}
+.seo-page .tool-result-meta{border-top:0;padding-top:0}
+html[data-refinement=v03] .public-tool-workspace .public-seo-links{border-top:0;padding-top:var(--space-panel)}
+@media(max-width:700px){.seo-page .tool-result-panel :is(#carry,a.seo-primary){padding-inline:var(--space-4)}}
