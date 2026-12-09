@@ -25,7 +25,7 @@ registerRoute(
     if (request.mode !== 'navigate') {
       return false;
     } // If this is a URL that starts with /_, skip.
-    if (url.pathname.startsWith('/_') || url.pathname.startsWith('/demo/') || url.pathname === '/demo' || url.pathname.startsWith('/seo-preview/') || url.pathname === '/seo-preview') {
+    if (/^\/(?:rights|hourly-pay|work-time|weekly-holiday-pay|public-tools)(?:\/|$)/.test(url.pathname) || url.pathname.startsWith('/_') || url.pathname.startsWith('/demo/') || url.pathname === '/demo' || url.pathname.startsWith('/seo-preview/') || url.pathname === '/seo-preview') {
       return false;
     } // If this looks like a URL for a resource, because it contains // a file extension, skip.
     if (url.pathname !== process.env.PUBLIC_URL + "/index.html" && url.pathname.match(fileExtensionRegexp)) {

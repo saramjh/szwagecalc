@@ -30,7 +30,7 @@ test("both first-screen SSO entry points share the official icon, Korean CTA and
  expect(header).toHaveAttribute("aria-label","Google 로그인")
  expect(header.querySelector("img")).toHaveAttribute("width","28")
  expect(main).toHaveClass("google-sso-button--primary")
- expect(screen.getByRole("link",{name:"시급 계산기"})).toHaveAttribute("href","/seo-preview/hourly-pay/index.html")
+ expect(screen.getByRole("link",{name:"시급 계산기"})).toHaveAttribute("href","/hourly-pay/")
 })
 
 test("landing preserves simulation and reuses rights carousel before it; guest opens full guide without OAuth",()=>{

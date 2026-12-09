@@ -1,0 +1,6 @@
+/* Existing first-party property. Do not send wages, dates, work hours, input text,
+ * account IDs, query strings, or session draft values. No analytics in demo. */
+'use strict';
+(()=>{const canonical=document.querySelector('link[rel=canonical]')?.href;if(!canonical||location.origin!=='https://sigub.kr')return;const path=new URL(canonical).pathname;if(!/^\/(?:hourly-pay|work-time|weekly-holiday-pay|rights)(?:\/|$)/.test(path))return;
+window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-HQJW9HVVTW',{send_page_view:false,page_location:canonical});gtag('event','page_view',{page_location:canonical,page_title:document.title});const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-HQJW9HVVTW';document.head.append(s);
+let observed=false;const form=document.querySelector('form');form?.addEventListener('input',()=>{if(observed||document.querySelector('#result')?.dataset.invalid==='true')return;observed=true;gtag('event','public_calculator_used',{tool:path})});document.addEventListener('click',e=>{const a=e.target.closest('a,button');if(a?.id==='carry'||a?.classList.contains('seo-primary')&&a.getAttribute('href')==='/')gtag('event','public_ledger_open',{tool:path})});})();

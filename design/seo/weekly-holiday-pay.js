@@ -1,0 +1,6 @@
+'use strict';
+(()=>{const f=document.querySelector('#holiday-form'),get=id=>document.getElementById(id);
+function compute(e){e?.preventDefault();const rate=get('holiday-rate').valueAsNumber,hours=get('holiday-hours').valueAsNumber,attendance=get('holiday-attendance').value;const valid=Number.isInteger(rate)&&rate>0&&rate<=100000000&&Number.isFinite(hours)&&hours>=0&&hours<=40&&get('holiday-hours').validity.valid;
+let result='조건을 확인하세요',duration='—',note='개근 여부와 소정근로시간을 확인하세요.',error='';if(!valid){error='시급과 0~40시간 범위의 소정근로시간을 확인하세요.';}else if(hours<15){result='15시간 요건 미충족';note='입력한 평균 소정근로시간이 15시간 미만입니다. 이 예시에서는 지급 대상으로 계산하지 않습니다.';}else if(attendance==='no'){result='개근 요건 확인 필요';note='입력상 개근하지 않은 것으로 선택했습니다. 휴가·휴업 등은 결근과 다르게 판단될 수 있습니다.';}else if(attendance==='yes'){const h=hours/5;result=Math.round(h*rate).toLocaleString('ko-KR')+'원';duration=Number(h.toFixed(2))+'시간';note='주 5일 통상근로 사업장과 지급 요건 충족을 전제로 한 세전 예시입니다.';}
+get('result').dataset.invalid=String(!valid||hours<15||attendance!=='yes');get('result').textContent=result;get('holiday-duration').textContent=duration;get('holiday-note').textContent=note;get('error').textContent=error;}
+f.addEventListener('input',compute);f.addEventListener('change',compute);f.addEventListener('submit',compute);compute();})();

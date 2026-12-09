@@ -1,0 +1,57 @@
+"""Build gate: real public pages only; check canonical, indexability, links, schema, corpus and private exclusions."""
+import pathlib,sys,re,json,xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from urllib.parse import urlsplit,urljoin
+root=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'build').resolve();origin='https://sigub.kr'
+class Page(HTMLParser):
+ def __init__(self,html):
+  super().__init__(convert_charrefs=True);self.h1=0;self.links=[];self.assets=[];self.meta={};self.canon=[];self.schemas=[];self.ld=False;self.ldtext='';self.title=False;self.t='';self.feed(html)
+ def handle_starttag(self,t,a):
+  d=dict(a)
+  if t=='h1':self.h1+=1
+  if t=='a' and 'href' in d:self.links.append(d['href'])
+  if t=='script' and d.get('src','').startswith('/public-tools/'):self.assets.append(d['src'])
+  if t=='link' and d.get('rel')=='stylesheet' and d.get('href','').startswith('/'):self.assets.append(d['href'])
+  if t=='meta' and 'name' in d:self.meta[d['name']]=d.get('content','')
+  if t=='link' and d.get('rel')=='canonical':self.canon.append(d.get('href'))
+  if t=='script' and d.get('type')=='application/ld+json':self.ld=True;self.ldtext=''
+  if t=='title':self.title=True
+ def handle_data(self,data):
+  if self.ld:self.ldtext+=data
+  if self.title:self.t+=data
+ def handle_endtag(self,t):
+  if t=='script' and self.ld:self.schemas.append(json.loads(self.ldtext));self.ld=False
+  if t=='title':self.title=False
+ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'};urls=[e.text for e in ET.parse(root/'sitemap.xml').findall('.//s:loc',ns)];assert len(urls)==155 and len(set(urls))==155
+paths={u.removeprefix(origin) for u in urls};assert {'/','/rights/','/hourly-pay/','/work-time/','/weekly-holiday-pay/'}<=paths
+assert all(u.startswith(origin+'/') and not urlsplit(u).fragment and not urlsplit(u).query for u in urls)
+assert len([x for x in paths if re.fullmatch(r'/rights/[a-z0-9-]+/',x)])==150
+pages={};titles=set();descs=set();inbound={p:0 for p in paths};case_count=0
+for p in paths:
+ f=root/p.lstrip('/')/'index.html';assert f.is_file(),p
+ html=f.read_text();d=Page(html);pages[p]=d
+ assert d.canon==[origin+p],(p,d.canon);assert 'noindex' not in d.meta.get('robots','').lower(),p;assert d.h1==1,(p,d.h1);assert d.t.strip() and d.t not in titles,(p,d.t);titles.add(d.t);assert len(d.meta.get('description',''))>=15,p
+ assert d.schemas and all(x.get('@context')=='https://schema.org' for x in d.schemas),p
+ if p.startswith('/rights/') and p!='/rights/':
+  assert '공식 출처' in html and '어떤 경우에 적용되나요?' in html and '이렇게 확인하세요' in html and '편집 검토 중' in html and '초안 검토' in html,p
+  assert any(x.startswith('https://') and not x.startswith(origin) for x in d.links),p
+  assert not any(x in html for x in ['supabase.co','community_posts','work_records','user_id','auth.users']),p
+  if '실제 사례' in html:case_count+=1
+ if p!='/':assert not re.search(r'<script[^>]+src="https?://',html),p
+ for a in d.assets:
+  assert (root/a.lstrip('/')).is_file(),(p,a)
+ for a in d.links:
+  if a.startswith('#'):continue
+  u=urlsplit(urljoin(origin+p,a));
+  if u.netloc=='sigub.kr' and not u.fragment:
+   assert u.path in paths,(p,a,u.path)
+   inbound[u.path]+=1
+ assert d.meta['description'] not in descs,(p,'duplicate description');descs.add(d.meta['description'])
+assert case_count==103,case_count
+assert all(inbound[p]>0 for p in paths),[p for p in paths if not inbound[p]]
+assert set(x for x in pages['/rights/'].links if re.fullmatch(r'/rights/[a-z0-9-]+/',x))=={p for p in paths if re.fullmatch(r'/rights/[a-z0-9-]+/',p)}
+assert 'noindex' in (root/'seo-preview/hourly-pay/index.html').read_text() and '/seo-preview/' not in (root/'sitemap.xml').read_text()
+assert 'noindex' in (root/'404.html').read_text() and 'location.replace' not in (root/'404.html').read_text()
+for private in ['demo','calendar','payroll','analytics','badges','community']:
+ assert not any(p.startswith('/'+private+'/') for p in paths)
+print(f'PASS {len(paths)} canonical pages, 150 source-backed guides, {case_count} case sections, unique titles/descriptions, all internal links/assets valid, no private routes')

@@ -56,6 +56,11 @@ jobs:
           REACT_APP_SUPABASE_URL: ${{ secrets.REACT_APP_SUPABASE_URL }}
           REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY }}
 
+      - name: Generate and validate public search pages
+        run: |
+          node design/seo/generate.cjs build
+          python3 design/seo/validate.py build
+
       - name: Build isolated public demo
         run: python3 design/build_public_demo.py build
 

@@ -11,6 +11,8 @@ s=re.sub(r'<script\b[^>]*src="https?://[^"]+"[^>]*>.*?</script>','',s,flags=re.S
 s=re.sub(r'<script>\s*window.dataLayer.*?</script>','',s,flags=re.S)
 s=re.sub(r'<link[^>]*rel="(?:manifest|canonical|apple-touch-icon)"[^>]*>','',s)
 s=s.replace('<head>','''<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">''',1)
+s=re.sub(r'<script type="application/ld\+json">.*?</script>','',s,flags=re.S)
+s=re.sub(r'<div id="root">.*?</div>','<div id="root"></div>',s,flags=re.S)
 p.write_text(s)
 for name in ['service-worker.js','service-worker.js.map','manifest.json','robots.txt','sitemap.xml','CNAME','ads.txt','seo-preview']:
  f=target/name

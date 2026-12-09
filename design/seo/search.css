@@ -1,0 +1,40 @@
+/* Static search surfaces use the same ledger tokens, without loading React. */
+.seo-page{padding-block:20px 48px;min-height:70vh}
+.seo-page .seo-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--muted);font-size:var(--type-label);margin:0 0 22px;overflow-wrap:anywhere}
+.seo-top-home{font-weight:650;font-size:var(--type-label);text-decoration:none;white-space:nowrap}
+.seo-page h1{font-size:clamp(1.5rem,4.6vw,2.4rem);font-weight:750;letter-spacing:-.045em;overflow-wrap:anywhere}
+.seo-reading{max-width:790px;margin-inline:auto;min-width:0}
+.seo-reading .seo-kicker,.seo-byline,.seo-note{font-size:var(--type-caption);color:var(--muted)}
+.seo-lead{font-size:var(--type-reading);line-height:1.85;color:var(--ink);margin-bottom:18px;overflow-wrap:anywhere}
+.seo-chapter{padding:24px 0;border-top:1px solid var(--line);margin-top:18px;overflow-wrap:anywhere}
+.seo-chapter h2,.seo-category h2{font-size:var(--type-section);font-weight:750;color:var(--ink);margin-bottom:12px}
+.seo-chapter p{font-size:var(--type-reading);line-height:1.8;color:var(--ink)}
+.seo-case{padding:20px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius)}
+.seo-case h3{margin:0 0 8px;font-size:var(--type-body)}
+.seo-case p.seo-note{font-size:var(--type-caption);color:var(--muted)}
+.seo-sources,.seo-related{padding-left:1.3em;line-height:1.8;overflow-wrap:anywhere}
+.seo-sources a,.seo-related a{font-size:var(--type-control)}
+.seo-primary,.seo-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:8px;font-weight:650;text-decoration:none;margin:8px 0;max-width:100%;text-align:center;white-space:normal}
+.seo-primary{background:var(--accent);color:var(--accent-ink)}
+.seo-secondary{border:1px solid var(--line);margin-left:8px}
+.seo-nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.seo-nav a{display:inline-flex;align-items:center;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:var(--type-label);font-weight:600;text-decoration:none;background:var(--sheet)}
+.seo-category{border-top:1px solid var(--line);padding-top:22px;margin-top:24px;scroll-margin-top:20px}
+.seo-category h2 small{font-size:var(--type-label);font-weight:500;color:var(--muted);margin-left:8px}
+.seo-guide-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.seo-guide-list li{padding:14px 0;border-bottom:1px solid var(--line);min-width:0}
+.seo-guide-list a{font-size:var(--type-body);font-weight:650;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;overflow-wrap:anywhere}
+.seo-guide-list p{font-size:var(--type-control);margin:6px 0 0;line-height:1.65;overflow-wrap:anywhere}
+.seo-footer{border-top:1px solid var(--line);padding:24px 0 0;margin-top:30px}
+.seo-footer>div{padding:18px 0;max-width:790px}
+.seo-footer p{margin-top:8px}
+.seo-tool-lead{max-width:800px;font-size:var(--type-control);margin-top:12px}
+#work-time-form,#holiday-form{background:transparent;border:0;padding:20px 24px 20px 0;border-radius:0}
+#holiday-form select{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:8px}
+.seo-page output{display:block;overflow-wrap:anywhere}
+.seo-page .tool-result-panel output[data-invalid=true]{font-size:var(--type-section)}
+.seo-table-scroll{overflow-x:auto;max-width:100%}
+.seo-table-scroll table{border-collapse:collapse;width:100%;margin:12px 0;font-variant-numeric:tabular-nums}
+.seo-table-scroll th,.seo-table-scroll td{padding:12px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-size:var(--type-control)}
+.seo-table-scroll th:first-child{text-align:left}.seo-table-scroll caption{text-align:left;color:var(--muted);font-size:var(--type-caption)}
+@media(max-width:700px){.seo-page{padding-block:12px 32px}.seo-page .seo-crumb{margin-bottom:16px}.seo-guide-list{grid-template-columns:1fr}.seo-case{padding:14px}.seo-chapter{padding:20px 0}.seo-nav{gap:6px}.seo-nav a{padding:6px 9px}.seo-secondary{margin-left:0}#work-time-form,#holiday-form{padding:12px 0}.seo-page .tool-result-panel{padding:12px 0;border-left:0}}
