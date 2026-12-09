@@ -207,3 +207,12 @@ html[data-refinement=v03] .calculator-workspace .calculator-rate-trigger{display
 @media(max-width:700px){.calculator-workspace .calculator-heading-action{flex-basis:36px}.calculator-workspace .calculator-rate-trigger span,.calculator-workspace .calculator-mode{display:none}}
 .calculator-workspace .tool-foot{display:none}
 @media(max-width:700px){.calculator-workspace .calculator-tabs{max-width:none}.calculator-workspace .calculator-tabs button{font-size:var(--type-compact-control);padding-inline:4px}}
+
+/* iOS WebKit time controls have an intrinsic minimum size unless the entire grid chain is shrinkable. */
+.seo-page .pair{min-width:0;width:100%;max-width:100%;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-3)}
+.seo-page .pair>div{min-width:0;max-width:100%;width:100%}
+.seo-page .pair input[type=time]{display:block;box-sizing:border-box;min-width:0!important;max-width:100%!important;width:100%!important;inline-size:100%;min-inline-size:0;max-inline-size:100%;-webkit-appearance:none;appearance:none;overflow:hidden;text-align:center;padding-inline:var(--space-2)}
+.seo-page .pair input[type=time]::-webkit-date-and-time-value{min-width:0;min-height:1.25em;text-align:center;margin:0}
+.seo-page .pair input[type=time]::-webkit-datetime-edit{min-width:0;max-width:100%;padding:0}
+.seo-page .pair input[type=time]::-webkit-datetime-edit-fields-wrapper{padding:0;min-width:0}
+@media(max-width:380px){.seo-page .pair{column-gap:var(--space-2)}.seo-page .pair input[type=time]{padding-inline:4px;font-size:16px}}

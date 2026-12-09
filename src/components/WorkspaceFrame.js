@@ -11,9 +11,9 @@ export function WorkspaceHeader({onHome,homeHref="/",children}){
  </header>
 }
 export function WorkspaceNav({items}){
- return <nav className="v02-nav" aria-label="주 메뉴" style={{"--workspace-nav-count":items.length}}>{items.map(({title,shortTitle,Icon,href,action,active,tour,secondary,unread,badge})=>{
+ return <nav className="v02-nav" aria-label="주 메뉴" style={{"--workspace-nav-count":items.length,"--workspace-mobile-nav-count":items.filter(i=>!i.mobileProfile).length}}>{items.map(({title,shortTitle,Icon,href,action,active,tour,secondary,unread,badge,mobileProfile})=>{
   const content=<>{(title==="커뮤니티"||badge)?<span className="workspace-nav-icon"><Icon/>{unread>0&&<span className={badge?"community-unread-badge workspace-badge-unread":"community-unread-badge"} aria-hidden="true">{unread>99?"99+":unread}</span>}</span>:<Icon/>}{shortTitle?<><span className="ledger-nav-wide">{title}</span><span className="ledger-nav-short">{shortTitle}</span></>:title}</>
-  const props={"data-tour":tour,"data-secondary":secondary?"true":undefined,"aria-label":unread>0?title+(badge?" 새 뱃지 ":" 미확인 반응 ")+unread+"개":title,"aria-current":active?"page":undefined}
+  const props={"data-tour":tour,"data-mobile-profile":mobileProfile?"true":undefined,"data-secondary":secondary?"true":undefined,"aria-label":unread>0?title+(badge?" 새 뱃지 ":" 미확인 반응 ")+unread+"개":title,"aria-current":active?"page":undefined}
   return href?<a key={title} href={href} {...props}>{content}</a>:<button key={title} type="button" onClick={action} {...props}>{content}</button>
  })}</nav>
 }

@@ -36,11 +36,18 @@ export default function FittedDayBadge({count,hours,minutes}){
 
   }
   fit()
-  const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(fit):null
+  // Observe inline size only. A badge's own wrapping can change the cell height;
+  // writing dimensions synchronously inside ResizeObserver causes WebKit loops.
+  let frame=0,lastWidth=-1
+  const schedule=()=>{if(disposed)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(fit)}
+  const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(entries=>{
+   const width=entries[0]?.contentRect.width
+   if(width!==lastWidth){lastWidth=width;schedule()}
+  }):null
   observer?.observe(p.parentElement)
-  window.addEventListener("resize",fit)
-  document.fonts?.ready?.then(fit)
-  return()=>{disposed=true;observer?.disconnect();window.removeEventListener("resize",fit)}
+  window.addEventListener("resize",schedule)
+  document.fonts?.ready?.then(schedule)
+  return()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener("resize",schedule)}
  },[count,hours,minutes])
  return <span className="badge-pill fitted-day-badge" ref={pill}>
   <span className="badge-count" ref={counter}>{count}</span>

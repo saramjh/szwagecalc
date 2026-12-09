@@ -527,3 +527,32 @@ html[data-refinement=v03] .work-share-controls :is(p,small){font-size:var(--type
 html[data-refinement=v03] .work-share-controls button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-item)}
 html[data-refinement=v03] .work-share-controls button:disabled{opacity:.45}
 @media(max-width:700px){html[data-refinement=v03] .work-share-content{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}html[data-refinement=v03] .work-share-content canvas{max-width:280px;justify-self:center}html[data-refinement=v03] .work-share-controls button{width:100%}}
+
+/* Paired charts share grid rows, not independently sized cards. The mode switch is part of the heading. */
+html[data-refinement=v03] .analytics-visuals .chart-caption-title{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-width:0;flex-wrap:wrap}
+html[data-refinement=v03] .analytics-visuals .chart-caption-title h3{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+html[data-refinement=v03] .analytics-visuals .chart-caption-title .chart-mode{margin:0;flex-shrink:0}
+html[data-refinement=v03] .analytics-visuals .chart-caption-title .chart-mode button{min-height:32px;white-space:nowrap;padding:4px 8px}
+html[data-refinement=v03] .analytics-visuals .chart-reading small{min-height:1.45em;line-height:1.45}
+@media(min-width:901px){
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto auto;gap:0 var(--space-section);align-items:stretch}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair>.visual-chart{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;min-width:0}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-caption-title{min-height:40px}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-caption p{margin-bottom:var(--space-3)}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-reading{align-content:start;min-height:76px}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-field{align-self:start}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-data{align-self:start}
+ @supports not (grid-template-rows:subgrid){html[data-refinement=v03] .analytics-visuals .visual-chart-pair>.visual-chart{grid-row:auto;grid-template-rows:minmax(80px,auto) minmax(100px,auto) auto auto}}
+}
+@media(max-width:900px){html[data-refinement=v03] .analytics-visuals .visual-chart-pair{grid-template-columns:minmax(0,1fr)}}
+
+/* Account-only secondary destinations move to the existing mobile profile menu. */
+html[data-refinement=v03] .sigub-profile-menu .profile-mobile-tools,html[data-refinement=v03] .profile-mobile-unread{display:none}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(var(--workspace-mobile-nav-count,var(--workspace-nav-count,5)),minmax(0,1fr))!important}
+ html[data-refinement=v03] .v02-nav>[data-mobile-profile=true]{display:none!important}
+ html[data-refinement=v03] .sigub-profile-menu .profile-mobile-tools{display:block}
+ html[data-refinement=v03] .sigub-profile-menu .profile-mobile-tools button[aria-current=page]{color:var(--accent);background:var(--tint);font-weight:650}
+ html[data-refinement=v03] .profile-mobile-unread{display:grid;place-items:center;position:absolute;right:-1px;top:-1px;min-width:17px;height:17px;padding:0 3px;border:1px solid var(--sheet);border-radius:20px;background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:700;line-height:1}
+ html[data-refinement=v03] .profile-tool-unread{margin-left:auto;color:var(--accent);font-weight:650;font-variant-numeric:tabular-nums}
+}

@@ -13,7 +13,13 @@ with sync_playwright() as p:
   c=b.new_context(viewport={'width':w,'height':900},color_scheme=theme,service_workers='block',reduced_motion='reduce');c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());q=c.new_page();errors=[];q.on('pageerror',lambda e:errors.append(str(e)))
   q.goto(base+'/hourly-pay/');q.locator('#rate').fill('10700');q.locator('#start').fill('22:00');q.locator('#end').fill('06:00');q.locator('#break').fill('30');assert q.locator('#result').inner_text()=='80,250원'
   style=q.locator('#carry').evaluate('e=>Object.fromEntries(["fontSize","fontWeight","lineHeight","fontFamily","padding","minHeight","borderRadius","color","backgroundColor"].map(k=>[k,getComputedStyle(e)[k]]))')
-  q.goto(base+'/demo/#/calendar');nav=q.get_by_role('navigation',name='주 메뉴');nav.get_by_role('button',name='계산 도구',exact=True).wait_for(timeout=20000);before=q.locator('.v02-total').inner_text();nav.get_by_role('button',name='계산 도구',exact=True).click();q.locator('#calculator').wait_for();assert nav.get_by_role('button',name='계산 도구',exact=True).get_attribute('aria-current')=='page';assert nav.get_by_role('button').count()==7
+  q.goto(base+'/demo/#/calendar');nav=q.get_by_role('navigation',name='주 메뉴');nav.get_by_role('button',name='캘린더',exact=True).wait_for(timeout=20000);before=q.locator('.v02-total').inner_text()
+  assert nav.get_by_role('button').count()==(7 if w>700 else 5)
+  if w>700:
+   nav.get_by_role('button',name='계산 도구',exact=True).click();assert nav.get_by_role('button',name='계산 도구',exact=True).get_attribute('aria-current')=='page'
+  else:
+   q.get_by_role('button',name='내 계정 및 관리').click();q.get_by_role('button',name='계산 도구',exact=True).click()
+  q.locator('#calculator').wait_for()
   assert q.locator('#carry').evaluate('e=>Object.fromEntries(["fontSize","fontWeight","lineHeight","fontFamily","padding","minHeight","borderRadius","color","backgroundColor"].map(k=>[k,getComputedStyle(e)[k]]))')==style
   assert q.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   q.get_by_role('button',name='등록 시급 사용').click();q.get_by_role('combobox',name='직업',exact=True).select_option('job-shop');q.get_by_role('button',name='등록 시급 불러오기').click();q.get_by_role('dialog',name='등록 시급 사용').wait_for(state='hidden');assert q.locator('#rate').input_value()=='11500'

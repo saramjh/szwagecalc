@@ -39,8 +39,8 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
   {title:"월급 확인",shortTitle:"월급",Icon:ReceiptText,action:onReport,active:route==="payroll",tour:"monthly-report"},
   {title:"통계 분석",shortTitle:"통계",Icon:ChartNoAxesCombined,action:onAnalytics,active:route==="analytics"}
  ]
- if(BADGES_ENABLED)buttons.push({title:"나의 뱃지",shortTitle:"뱃지",Icon:Award,action:()=>navigate("badges"),active:route==="badges",unread:badgeUnread,badge:true})
- buttons.push({title:"계산 도구",shortTitle:"계산",Icon:Calculator,action:()=>navigate("tools"),active:route==="tools"||route.startsWith("tools/"),secondary:true})
+ if(BADGES_ENABLED)buttons.push({title:"나의 뱃지",shortTitle:"뱃지",Icon:Award,action:()=>navigate("badges"),active:route==="badges",unread:badgeUnread,badge:true,mobileProfile:true})
+ buttons.push({title:"계산 도구",shortTitle:"계산",Icon:Calculator,action:()=>navigate("tools"),active:route==="tools"||route.startsWith("tools/"),secondary:true,mobileProfile:true})
  if(RIGHTS_ENABLED)buttons.push({title:"권리 가이드",shortTitle:"권리",Icon:BookOpen,action:()=>navigate("rights"),active:route.startsWith("rights"),secondary:true})
  if(COMMUNITY_ENABLED)buttons.push({title:"커뮤니티",unread:communityUnread,Icon:MessagesSquare,action:()=>navigate("community"),active:route.startsWith("community"),secondary:true})
  const sidebar=<WorkspaceNav items={buttons}/>

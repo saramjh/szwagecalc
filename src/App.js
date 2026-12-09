@@ -22,6 +22,7 @@ const AppContent = () => {
  const userId=session?.user?.id
  const {clearCache}=useReportCache()
  useEffect(()=>{clearCache()},[userId,clearCache])
+ const [workspaceStatus,setWorkspaceStatus]=useState(null)
  const [modal,setModal]=useState(null)
  useEffect(()=>{setModal(null)},[userId])
  const isHourlyRateModalOpen=modal?.userId===userId&&modal?.name==="rate"
@@ -40,14 +41,14 @@ const AppContent = () => {
     <WorkspaceHeader onHome={handleGoHome}>
        {FIXTURE_BUILD&&<span className="v02-preview-label">미리보기 · 가상 데이터</span>}
        {QA_LOCAL&&<span className="v02-preview-label">운영 DB · 인증 검증</span>}
-       <ProfileMenu onInstall={deferredPrompt?handleInstallPWA:undefined} session={session} username={username} onJobs={()=>setIsJobManagementModalOpen(true)} onRates={()=>window.dispatchEvent(new Event("sigub-open-rate"))} onLogout={handleLogout}/>
+       <ProfileMenu onInstall={deferredPrompt?handleInstallPWA:undefined} session={session} username={username} onJobs={()=>setIsJobManagementModalOpen(true)} onRates={()=>window.dispatchEvent(new Event("sigub-open-rate"))} onLogout={handleLogout} workspaceStatus={workspaceStatus?.userId===userId?workspaceStatus:null}/>
     </WorkspaceHeader>
    )}
    <div className="App bg-gradient-to-b from-cream-white to-gray-50 dark:from-deep-navy dark:to-charcoal-gray min-h-screen flex flex-col items-center justify-center px-4 py-6 pt-16 max-w-[390px] w-full mx-auto overflow-hidden">
     {(!authReady||oauthPending)?<AuthPending oauthPending={oauthPending}/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
 
 					<>
-                        <CalendarView key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} />
+                        <CalendarView onWorkspaceStatus={setWorkspaceStatus} key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} />
                         <Suspense fallback={null}>
                         <HourlyRateSettingModal key={session.user.id}
 							isOpen={isHourlyRateModalOpen}
