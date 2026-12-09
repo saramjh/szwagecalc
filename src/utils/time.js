@@ -22,3 +22,8 @@ export function getShiftDurationMinutes(startTime, endTime) {
   const end = endH * 60 + endM + endS / 60
   return (end - start + 1440) % 1440
 }
+
+export function koreaToday(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now)
+  return ["year","month","day"].map(type=>parts.find(p=>p.type===type).value).join("-")
+}

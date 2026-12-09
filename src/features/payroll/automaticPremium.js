@@ -15,7 +15,7 @@ export function automaticPremium({policy,date,start,end,rate,breakMinutes,paidBr
  const limit=policy.employment==='part-time'&&policy.schedule==='variable'?agreedMinutes===''||agreedMinutes==null?null:Number(agreedMinutes):d.dailyLimitMinutes
  if(!holiday&&limit===null)return {status:'pending',reason:'schedule',possible}
  if(!prior)return {status:'pending',reason:'prior',possible}
- const inputs={start,end,rate:Number(rate),breakMinutes:Number(breakMinutes),paidBreak,breaks,night:true,overtime:!holiday,holiday,confirmed:true,priorDayMinutes:prior.priorDayMinutes,priorWeekOrdinaryMinutes:prior.priorWeekOrdinaryMinutes,priorHolidayMinutes:holiday?prior.priorDayMinutes:0,dailyLimitMinutes:limit,policyEffectiveDate:d.effectiveDate,weekStart:d.weekStart,...(d.rates?{rates:d.rates}:{})}
+ const inputs={start,end,rate:Number(rate),breakMinutes:Number(breakMinutes),paidBreak,breaks,night:true,overtime:!holiday,holiday,confirmed:true,priorDayMinutes:prior.priorDayMinutes,priorWeekOrdinaryMinutes:prior.priorWeekOrdinaryMinutes,priorHolidayMinutes:holiday?prior.priorDayMinutes:0,dailyLimitMinutes:limit,policyEffectiveDate:d.effectiveDate,policyRevision:d.policyRevision,weekStart:d.weekStart,...(d.rates?{rates:d.rates}:{})}
  const result=estimatePremium(inputs)
  return result.status==='estimate'?{...result,inputs}:{status:'pending',reason:result.reason,possible}
 }

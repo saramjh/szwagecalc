@@ -30,6 +30,7 @@ export function suggestPriorWorkContext({rows,history,date,start,end,editingId,j
   if(end>start&&r.date===date&&a>=minuteOfDay(end))continue
   if(r.date===date&&b>minuteOfDay(start))return null
   const p=premiumBreakdown(r)
+  if((p?.inputs.policyRevision??0)!==(policy.policyRevision??0))return null
   // A legacy record can only suggest its exact clock span when the stored
   // snapshot's rest is zero; the user still confirms actual work.
   const s=r.calculation_snapshot

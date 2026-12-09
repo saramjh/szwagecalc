@@ -1,4 +1,4 @@
-import {paymentsForRecord,paymentTotals,paymentName} from "../features/payroll/additionalPayments"
+import {paymentsForRecord,paymentTotals,paymentName,receiptLabel} from "../features/payroll/additionalPayments"
 import AdditionalReceiptSummary from "../features/payroll/AdditionalReceiptSummary"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {useDailyRecords} from "../features/records/useDailyRecords"
@@ -261,7 +261,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 									{(paymentsForRecord(record).length>0 || record.notes) && (
                                         <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600 space-y-2">
                                             {!record.income_only&&paymentsForRecord(record).length>0&&<p className="text-sm">근무급: {(storedWage(record)-paymentTotals(paymentsForRecord(record)).total).toLocaleString()}원</p>}
-                                            {paymentsForRecord(record).map((p,i)=><p key={i} className="text-sm">{paymentName(p)}: {p.amount.toLocaleString()}원 · {p.receivedDate?p.receivedDate+" 수령":"수령일 미기록"}</p>)}
+                                            {paymentsForRecord(record).map((p,i)=><p key={i} className="text-sm">{paymentName(p)}: {p.amount.toLocaleString()}원 · {receiptLabel(p)}</p>)}
                                             {record.notes && (
 												<p className="text-sm text-gray-600 dark:text-gray-400">
 													{record.notes}

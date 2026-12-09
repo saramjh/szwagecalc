@@ -174,7 +174,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const handleSave = async () => {
         if (saving.current) return
         if(needsPremiumReview){showToast("기존 수당을 잃지 않도록 근로조건과 실제 근무 정보를 확인해 주세요.","error");return}
-        if(premiumPersistenceEnabled&&(!normalizedPayments||(restInvalid&&!incomeOnly))){showToast("추가 지급 금액 또는 휴게시간을 확인하세요.","error");return}
+        if(premiumPersistenceEnabled&&(!normalizedPayments||(restInvalid&&!incomeOnly))){showToast("추가 지급 금액, 받은 날짜 또는 휴게시간을 확인하세요.","error");return}
         if(imported&&!importConfirmed){showToast("계산기 입력값과 장부 계산값을 확인해 주세요.","error");return}
         if(!incomeOnly&&strictClock&&(!validClock(startTime)||!validClock(endTime))){
             showToast("출근·퇴근 시간을 HH:mm 형식으로 입력해주세요.","error");return

@@ -1,12 +1,9 @@
 import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import dayjs from "dayjs"
-import { getShiftDurationMinutes } from "./time"
+import { getShiftDurationMinutes, koreaToday } from "./time"
 const PERIOD_MONTHS = {"3months":3,"6months":6,"1year":12}
 
-export function koreaToday(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now)
-  return ["year","month","day"].map(type=>parts.find(p=>p.type===type).value).join("-")
-}
+export {koreaToday} from "./time"
 export function customPeriodError(start,end,today=koreaToday()){
  const valid=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&dayjs(v).isValid()&&dayjs(v).format("YYYY-MM-DD")===v
  if(!valid(start)||!valid(end))return "시작일과 종료일을 입력해 주세요."

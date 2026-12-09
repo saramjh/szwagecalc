@@ -1,7 +1,7 @@
 import {useMonthlyReport} from "../features/reports/useMonthlyReport"
-import {formatDuration,formatTotalHours} from "../features/reports/monthlyReportModel"
+import {formatDuration,formatTotalHours,recordBreakSummary} from "../features/reports/monthlyReportModel"
 import PeriodControl from "./PeriodControl"
-import {paymentsForRecord,paymentName} from "../features/payroll/additionalPayments"
+import {paymentsForRecord,paymentName,receiptLabel} from "../features/payroll/additionalPayments"
 import AdditionalReceiptSummary from "../features/payroll/AdditionalReceiptSummary"
 import PaymentStatement,{WageComposition} from "../features/payroll/PaymentStatement"
 import {summarizePremiums} from "../features/payroll/premiumSnapshot"
@@ -11,13 +11,13 @@ import dayjs from "dayjs"
 import "dayjs/locale/ko"
 import { Download, Target, FileText, TrendingDown, Clock } from "lucide-react"
 import {JobIdentity,JobChoice} from "./JobIdentity"
-import { calculateWorkAndBreakTime, formatBreakTime, calculateBreakTimeWageDifference } from "../utils/breakTime"
+import { formatBreakTime } from "../utils/breakTime"
 import { formatWeekRange } from "../utils/weeklyAllowance"
 
 dayjs.locale('ko')
 
 const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChange }) => {
- const {totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,hourlyRatesMap,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs})
+ const {totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,unknownBreakRecords,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs})
 
     const premiums=summarizePremiums(recordsForSelectedMonth)
     const selectedJob=jobs.find(j=>j.id===selectedJobFilterId)
@@ -71,7 +71,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 					{totalBreakMinutes > 0 && (
 						<div className="space-y-2 mb-2">
 							<div className="flex justify-between items-center">
-								<p className="text-dark-navy dark:text-white text-sm font-semibold">총 휴게시간</p>
+								<p className="text-dark-navy dark:text-white text-sm font-semibold">기록된 휴게시간</p>
 								<p className="text-dark-navy dark:text-white text-base">{formatBreakTime(totalBreakMinutes)}</p>
 							</div>
 							{totalWageDifference > 0 && (
@@ -82,6 +82,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 							)}
 						</div>
 					)}
+                    {unknownBreakRecords>0&&<p className="shift-hint">휴게시간 계산 근거가 없는 기록 {unknownBreakRecords}건은 합계에서 제외했어요.</p>}
                     </div>
 
 					{/* 🎯 주휴수당 포함 안내 */}
@@ -230,15 +231,11 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 								</div>
 
 								{/* 🎯 Etos 디자인: 휴게시간 상세 정보 */}
-								{record.wage_type === "hourly" && record.start_time && record.end_time && record.jobs && (() => {
-									const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
-									const actualHourlyRate = hourlyRatesMap.get(record.id) || 0
-
-									if (workAndBreakTime.breakTime.breakMinutes === 0) return null
-
-									const wageDiff = actualHourlyRate > 0 ? calculateBreakTimeWageDifference(
-										record.start_time, record.end_time, record.jobs, actualHourlyRate
-									) : { wageDifference: 0, breakTimePaid: 0 }
+                                {record.wage_type === "hourly" && record.start_time && record.end_time && !record.income_only && (() => {
+                                    const saved=recordBreakSummary(record)
+                                    if(!saved)return <p className="shift-hint">저장된 휴게시간 계산 근거 없음</p>
+                                    const actualHourlyRate=saved.rate
+                                    if(saved.breakMinutes===0)return null
 
 									return (
 										<div className="statement-entry-break mb-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
@@ -246,7 +243,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 																							<div className="flex items-center gap-2">
 												<Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
 												<span className="text-blue-700 dark:text-blue-300">
-													휴게시간 {formatBreakTime(workAndBreakTime.breakTime.breakMinutes)}
+													휴게시간 {formatBreakTime(saved.breakMinutes)}
 												</span>
 													{actualHourlyRate > 0 && (
 														<span className="text-gray-500 dark:text-gray-400">
@@ -256,13 +253,13 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 												</div>
 												{actualHourlyRate > 0 && (
 													<span className={`font-medium ${
-														workAndBreakTime.breakTime.isPaid 
+														saved.isPaid
 															? "text-green-600 dark:text-green-400" 
 															: "text-orange-600 dark:text-orange-400"
 													}`}>
-														{workAndBreakTime.breakTime.isPaid 
-															? `+${wageDiff.breakTimePaid.toLocaleString()}원 포함`
-															: `-${wageDiff.wageDifference.toLocaleString()}원 차감`
+														{saved.isPaid
+															? `+${saved.breakTimePaid.toLocaleString()}원 포함`
+															: `-${saved.wageDifference.toLocaleString()}원 차감`
 														}
 													</span>
 												)}
@@ -289,7 +286,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 												</p>
 											)}
 											{/* Meal Allowance (only if > 0) */}
-											{record.income_only&&<p>추가 수입만 기록</p>}{paymentsForRecord(record).map((p,i)=><p key={i}>{paymentName(p)}: {p.amount.toLocaleString()}원 · {p.receivedDate||"수령일 미기록"}</p>)}
+											{record.income_only&&<p>추가 수입만 기록</p>}{paymentsForRecord(record).map((p,i)=><p key={i}>{paymentName(p)}: {p.amount.toLocaleString()}원 · {receiptLabel(p)}</p>)}
 										</>
 									)}
 								</div>

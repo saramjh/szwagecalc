@@ -37,11 +37,11 @@ export default function JobPremiumSettings({history,draft,onChange,today}){
  </details></>}
  </div>
  <div className="guide-step guide-result"><h3>3. 현재 가능한 계산</h3><dl className="payroll-breakdown"><div><dt>기본 근무급</dt><dd>자동 계산</dd></div><div><dt>야간·연장·휴일수당</dt><dd>{status(draft)}</dd></div><div><dt>식대·보너스</dt><dd>기록 가능</dd></div></dl>
- <details className="guide-advanced"><summary>언제부터 이 조건을 적용할까요?</summary><label className="payroll-field">적용 시작일<input type="date" value={draft.effectiveDate} onChange={e=>update({effectiveDate:e.target.value})}/></label><p className="shift-hint">현재 {draft.effectiveDate}부터 적용합니다. 기존 기록은 자동으로 다시 계산하지 않아요.{last?' 마지막 설정일 '+last.effectiveDate+' 이후 날짜를 선택하세요.':''}</p></details>
+ <details className="guide-advanced"><summary>언제부터 이 조건을 적용할까요?</summary><label className="payroll-field">적용 시작일<input type="date" value={draft.effectiveDate} onChange={e=>update({effectiveDate:e.target.value})}/></label><p className="shift-hint">현재 {draft.effectiveDate}부터 적용합니다. 기존 기록은 자동으로 다시 계산하지 않아요.{last?' 마지막 설정일 '+last.effectiveDate+'과 같으면 정정 이력이 추가되며, 이전 기록은 유지됩니다.':''}</p></details>
  <p className="shift-hint">모르는 항목이 남아 있어도 저장할 수 있어요. 확인되지 않은 수당은 0원으로 확정하지 않습니다.</p></div>
  {(!validPremiumPolicy(draft)||(draft.schedule==='weekday'&&!draft.dayMinutes.some(v=>v>0))||(draft.schedule==='fixed'&&(!draft.fixedDays?.length||!draft.fixedMinutes)))&&<p className="shift-warning" role="status">입력한 일정 또는 수당 비율을 확인하거나, 아직 모르는 항목은 나중에 확인으로 선택해 주세요.</p>}
  <button type="button" className="sigub-secondary" onClick={()=>onChange(null)}>새 조건 입력 취소</button>
  </>}
- {history.length>0&&<details><summary>근로조건 이력 ({history.length})</summary><dl className="payroll-breakdown">{[...history].reverse().map(p=><div key={p.effectiveDate}><dt>{p.effectiveDate}</dt><dd>{status(p)}</dd></div>)}</dl></details>}
+ {history.length>0&&<details><summary>근로조건 이력 ({history.length})</summary><dl className="payroll-breakdown">{[...history].reverse().map(p=><div key={p.effectiveDate+":"+(p.policyRevision??0)}><dt>{p.effectiveDate}{p.policyRevision>0?" · 정정 "+p.policyRevision:""}</dt><dd>{status(p)}</dd></div>)}</dl></details>}
  </div></details>
 }

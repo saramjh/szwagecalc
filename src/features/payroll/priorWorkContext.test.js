@@ -11,3 +11,9 @@ test('same-day holiday override with ambiguous earlier record is not auto-attrib
  expect(suggestPriorWorkContext({...input,rows:[earlier],holidayFact:'yes'})).toBeNull()
  expect(suggestPriorWorkContext({...input,rows:[earlier],holidayFact:'no'})).toMatchObject({priorDayMinutes:480,priorWeekOrdinaryMinutes:480})
 })
+
+test("policy revision rejects prior records with different or unknown revision",()=>{
+ const revised={...policy,policyRevision:1}
+ expect(suggestPriorWorkContext({...input,history:[policy,revised]})).toBeNull()
+ expect(suggestPriorWorkContext({...input,history:[policy,revised],rows:[]})).toMatchObject({priorDayMinutes:0,priorWeekOrdinaryMinutes:0})
+})

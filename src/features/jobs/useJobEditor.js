@@ -83,7 +83,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 			return
 		}
 		if(deductionDraft&&!validDeductionPolicy(deductionDraft)){showToast("공제 설정을 확인해 주세요.","error");return}
-        if(premiumDraft&&!appendPremiumPolicy(editingJob?.premium_policy_history||[],premiumDraft)){showToast("새 적용일은 마지막 근로조건 적용일 이후여야 합니다. 입력 조건을 확인하세요.","error");return}
+        if(premiumDraft&&!appendPremiumPolicy(editingJob?.premium_policy_history||[],premiumDraft)){showToast("적용일은 마지막 근로조건 적용일과 같거나 이후여야 합니다. 입력 조건을 확인하세요.","error");return}
         if (paydayError) {
 			showToast(paydayError, "error")
 			return
