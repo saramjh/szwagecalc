@@ -1,4 +1,5 @@
 import {calculateHourlyWage,makeCalculationSnapshot,storedWage} from "../../utils/payroll"
+import {normalizeAdditionalPayments,paymentTotals,extraBeyondMeal} from "../payroll/additionalPayments"
 import {buildPremiumSnapshot} from "../payroll/premiumSnapshot"
 import {parseHHmm,getShiftDurationMinutes} from "../../utils/time"
 import {calculateWorkAndBreakTime,calculateBreakTimeWageDifference} from "../../utils/breakTime"
@@ -18,7 +19,7 @@ export function previewRecord({wageType,startTime,endTime,effectiveStart,effecti
     showRecalculationNotice:!!(recordId&&recordToEdit&&!preserveWage&&Math.abs(dailyWage-storedWage(recordToEdit))>0)}
 }
 
-export function buildRecord({userId,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs}){
+function buildWorkRecord({userId,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs}){
   if(!userId||!selectedJobId||!["hourly","daily"].includes(wageType))return {error:"필수 정보를 입력해주세요."}
 		// 급여 방식별 저장 데이터 준비
 		let newRecord = {
@@ -79,4 +80,23 @@ export function buildRecord({userId,selectedJobId,recordDate,mealAllowance,notes
 		}
 
   return {record:newRecord}
+}
+
+// Additive candidate payload; old callers and rows remain unchanged.
+export function buildRecord(input){
+ if(input.additionalPayments===undefined)return buildWorkRecord(input)
+ const rows=normalizeAdditionalPayments(input.additionalPayments)
+ if(!rows)return {error:"추가 지급 항목의 금액, 명목, 수령일을 확인하세요."}
+ const totals=paymentTotals(rows)
+ if(input.incomeOnly){
+  if(!input.userId||!input.selectedJobId||!input.recordDate||!totals.total)return {error:"직업과 추가 지급 금액을 입력하세요."}
+  return {record:{user_id:input.userId,job_id:input.selectedJobId,date:input.recordDate,start_time:null,end_time:null,wage_type:"daily",daily_wage:totals.total,meal_allowance:totals.meal,notes:input.notes,work_description:input.notes,income_only:true,additional_payments:rows,calculation_snapshot:null,premium_review:null}}
+ }
+ const result=buildWorkRecord({...input,mealAllowance:totals.meal,preservedWage:input.preserveWage?input.preservedWage-extraBeyondMeal(input.recordToEdit):input.preservedWage})
+ if(!result.record)return result
+ result.record.daily_wage+=totals.total-totals.meal
+ result.record.additional_payments=rows
+ result.record.income_only=false
+ if(input.premiumReview!==undefined)result.record.premium_review=input.premiumReview
+ return result
 }

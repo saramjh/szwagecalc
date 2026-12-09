@@ -1,3 +1,5 @@
+import {paymentsForRecord,paymentTotals,paymentName} from "../features/payroll/additionalPayments"
+import AdditionalReceiptSummary from "../features/payroll/AdditionalReceiptSummary"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {useDailyRecords} from "../features/records/useDailyRecords"
 import {deleteRecord,setJobAbsence} from "../features/records/recordRepository"
@@ -216,9 +218,9 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 											{/* 근무 시간 */}
 											<div className="text-gray-600 dark:text-gray-400 space-y-1">
 												<p className="text-base">
-													{record.start_time?.slice(0, 5) || '--:--'} ~ {record.end_time?.slice(0, 5) || '--:--'}
+													{record.income_only?"추가 수입만 기록":(record.start_time?.slice(0,5)||"--:--")+" ~ "+(record.end_time?.slice(0,5)||"--:--")}
 												</p>
-												<p className="text-sm">총 {formatDuration(record.start_time, record.end_time)}</p>
+												{!record.income_only&&<p className="text-sm">총 {formatDuration(record.start_time, record.end_time)}</p>}
 
 												{/* 휴게시간 정보 (있을 때만 표시) */}
 												{(() => {
@@ -256,14 +258,11 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 									</div>
 
 									{/* 추가 정보 */}
-									{((record.meal_allowance || 0) > 0 || record.notes) && (
-										<div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600 space-y-2">
-											{(record.meal_allowance || 0) > 0 && (
-												<p className="text-sm text-gray-600 dark:text-gray-400">
-													식대: {(record.meal_allowance || 0).toLocaleString()}원
-												</p>
-											)}
-											{record.notes && (
+									{(paymentsForRecord(record).length>0 || record.notes) && (
+                                        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600 space-y-2">
+                                            {!record.income_only&&paymentsForRecord(record).length>0&&<p className="text-sm">근무급: {(storedWage(record)-paymentTotals(paymentsForRecord(record)).total).toLocaleString()}원</p>}
+                                            {paymentsForRecord(record).map((p,i)=><p key={i} className="text-sm">{paymentName(p)}: {p.amount.toLocaleString()}원 · {p.receivedDate?p.receivedDate+" 수령":"수령일 미기록"}</p>)}
+                                            {record.notes && (
 												<p className="text-sm text-gray-600 dark:text-gray-400">
 													{record.notes}
 												</p>
@@ -275,7 +274,8 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 						)}
 					</div>
 
-					{/* 직업별 주휴수당 현황 */}
+					{dailyRecords&&selectedDate&&<AdditionalReceiptSummary compact userId={session?.user?.id} bounds={{start:dayjs(selectedDate).format("YYYY-MM-DD"),end:dayjs(selectedDate).format("YYYY-MM-DD")}} records={dailyRecords} jobs={jobs}/>}
+                    {/* 직업별 주휴수당 현황 */}
 					{jobs && jobs.length > 0 && (
 						<div className="day-policy-section mb-6">
 							<h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">

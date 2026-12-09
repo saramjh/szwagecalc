@@ -1,6 +1,8 @@
 import {useMonthlyReport} from "../features/reports/useMonthlyReport"
 import {formatDuration,formatTotalHours} from "../features/reports/monthlyReportModel"
 import PeriodControl from "./PeriodControl"
+import {paymentsForRecord,paymentName} from "../features/payroll/additionalPayments"
+import AdditionalReceiptSummary from "../features/payroll/AdditionalReceiptSummary"
 import PaymentStatement,{WageComposition} from "../features/payroll/PaymentStatement"
 import {summarizePremiums} from "../features/payroll/premiumSnapshot"
 import { storedWage } from "../utils/payroll"
@@ -102,6 +104,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 
                 {premiums.records>0&&<section className="payroll-preview payroll-premium-summary" aria-label="저장된 가산수당"><h3>가산수당</h3><p className="shift-hint">계산 근거를 저장한 {premiums.records}건 기준 · 나머지 {premiums.unclassified}건은 미분류</p><dl className="payroll-breakdown">{[["야간",premiums.night],["연장",premiums.overtime],["휴일",premiums.holiday],["가산 합계",premiums.night+premiums.overtime+premiums.holiday]].map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{amount.toLocaleString()}원</dd></div>)}</dl><p className="shift-hint">위 기록 임금에 이미 포함되어 있습니다.</p></section>}
                 <WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0}/>
+                <AdditionalReceiptSummary userId={session?.user?.id} bounds={{start:dayjs(selectedMonth).startOf("month").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD")}} jobId={selectedJobFilterId} records={recordsForSelectedMonth} jobs={jobs}/>
                 {selectedJob&&recordsForSelectedMonth.length>0?<PaymentStatement key={selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
 
 				{/* 🎯 Etos 디자인: 직업별 휴게시간 차감 요약 */}
@@ -286,9 +289,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 												</p>
 											)}
 											{/* Meal Allowance (only if > 0) */}
-											{(record.meal_allowance || 0) > 0 && (
-												<p>식대: {(record.meal_allowance || 0).toLocaleString()}원</p>
-											)}
+											{record.income_only&&<p>추가 수입만 기록</p>}{paymentsForRecord(record).map((p,i)=><p key={i}>{paymentName(p)}: {p.amount.toLocaleString()}원 · {p.receivedDate||"수령일 미기록"}</p>)}
 										</>
 									)}
 								</div>

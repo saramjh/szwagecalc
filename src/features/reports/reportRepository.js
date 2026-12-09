@@ -1,3 +1,4 @@
+import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
 import dayjs from "dayjs"
 import {dateCalc} from "../../utils/dayjsUtils"
 import {readRecordPages} from "../records/readRecordPages"
@@ -13,7 +14,7 @@ function scopedRecords(client,userId,bounds,fields,jobId="all"){
 }
 
 export async function fetchAnalyticsRecords(client,userId,bounds){
- return scopedRecords(client,userId,bounds,"id,date,job_id,wage_type,daily_wage,meal_allowance,start_time,end_time,calculation_snapshot,jobs(job_name,color)")
+ return scopedRecords(client,userId,bounds,"id,date,job_id,wage_type,daily_wage,meal_allowance,start_time,end_time,calculation_snapshot,jobs(job_name,color)"+(premiumPersistenceEnabled?",additional_payments,income_only,premium_review":""))
 }
 
 export async function queryMonthlyReport(client,userId,selectedMonth,selectedJobFilterId){
@@ -24,6 +25,6 @@ export async function queryMonthlyReport(client,userId,selectedMonth,selectedJob
 
 export async function queryExportRecords(client,userId,month,jobId){
  const date=dayjs(month+"-01")
- const data=await scopedRecords(client,userId,{start:date.startOf("month").format("YYYY-MM-DD"),end:date.endOf("month").format("YYYY-MM-DD")},"id,date,start_time,end_time,daily_wage,meal_allowance,notes,wage_type,job_id,calculation_snapshot,jobs(job_name,break_time_enabled,break_time_paid,break_time_policies)",jobId)
+ const data=await scopedRecords(client,userId,{start:date.startOf("month").format("YYYY-MM-DD"),end:date.endOf("month").format("YYYY-MM-DD")},"id,date,start_time,end_time,daily_wage,meal_allowance,notes,wage_type,job_id,calculation_snapshot,jobs(job_name,break_time_enabled,break_time_paid,break_time_policies)"+(premiumPersistenceEnabled?",additional_payments,income_only,premium_review":""),jobId)
  return {data,error:null}
 }

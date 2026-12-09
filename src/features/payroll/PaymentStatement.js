@@ -4,7 +4,7 @@ import {premiumPersistenceEnabled} from './premiumSnapshot'
 import {supabase} from '../../supabaseClient'
 import {saveJob} from '../jobs/jobRepository'
 import DeductionEstimate from './DeductionEstimate'
-const swatches={base:'var(--accent)',weekly:'#81a68e',night:'var(--brand-forest)',overtime:'#b68b50',holiday:'#798ca8',meal:'#a19b86',legacy:'#a9b5ab'}
+const swatches={base:'var(--accent)',weekly:'#81a68e',night:'var(--brand-forest)',overtime:'#b68b50',holiday:'#798ca8',meal:'#a19b86',bonus:'#b28d61',transport:'#708b8e',tip:'#9984a0',performance:'#a4b56e',other:'#9b9ca8',legacy:'#a9b5ab'}
 export function WageComposition({records,gross,weekly}){
  const {total,entries,classified,unclassified}=wageComposition(records,gross,weekly)
  let offset=0

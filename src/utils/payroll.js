@@ -1,3 +1,4 @@
+import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import { calculateWorkAndBreakTime } from "./breakTime"
 import { getShiftDurationMinutes } from "./time"
 
@@ -25,7 +26,7 @@ export function hasUnchangedWageInputs(record, {jobId, date, start, end, wageTyp
     (record.wage_type || "hourly") !== wageType ||
     (record.start_time || "").slice(0, 5) !== start ||
     (record.end_time || "").slice(0, 5) !== end) return false
-  return wageType !== "daily" || Number(fixedDailyWage) === storedWage(record) - Number(record.meal_allowance ?? 0)
+  return wageType !== "daily" || Number(fixedDailyWage) === storedWage(record) - Number(record.meal_allowance ?? 0) - extraBeyondMeal(record)
 }
 
 // New records retain the exact rate and policy used at calculation time.

@@ -1,5 +1,6 @@
+import {paymentsForRecord,paymentTotals,paymentKinds} from './additionalPayments'
 import {estimateNetPay} from './deductionEngine'
-import {summarizePremiums} from './premiumSnapshot'
+import {summarizePremiums,premiumBreakdown} from './premiumSnapshot'
 export const money=n=>Number.isFinite(n)?n.toLocaleString('ko-KR')+'원':'미확인'
 export const deductionLabels={incomeTax:'소득세',localTax:'지방소득세',pension:'국민연금',health:'건강보험',care:'장기요양보험',employment:'고용보험',other:'기타 공제'}
 export const emptyDeductionPolicy=()=>({mode:'',family:1,children:0,withholdingPercent:100,secondary:false,insurance:{pension:{included:null},health:{included:null,careIncluded:null},employment:{included:null}}})
@@ -33,7 +34,9 @@ export function paymentGroups(rows,key){
 }
 export function wageComposition(records,gross,weekly){
  const p=summarizePremiums(records),all=gross+weekly
- const legacy=Math.max(0,gross-p.total)
- const entries=[['기본 근무급',p.base,'base'],['주휴수당 추정',weekly,'weekly'],['야간 가산',p.night,'night'],['연장 가산',p.overtime,'overtime'],['휴일 가산',p.holiday,'holiday'],['식대 (분류 기록)',p.meal,'meal'],['기존 기록 임금 (미분류)',legacy,'legacy']].filter(x=>x[1]>0)
+ const extras=records.flatMap(paymentsForRecord)
+ const unclassifiedExtras=records.filter(r=>!premiumBreakdown(r)).reduce((n,r)=>n+paymentTotals(paymentsForRecord(r)).total,0)
+ const legacy=Math.max(0,gross-p.total-unclassifiedExtras)
+ const entries=[['기본 근무급',p.base,'base'],['주휴수당 추정',weekly,'weekly'],['야간 가산',p.night,'night'],['연장 가산',p.overtime,'overtime'],['휴일 가산',p.holiday,'holiday'],...paymentKinds.map(([k,n])=>[n,extras.filter(x=>x.kind===k).reduce((v,x)=>v+x.amount,0),k]),['기존 기록 임금 (미분류)',legacy,'legacy']].filter(x=>x[1]>0)
  return {total:all,entries,classified:p.records,unclassified:p.unclassified}
 }

@@ -49,6 +49,10 @@ export function makeFixture(scenario="normal"){
    }
   }
  }
+ if(scenario==="payroll-auto"){
+  const job=jobs[1];job.premium_policy_history=[{...emptyPremiumPolicy('2026-09-01'),coverage:'covered',confirmed:true,night:true,overtime:true,holiday:true,mealDefault:10000,schedule:'fixed',fixedMinutes:480}]
+  for(let i=rows.length-1;i>=0;i--)if(rows[i].job_id===job.id&&rows[i].date>='2026-12-06')rows.splice(i,1)
+ }
  if(scenario==="payroll-sample"){
   rows.splice(0,rows.length)
   for(const r of rates)r.hourly_rate=r.job_id==='job-cafe'?22000:19000
@@ -81,8 +85,8 @@ export function makeFixture(scenario="normal"){
 export function createFixtureClient(scenario="normal"){
  let data=makeFixture(scenario),signedIn=scenario!=="signed-out"
  const authKey="sigub-fixture-session:"+scenario
- try{const stored=sessionStorage.getItem(authKey);if(!["demo","payroll-sample"].includes(scenario)&&stored!==null)signedIn=stored==="1"}catch{}
- const saveAuth=()=>{if(["demo","payroll-sample"].includes(scenario))return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
+ try{const stored=sessionStorage.getItem(authKey);if(!["demo","payroll-sample","payroll-auto"].includes(scenario)&&stored!==null)signedIn=stored==="1"}catch{}
+ const saveAuth=()=>{if(["demo","payroll-sample","payroll-auto"].includes(scenario))return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
  const listeners=new Set()
  const notify=()=>listeners.forEach(fn=>fn(signedIn?"SIGNED_IN":"SIGNED_OUT",signedIn?session:null))
  const fail=(message,code="FIXTURE_ERROR")=>({data:null,error:{message,code}})

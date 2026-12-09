@@ -1,3 +1,4 @@
+import {extraBeyondMeal} from './additionalPayments'
 import {estimatePremium} from './premiumEngine'
 // Fixture-only until a separately validated production migration is enabled.
 export const premiumPersistenceEnabled=process.env.REACT_APP_SIGUB_FIXTURE==='1'||process.env.REACT_APP_SIGUB_PAYROLL_V2==='1'
@@ -12,7 +13,7 @@ export function premiumBreakdown(record){
  const s=record?.calculation_snapshot,p=s?.premium,i=p?.inputs
  if(s?.version!==2||!i||s.basis_date!==record.date||s.basis_job_id!==record.job_id||s.wage_type!=='hourly'||record.wage_type!=='hourly'||i.start!==(record.start_time||'').slice(0,5)||i.end!==(record.end_time||'').slice(0,5))return null
  const fresh=buildPremiumSnapshot(s,i)
- if(!fresh||['base','nightPay','overtimePay','holidayPay','total','workMinutes','payableMinutes','nightMinutes','overtimeMinutes','holidayHalfMinutes','holidayFullMinutes'].some(k=>fresh.premium[k]!==p[k])||Number(record.daily_wage)!==p.total+Number(record.meal_allowance||0))return null
+ if(!fresh||['base','nightPay','overtimePay','holidayPay','total','workMinutes','payableMinutes','nightMinutes','overtimeMinutes','holidayHalfMinutes','holidayFullMinutes'].some(k=>fresh.premium[k]!==p[k])||Number(record.daily_wage)!==p.total+Number(record.meal_allowance||0)+extraBeyondMeal(record))return null
  return p
 }
 export function summarizePremiums(records){

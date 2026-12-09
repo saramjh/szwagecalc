@@ -1,3 +1,4 @@
+import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import dayjs from "dayjs"
 import { getShiftDurationMinutes } from "./time"
 const PERIOD_MONTHS = {"3months":3,"6months":6,"1year":12}
@@ -56,9 +57,9 @@ export function analyzeRecords(records,period,today=koreaToday()){
     const income=amount(r.daily_wage), meal=amount(r.meal_allowance)
     const minutes=getShiftDurationMinutes(r.start_time,r.end_time)
     const hours=minutes!=null&&minutes>0?minutes/60:null
-    const baseWage=income!=null&&meal!=null&&income>=meal?income-meal:null
+    const baseWage=income!=null&&meal!=null&&income>=meal?income-meal-extraBeyondMeal(r):null
     if(income==null)missingWages++
-    if(hours==null)missingDurations++
+    if(hours==null&&!r.income_only)missingDurations++
     const row={...r,income,hours,baseWage}
     normalized.push(row);add(all,row);add(months.get(r.date.slice(0,7)),row)
     const id=r.job_id||"unassigned"
@@ -85,8 +86,8 @@ export function analyzeRecords(records,period,today=koreaToday()){
   const incomeAnalysis={current,previous,comparableDays,change:comparable?change:null,changePercent,trend:changePercent==null?"unknown":changePercent>5?"up":changePercent< -5?"down":"stable"}
   const best=starts.filter(g=>g.wageHours>0&&g.records>=3).sort((a,b)=>weighted(b)-weighted(a))[0]
   const bestHour=best?{hour:best.hour,income:best.wageForHours,totalHours:best.wageHours,sessions:best.records}:null
-  const sortedDates=[...daily.keys()].sort()
+  const sortedDates=[...new Set(normalized.filter(r=>!r.income_only).map(r=>r.date))].sort()
   let maxStreak=0,streak=0,last=null
   for(const d of sortedDates){streak=last&&dayjs(d).diff(dayjs(last),"day")===1?streak+1:1;maxStreak=Math.max(maxStreak,streak);last=d}
-  return {bounds,overallStats:{totalIncome:all.income,totalHours:all.hours,totalRecords:all.records,uniqueWorkDays:daily.size,avgDailyIncome:mean(dailyTotals),medianDailyIncome:median(dailyTotals),avgHourlyRate:weighted(all),missingWages,missingDurations,completeDays:dailyTotals.length},monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis:{avgSessionLength:mean(durations)??0,medianSessionLength:median(durations),bestHour,maxStreak,totalSessions:durations.length,consistency:sortedDates.length?maxStreak/sortedDates.length*100:0}}
+  return {bounds,overallStats:{totalIncome:all.income,totalHours:all.hours,totalRecords:all.records,uniqueWorkDays:sortedDates.length,avgDailyIncome:mean(dailyTotals),medianDailyIncome:median(dailyTotals),avgHourlyRate:weighted(all),missingWages,missingDurations,completeDays:dailyTotals.length},monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis:{avgSessionLength:mean(durations)??0,medianSessionLength:median(durations),bestHour,maxStreak,totalSessions:durations.length,consistency:sortedDates.length?maxStreak/sortedDates.length*100:0}}
 }

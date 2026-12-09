@@ -131,3 +131,23 @@ html[data-refinement=v03] .shift-editor .premium-prior-fields .payroll-field{gri
 @supports(grid-template-rows:subgrid){
  @media(min-width:481px){html[data-refinement=v03] .payroll-fields:not(.premium-prior-fields .payroll-fields)>label{grid-row:span 2;grid-template-rows:subgrid}}
 }
+html[data-refinement=v03] .record-kind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+html[data-refinement=v03] .record-facts,.automatic-premium,.additional-payment-section{display:grid;gap:var(--space-2);min-width:0}
+html[data-refinement=v03] .record-facts .shift-section-title,.automatic-premium .shift-section-title,.additional-payment-section .shift-section-title{align-items:center;gap:8px}
+html[data-refinement=v03] .automatic-premium .payroll-breakdown dt{display:flex;align-items:center;gap:2px;min-width:0}
+html[data-refinement=v03] .automatic-premium .payroll-breakdown dd{white-space:nowrap}
+html[data-refinement=v03] .automatic-premium .payroll-hint-trigger{width:32px!important;min-height:32px!important;height:32px!important}
+html[data-refinement=v03] .additional-payment-section .shift-section-title button{display:flex;align-items:center;gap:4px;white-space:nowrap}
+html[data-refinement=v03] .additional-payment-row{display:grid;gap:8px;min-width:0;padding-block:10px;border-top:1px solid var(--line)}
+html[data-refinement=v03] .additional-payment-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 36px;align-items:end;gap:8px}
+html[data-refinement=v03] .additional-payment-main .ledger-icon-action{min-height:44px;width:36px}
+html[data-refinement=v03] .additional-payment-date{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:end;gap:8px}
+html[data-refinement=v03] .additional-payment-date button{min-height:44px}
+html[data-refinement=v03] .additional-payment-section select{appearance:none;border:1px solid var(--line);border-radius:var(--radius-control);padding-inline:8px;background:var(--sheet);color:var(--ink)}
+html[data-refinement=v03] .additional-payment-section input{background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius-control);padding-inline:8px}
+html[data-refinement=v03] .shift-money-pair>.shift-field:only-child{grid-column:1/-1}
+html[data-refinement=v03] .additional-receipt-summary{display:grid;gap:8px;min-width:0;margin-block:var(--space-3)}
+html[data-refinement=v03] .additional-receipt-total{font-size:var(--type-title);font-weight:700;color:var(--accent)}
+html[data-refinement=v03] .additional-receipt-summary .payment-compare-line{grid-template-columns:max-content minmax(0,1fr) max-content}
+html[data-refinement=v03] .additional-receipt-summary .payroll-breakdown dt small{display:block}
+html[data-refinement=v03] .additional-receipt-summary .payroll-breakdown dd{white-space:nowrap}
