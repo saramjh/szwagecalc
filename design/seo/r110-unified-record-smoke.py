@@ -12,7 +12,7 @@ def snap(q,e,w,n):q.screenshot(path=str(evidence/f'{e}-{w}-{n}.jpg'),type='jpeg'
 with sync_playwright() as p:
  for engine in ['webkit','chromium']:
   b=p.webkit.launch(headless=True) if engine=='webkit' else p.chromium.launch(channel='chrome',headless=True,args=['--disable-background-networking','--disable-sync'])
-  for w,h in [(375,667),(320,568),(1440,900)]:
+  for w,h in [tuple(map(int,x.split("x"))) for x in os.environ.get("SIGUB_VIEWPORTS","375x667,320x568,1440x900").split(",")]:
    c=b.new_context(viewport={'width':w,'height':h},is_mobile=w<500,has_touch=w<500,service_workers='block',reduced_motion='reduce',color_scheme='dark' if w==320 else 'light');c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());q=c.new_page();errors=[];q.on('pageerror',lambda e:(errors.append(str(e)),print('PAGE ERROR',e,flush=True)))
    q.goto(base+'/demo/?payroll=auto#/calendar');day=q.get_by_role('button',name=re.compile('^2026-12-08 ·'));day.click();q.wait_for_timeout(450);
    if not q.get_by_role('dialog',name='새 근무기록').is_visible():q.get_by_role('button',name='근무 추가',exact=True).click()

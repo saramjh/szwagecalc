@@ -32,9 +32,9 @@ export function formatWon(v) {
   return v==null||!Number.isFinite(v)?"—":Math.round(v).toLocaleString("ko-KR")+"원"
 }
 function amount(v) {return v==null||v===""||!Number.isFinite(Number(v))?null:Number(v)}
-function group(){return {income:0,hours:0,validWages:0,wageForHours:0,wageHours:0,days:new Set(),records:0}}
+function group(){return {income:0,hours:0,validWages:0,wageForHours:0,wageHours:0,days:new Set(),workDays:new Set(),records:0}}
 function add(g,r){
-  g.records++;g.days.add(r.date)
+  g.records++;g.days.add(r.date);if(!r.income_only)g.workDays.add(r.date)
   if(r.income!=null){g.income+=r.income;g.validWages++}
   if(r.hours!=null)g.hours+=r.hours
   if(r.hours!=null&&r.baseWage!=null){g.wageForHours+=r.baseWage;g.wageHours+=r.hours}
@@ -56,7 +56,7 @@ export function analyzeRecords(records,period,today=koreaToday()){
     if(r.id!=null)seen.add(r.id)
     const income=amount(r.daily_wage), meal=amount(r.meal_allowance)
     const minutes=getShiftDurationMinutes(r.start_time,r.end_time)
-    const hours=minutes!=null&&minutes>0?minutes/60:null
+    const hours=!r.income_only&&minutes!=null&&minutes>0?minutes/60:null
     const baseWage=income!=null&&meal!=null&&income>=meal?income-meal-extraBeyondMeal(r):null
     if(income==null)missingWages++
     if(hours==null&&!r.income_only)missingDurations++
@@ -70,11 +70,11 @@ export function analyzeRecords(records,period,today=koreaToday()){
     if(hours!=null){durations.push(hours);add(starts[Number(r.start_time.slice(0,2))],row)}
   }
   const dailyTotals=completeDaily([...daily.values()])
-  const monthlyTrends=[...months.entries()].map(([month,g])=>({month,income:g.income,hours:g.hours,workDays:g.days.size,records:g.records}))
-  const jobAnalytics=[...jobs.values()].map(g=>({jobId:g.jobId,jobName:g.jobName,jobColor:g.jobColor,totalIncome:g.income,totalHours:g.hours,workDays:g.days.size,records:g.records,avgHourlyRate:weighted(g)})).sort((a,b)=>b.totalIncome-a.totalIncome)
+  const monthlyTrends=[...months.entries()].map(([month,g])=>({month,income:g.income,hours:g.hours,workDays:g.workDays.size,records:g.records}))
+  const jobAnalytics=[...jobs.values()].map(g=>({jobId:g.jobId,jobName:g.jobName,jobColor:g.jobColor,totalIncome:g.income,totalHours:g.hours,workDays:g.workDays.size,records:g.records,avgHourlyRate:weighted(g)})).sort((a,b)=>b.totalIncome-a.totalIncome)
   const weekdayAnalysis=weekdays.map(g=>{
     const values=completeDaily([...g.days].map(d=>daily.get(d)))
-    return {day:g.day,dayName:g.dayName,income:g.income,hours:g.hours,count:g.days.size,avgIncome:mean(values),avgHours:g.days.size?g.hours/g.days.size:null,medianIncome:median(values)}
+    return {day:g.day,dayName:g.dayName,income:g.income,hours:g.hours,count:g.days.size,avgIncome:mean(values),avgHours:g.workDays.size?g.hours/g.workDays.size:null,medianIncome:median(values)}
   })
   const end=dayjs(bounds.end),prev=end.subtract(1,"month"), comparableDays=Math.min(end.date(),prev.daysInMonth())
   const sumWindow=(a,b)=>normalized.filter(r=>r.date>=a&&r.date<=b).reduce((s,r)=>s+(r.income??0),0)

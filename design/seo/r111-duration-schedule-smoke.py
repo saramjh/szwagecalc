@@ -11,7 +11,7 @@ evidence=pathlib.Path(os.environ.get('SIGUB_EVIDENCE_DIR','/tmp/sigub-r111'));ev
 with sync_playwright() as p:
  for engine in ['webkit','chromium']:
   b=p.webkit.launch(headless=True) if engine=='webkit' else p.chromium.launch(channel='chrome',headless=True,args=['--disable-background-networking','--disable-sync'])
-  for w,h in [(375,667),(320,568),(1440,900)]:
+  for w,h in [tuple(map(int,x.split("x"))) for x in os.environ.get("SIGUB_VIEWPORTS","375x667,320x568,1440x900").split(",")]:
    c=b.new_context(viewport={'width':w,'height':h},is_mobile=w<500,has_touch=w<500,service_workers='block',reduced_motion='reduce',color_scheme='dark' if w==320 else 'light');c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());q=c.new_page();errors=[];q.on('pageerror',lambda e:errors.append(str(e)))
    q.goto(base+'/demo/#/calendar');q.get_by_role('button',name='내 계정 및 관리').click();q.get_by_role('button',name='직업 관리',exact=True).click();d=q.get_by_role('dialog',name='직업 관리');d.get_by_role('button',name='매장 수정').click();d=q.get_by_role('dialog',name='직업 편집')
    panel=d.locator('.job-premium-settings');panel.locator('summary').first.click();panel.get_by_role('button',name='근로조건 설정').click()

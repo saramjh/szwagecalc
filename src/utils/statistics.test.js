@@ -74,3 +74,10 @@ test("custom date range rejects invalid/reversed/future ranges",()=>{
  for(const period of [{start:"2026-02-30",end:"2026-03-01"},{start:"2026-11-02",end:"2026-11-01"},{start:"2026-12-01",end:"2026-12-05"},{start:"2010-01-01",end:"2026-12-04"}])expect(()=>periodBounds(period,"2026-12-04")).toThrow(RangeError)
  expect(periodBounds({start:"2026-12-04",end:"2026-12-04"},"2026-12-04")).toEqual({start:"2026-12-04",end:"2026-12-04"})
 })
+test('income-only records count toward income, never work days, hours or average work duration',()=>{
+ const r=analyzeRecords([row('work','2026-12-01',80000,'09:00','17:00'),{...row('bonus','2026-12-08',50000),income_only:true,start_time:null,end_time:null}], '3months','2026-12-09')
+ expect(r.overallStats).toMatchObject({totalIncome:130000,totalHours:8,uniqueWorkDays:1,missingDurations:0})
+ expect(r.monthlyTrends.at(-1).workDays).toBe(1)
+ expect(r.jobAnalytics[0].workDays).toBe(1)
+ expect(r.weekdayAnalysis[2].avgHours).toBe(8)
+})
