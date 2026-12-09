@@ -36,7 +36,7 @@ for p in paths:
  if p!='/':
   assert all(x in html for x in ['workspace-header','workspace-viewport','v02-content','v02-sidebar']),p
  if p in ('/hourly-pay/','/work-time/','/weekly-holiday-pay/'):
-  assert 'public-tool-workspace' in html and '/public-tools/scoped-tools.css' in html,p
+  assert 'public-tool-workspace' in html and '/public-tools/calculators.js' in html,p
  if p.startswith('/rights/'):
   assert 'workspace-header' in html and 'workspace-viewport' in html and 'public-rights-workspace' in html and 'v02-content' in html and 'v02-sidebar' in html and 'editorial-v2' in html and 'data-refinement="v03"' in html and '/public-tools/search.css' not in html,p
  if re.fullmatch(r'/rights/[a-z0-9-]+/',p):
@@ -69,6 +69,6 @@ for n,p in enumerate(index_paths,1):
 assert len(seen)==len(set(seen))==150 and {'/rights/'+id+'/' for id in seen}=={p for p in paths if re.fullmatch(r'/rights/[a-z0-9-]+/',p)}
 assert 'noindex' in (root/'seo-preview/hourly-pay/index.html').read_text() and '/seo-preview/' not in (root/'sitemap.xml').read_text()
 assert 'noindex' in (root/'404.html').read_text() and 'location.replace' not in (root/'404.html').read_text()
-for private in ['demo','calendar','payroll','analytics','badges','community']:
+for private in ['demo','calendar','payroll','analytics','badges','community','tools']:
  assert not any(p.startswith('/'+private+'/') for p in paths)
 print(f'PASS {len(paths)} canonical pages, 150 source-backed guides, {case_count} case sections, unique titles/descriptions, all internal links/assets valid, no private routes')

@@ -5,7 +5,7 @@ export const isPageWorkspace=()=>document.documentElement.dataset.refinement==="
 export const isLegacyAddShortcut=hash=>/^#\/?add-record$/.test(String(hash||""))
 export function parseWorkspaceRoute(hash){
  const value=String(hash||"").replace(/^#\/?/,"").replace(/^rights\/questions(?=\/|$)/,"community").replace(/^monthly-report$/,"payroll")
- return /^(calendar|payroll|analytics|guide|badges|rights(?:\/[a-z0-9-]+)?|community(?:\/(?:new(?:\/[a-z0-9-]+)?|[a-z0-9-]+(?:\/[a-z0-9-]+)?))?)$/.test(value)?value:"calendar"
+ return /^(calendar|payroll|analytics|guide|badges|tools(?:\/(?:hourly-pay|work-time|weekly-holiday-pay))?|rights(?:\/[a-z0-9-]+)?|community(?:\/(?:new(?:\/[a-z0-9-]+)?|[a-z0-9-]+(?:\/[a-z0-9-]+)?))?)$/.test(value)?value:"calendar"
 }
 export const allowedRoute=hash=>{const r=parseWorkspaceRoute(hash);if(["community/mine","community/moderation","community/activity"].includes(r)&&!COMMUNITY_SQL_QA&&!SERVER_COMMUNITY_ENABLED)return COMMUNITY_ENABLED?"community":"calendar";return r==="badges"?(BADGES_ENABLED?r:"calendar"):/^rights(?:\/|$)/.test(r)?(RIGHTS_ENABLED?r:"calendar"):/^community(?:\/|$)/.test(r)?(COMMUNITY_ENABLED?r:"calendar"):r}
 export function useWorkspaceRoute(){

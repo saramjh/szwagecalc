@@ -27,3 +27,6 @@ test("activity and reply deep link",()=>{
  expect(parseWorkspaceRoute("#/community/activity")).toBe("community/activity")
  expect(parseWorkspaceRoute("#/community/20000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000002")).toBe("community/20000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000002")
 })
+
+test.each(["tools","tools/hourly-pay","tools/work-time","tools/weekly-holiday-pay"])("calculator route %s",r=>expect(parseWorkspaceRoute("#/"+r)).toBe(r))
+test("reject unknown calculator route",()=>expect(parseWorkspaceRoute("#/tools/unknown")).toBe("calendar"))
