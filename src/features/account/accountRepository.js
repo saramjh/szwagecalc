@@ -1,3 +1,4 @@
+import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
 const JOB_FIELDS="id, job_name, description, payday, color, break_time_enabled, break_time_paid, break_time_policies, weekly_allowance_enabled, weekly_allowance_min_hours"
 
 // Preserve the original owner-scoped initialization and mutation contracts.
@@ -30,7 +31,7 @@ export async function ensureDefaultJob(client,userId,isCurrent){
 
 export async function queryJobs(client,userId){
   if(!userId)throw Error("Authentication required")
-  const {data,error}=await client.from("jobs").select(JOB_FIELDS).eq("user_id",userId).eq("is_deleted",false).order("created_at",{ascending:true})
+  const {data,error}=await client.from("jobs").select(JOB_FIELDS+(premiumPersistenceEnabled?", premium_policy_history":"")).eq("user_id",userId).eq("is_deleted",false).order("created_at",{ascending:true})
   if(error)throw error
   if(!Array.isArray(data))throw Error("Invalid jobs response")
   return data

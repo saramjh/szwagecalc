@@ -1,6 +1,8 @@
 import {validClock} from "../../utils/clockDraft"
 import {useState,useEffect,useCallback,useMemo,useRef} from "react"
 import dayjs from "dayjs"
+import {estimatePremium} from "../payroll/premiumEngine"
+import {premiumPersistenceEnabled,premiumBreakdown} from "../payroll/premiumSnapshot"
 import {previewRecord,buildRecord} from "./recordModel"
 import {saveRecord,deleteRecord} from "./recordRepository"
 import {useRecordRate} from "./useRecordRate"
@@ -20,6 +22,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 	const [notes, setNotes] = useState("")
 
 	const [recordId, setRecordId] = useState(null)
+ const [appliedPremium,setAppliedPremium]=useState(null)
 
 	const [selectedJobId, setSelectedJobId] = useState(null) // 선택된 직업 ID 상태
 	const [wageType, setWageType] = useState("hourly") // 급여 방식: "hourly" 또는 "daily"
@@ -34,6 +37,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 		setNotes("")
 
 		setRecordId(null)
+        setAppliedPremium(null)
 
 		setWageType("hourly")
 		setFixedDailyWage(0)
@@ -55,6 +59,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
    if(!isOpen){initialScope.current=null;return}
    if(initialScope.current===scopeKey)return
    initialScope.current=scopeKey
+   setAppliedPremium(null)
 			if (recordToEdit) {
 				// 수정 모드: 기존 레코드 데이터로 폼 초기화
 
@@ -117,13 +122,22 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const imported=prefill?.calculatorDraft
  const [importConfirmed,setImportConfirmed]=useState(false)
 
- const {dailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice}=previewRecord({wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,mealAllowance,fixedDailyWage,preserveWage,preservedWage,recordId,recordToEdit})
+ const {dailyWage:baseDailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice}=previewRecord({wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,mealAllowance,fixedDailyWage,preserveWage,preservedWage,recordId,recordToEdit})
+ const premiumKey=JSON.stringify([scopeKey,selectedJobId,wageType,startTime,endTime,appliedRate,breakTimeInfo.breakMinutes,breakTimeInfo.isPaid])
+ useEffect(()=>setAppliedPremium(null),[premiumKey])
+ const premiumInputs=premiumPersistenceEnabled&&appliedPremium?.key===premiumKey?appliedPremium.inputs:null
+ const premiumResult=premiumInputs?estimatePremium(premiumInputs):null
+ const dailyWage=premiumResult?.status==='estimate'?premiumResult.total+Number(mealAllowance):baseDailyWage
+ const savedPremium=preserveWage?premiumBreakdown(recordToEdit):null
+ const applyPremium=inputs=>setAppliedPremium(inputs?{key:premiumKey,inputs}:null)
+ const needsPremiumReview=recordToEdit?.calculation_snapshot?.version===2&&!preserveWage&&!premiumInputs
  useEffect(()=>setImportConfirmed(false),[imported,startTime,endTime,selectedJobId,wageType,appliedRate,dailyWage])
 
 	const saving = useRef(false)
  const [isSaving,setIsSaving]=useState(false)
  const handleSave = async () => {
         if (saving.current) return
+        if(needsPremiumReview){showToast("가산수당을 다시 계산하고 적용해 주세요.","error");return}
         if(imported&&!importConfirmed){showToast("계산기 입력값과 장부 계산값을 확인해 주세요.","error");return}
         if(strictClock&&(!validClock(startTime)||!validClock(endTime))){
             showToast("출근·퇴근 시간을 HH:mm 형식으로 입력해주세요.","error");return
@@ -179,7 +193,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 			}
 		}
 
-        const result=buildRecord({userId:session.user.id,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit})
+        const result=buildRecord({userId:session.user.id,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs})
         if(result.error){showToast(result.error,"error");return}
         const newRecord=result.record
 
@@ -223,5 +237,5 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 	}
 
 
- return {startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,currentJob,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,isSaving,handleSave,handleDelete}
+ return {startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,currentJob,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium:premiumResult,savedPremium,applyPremium,needsPremiumReview,isSaving,handleSave,handleDelete}
 }

@@ -1,0 +1,20 @@
+// Explicit effective-dated user preferences; never infer legal coverage.
+const dateOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d
+const integer=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi
+export const emptyPremiumPolicy=(date)=>({effectiveDate:date,coverage:'unknown',employment:'standard',weekStart:1,dayMinutes:[480,480,480,480,480,480,480],holidayDays:[],night:false,overtime:false,holiday:false,confirmed:false})
+export function validPremiumPolicy(p){
+ return !!p&&dateOk(p.effectiveDate)&&['unknown','covered','contract','not-covered'].includes(p.coverage)&&['standard','part-time'].includes(p.employment)&&integer(p.weekStart,0,6)&&Array.isArray(p.dayMinutes)&&p.dayMinutes.length===7&&p.dayMinutes.every(v=>integer(v,0,480))&&Array.isArray(p.holidayDays)&&p.holidayDays.every(v=>integer(v,0,6))&&new Set(p.holidayDays).size===p.holidayDays.length&&['night','overtime','holiday','confirmed'].every(k=>typeof p[k]==='boolean')&&(!(p.night||p.overtime||p.holiday)||(p.coverage==='covered'&&p.confirmed))
+}
+export function selectPremiumPolicy(history,date){
+ if(!Array.isArray(history)||!dateOk(date)||!history.every(validPremiumPolicy)||new Set(history.map(p=>p.effectiveDate)).size!==history.length)return null
+ return history.filter(p=>p.effectiveDate<=date).sort((a,b)=>b.effectiveDate.localeCompare(a.effectiveDate))[0]||null
+}
+export function appendPremiumPolicy(history,p){
+ if(!Array.isArray(history)||!history.every(validPremiumPolicy)||!validPremiumPolicy(p)||history.some(v=>v.effectiveDate>=p.effectiveDate))return null
+ return [...history,p]
+}
+export function defaultsForRecord(policy,date){
+ if(!validPremiumPolicy(policy)||!policy.confirmed||policy.coverage!=='covered'||!dateOk(date))return null
+ const day=new Date(date+'T00:00:00Z').getUTCDay(),holiday=policy.holiday&&policy.holidayDays.includes(day)
+ return {night:policy.night,overtime:policy.overtime&&!holiday,holiday,dailyLimitMinutes:policy.employment==='part-time'?policy.dayMinutes[day]:480,effectiveDate:policy.effectiveDate,weekStart:policy.weekStart}
+}

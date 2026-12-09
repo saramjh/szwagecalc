@@ -3,6 +3,7 @@ import weekOfYear from "dayjs/plugin/weekOfYear"
 import isoWeek from "dayjs/plugin/isoWeek"
 import isSameOrAfter from "dayjs/plugin/isSameOrAfter"
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore"
+import {premiumBreakdown} from "../features/payroll/premiumSnapshot"
 import { calculateWorkAndBreakTime } from "./breakTime"
 
 dayjs.extend(weekOfYear)
@@ -60,8 +61,11 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
       record.jobs || job
     )
     
-    totalWorkHours += workAndBreakTime.workHours
-    totalWage += (record.daily_wage || 0) - (record.meal_allowance || 0) // 식대 제외
+    const premium=premiumBreakdown(record)
+    // Do not let a malformed v2 or a premium component inflate the old base-wage estimator.
+    if(record.calculation_snapshot?.version===2&&!premium)return {...evidence,eligible:false,totalWorkHours:0,averageHourlyRate:0,allowanceAmount:0,workDays:0,reason:"저장된 가산 계산 근거 확인 필요"}
+    totalWorkHours += premium?premium.workMinutes/60:workAndBreakTime.workHours
+    totalWage += premium?premium.inputs.rate*premium.workMinutes/60:Number(record.daily_wage||0)-Number(record.meal_allowance||0) // 식대 및 가산분 제외
     workDaysSet.add(record.date) // 중복 날짜 제거
   }
 

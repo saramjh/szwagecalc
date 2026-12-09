@@ -1,10 +1,12 @@
+import {premiumBreakdown} from "../payroll/premiumSnapshot"
 import {safeCsvText} from "../../utils/csv"
 import {calculateHourlyWage,storedWage} from "../../utils/payroll"
 import {calculateWorkAndBreakTime} from "../../utils/breakTime"
 
 export function buildWorkRecordExportRows(records,hourlyRatesMap){
+      const extended=records.some(r=>r.calculation_snapshot?.version===2)
       return [
-        ["date","job_name","start_time","end_time","calculated_wage","stored_wage","meal_allowance","break_minutes","notes"],
+        ["date","job_name","start_time","end_time","calculated_wage","stored_wage","meal_allowance","break_minutes","notes",...(extended?["base_wage","night_premium","overtime_premium","holiday_premium","calculation_basis"]:[])],
         ...records.map(r => {
           let calculatedWage = r.daily_wage || 0
           let breakMinutes = 0
@@ -20,6 +22,8 @@ export function buildWorkRecordExportRows(records,hourlyRatesMap){
             }
           }
           
+          const premium=premiumBreakdown(r)
+          if(r.calculation_snapshot?.version===2){calculatedWage=premium?premium.total+Number(r.meal_allowance||0):storedWage(r);breakMinutes=premium?premium.inputs.breakMinutes:0}
           return [
             r.date,
             safeCsvText(r.jobs?.job_name || ""),
@@ -29,7 +33,7 @@ export function buildWorkRecordExportRows(records,hourlyRatesMap){
             (r.daily_wage || 0).toString(),
             (r.meal_allowance || 0).toString(),
             breakMinutes.toString(),
-            safeCsvText((r.notes || "").replaceAll("\n"," "))
+            safeCsvText((r.notes || "").replaceAll("\n"," ")),...(extended?(premium?[premium.base,premium.nightPay,premium.overtimePay,premium.holidayPay,"saved_v2"].map(String):["","","","",r.calculation_snapshot?.version===2?"needs_review":"legacy"]):[])
           ]
         })
       ]

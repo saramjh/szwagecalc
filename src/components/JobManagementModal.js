@@ -2,6 +2,9 @@ import {useJobEditor,colorPresets} from "../features/jobs/useJobEditor"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {JobIdentity} from "./JobIdentity"
 import React from "react"
+import dayjs from "dayjs"
+import JobPremiumSettings from "../features/payroll/JobPremiumSettings"
+import {premiumPersistenceEnabled} from "../features/payroll/premiumSnapshot"
 // 🚀 트리셰이킹 최적화: 개별 import
 // 🚀 트리셰이킹 최적화: 필요한 아이콘만 import
 import { PencilIcon, Trash2Icon, PlusIcon, Target, Calendar, CheckCircle, XCircle, ChevronRight } from "lucide-react"
@@ -11,7 +14,7 @@ import BreakTimePolicyManager from "./BreakTimePolicyManager"
 
 const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
  const {showModal,animateModal}=useDialogPresence(isOpen)
- const {newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}=useJobEditor({isOpen,session,jobs,fetchJobs})
+ const {premiumDraft,setPremiumDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}=useJobEditor({isOpen,session,jobs,fetchJobs})
 
 	const refined=document.documentElement.dataset.refinement==="v03"
 	if (!showModal) return null
@@ -293,6 +296,7 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 							</div>
 						</div>
 						
+                    {premiumPersistenceEnabled&&<JobPremiumSettings key={editingJob?.id||"new"} history={editingJob?.premium_policy_history||[]} draft={premiumDraft} onChange={setPremiumDraft} today={dayjs().format("YYYY-MM-DD")}/>}
                     {refined&&viewMode==="edit"&&editingJob&&<div className="job-delete-section">
                       <button type="button" disabled={saving||jobs[0]?.id===editingJob.id} onClick={()=>handleDeleteJob(editingJob.id)} className="job-delete-action"><Trash2Icon size={16}/>직업 삭제</button>
                       {jobs[0]?.id===editingJob.id&&<p>첫 번째 직업은 삭제할 수 없습니다.</p>}

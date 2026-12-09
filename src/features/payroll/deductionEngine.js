@@ -1,11 +1,12 @@
 import {policyForMonth} from './policyRegistry'
+import {estimateEmployeeTax} from './employeeTax'
 const validAmount=v=>Number.isSafeInteger(v)&&v>=0&&v<=1000000000
 const floor10=v=>Math.floor(v/10)*10
 const clamp=(v,[lo,hi])=>Math.max(lo,Math.min(hi,v))
 const pending=reason=>({status:'needs-input',reason,net:null})
 const zeroInsurance={pension:0,health:0,care:0,employment:0}
 // One payer, one actual payment group. No inferred tax classification or coverage.
-export function estimateTax({mode,gross,taxable,dailyTaxable,incomeTax,localTax,confirmed}){
+export function estimateTax({mode,gross,taxable,dailyTaxable,incomeTax,localTax,confirmed,month,family,children,withholdingPercent,secondary}){
  if(!confirmed||!validAmount(gross))return pending('payment-context')
  if(mode==='none')return {status:'estimate',incomeTax:0,localTax:0}
  if(mode==='business'){
@@ -22,7 +23,12 @@ export function estimateTax({mode,gross,taxable,dailyTaxable,incomeTax,localTax,
  }
  // Regular employee: wait for the versioned official simplified withholding table.
  // Until then only the payer-confirmed tax amounts are accepted; do not guess a percentage.
- if(mode==='employee'||mode==='manual')return validAmount(incomeTax)&&validAmount(localTax)?{status:'estimate',incomeTax,localTax}:pending('confirmed-tax')
+ if(mode==='employee'){
+  if(!validAmount(taxable)||taxable>gross)return pending('taxable')
+  const estimated=estimateEmployeeTax({month,taxable,family,children,withholdingPercent,secondary})
+  return estimated?{status:'estimate',...estimated}:pending('employee-table')
+ }
+ if(mode==='manual')return validAmount(incomeTax)&&validAmount(localTax)?{status:'estimate',incomeTax,localTax}:pending('confirmed-tax')
  return pending('tax-mode')
 }
 export function estimateInsurance({month,insurance,confirmed}){

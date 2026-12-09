@@ -32,7 +32,7 @@ export function hasUnchangedWageInputs(record, {jobId, date, start, end, wageTyp
 // Null snapshots on legacy rows deliberately mean "unknown", not current policy.
 export function recordedCalculation(record, jobId, date) {
   const snap=record?.calculation_snapshot
-  return record?.job_id===jobId && record?.date===date && snap?.version===1 && snap?.basis_date===date ? snap : null
+  return record?.job_id===jobId && record?.date===date && [1,2].includes(snap?.version) && snap?.basis_date===date ? snap : null
 }
 export function makeCalculationSnapshot({date,start,end,job,rate,rateId,wageType,baseWage}) {
   const duration=getShiftDurationMinutes(start,end)

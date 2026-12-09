@@ -1,4 +1,5 @@
 import {calculateHourlyWage,makeCalculationSnapshot,storedWage} from "../../utils/payroll"
+import {buildPremiumSnapshot} from "../payroll/premiumSnapshot"
 import {parseHHmm,getShiftDurationMinutes} from "../../utils/time"
 import {calculateWorkAndBreakTime,calculateBreakTimeWageDifference} from "../../utils/breakTime"
 
@@ -17,7 +18,7 @@ export function previewRecord({wageType,startTime,endTime,effectiveStart,effecti
     showRecalculationNotice:!!(recordId&&recordToEdit&&!preserveWage&&Math.abs(dailyWage-storedWage(recordToEdit))>0)}
 }
 
-export function buildRecord({userId,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit}){
+export function buildRecord({userId,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs}){
   if(!userId||!selectedJobId||!["hourly","daily"].includes(wageType))return {error:"필수 정보를 입력해주세요."}
 		// 급여 방식별 저장 데이터 준비
 		let newRecord = {
@@ -60,14 +61,21 @@ export function buildRecord({userId,selectedJobId,recordDate,mealAllowance,notes
 			return {error:"급여 입력값을 확인해주세요."}
 		}
 
-		if (!preserveWage) {
+		if (recordToEdit?.calculation_snapshot?.version===2&&!preserveWage&&!premiumInputs) return {error:"가산수당 계산 근거를 다시 확인하고 적용해 주세요."}
+        if (!preserveWage || premiumInputs) {
 			const snapshot=makeCalculationSnapshot({
 				date:recordDate,start:newRecord.start_time,end:newRecord.end_time,
 				job:calculationJob,rate:appliedRate,rateId:appliedRateId,
-				wageType,baseWage:newRecord.daily_wage-Number(mealAllowance)
+				wageType,baseWage:premiumInputs?calculateHourlyWage(effectiveStart,effectiveEnd,calculationJob,appliedRate,0):newRecord.daily_wage-Number(mealAllowance)
 			})
 			if (!snapshot) {return {error:"계산 근거를 확인해주세요."}}
-			newRecord.calculation_snapshot=snapshot
+			if(premiumInputs){
+                if(premiumInputs.start!==startTime||premiumInputs.end!==endTime)return {error:"가산수당 계산 시간이 변경되었습니다."}
+                const upgraded=buildPremiumSnapshot({...snapshot,basis_job_id:selectedJobId},premiumInputs)
+                if(!upgraded)return {error:"가산수당 계산 조건을 확인해 주세요."}
+                newRecord.calculation_snapshot=upgraded
+                newRecord.daily_wage=upgraded.premium.total+Number(mealAllowance)
+            }else newRecord.calculation_snapshot=snapshot
 		}
 
   return {record:newRecord}
