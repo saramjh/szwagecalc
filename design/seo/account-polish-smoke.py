@@ -11,7 +11,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(channel='chrome',headless=True,args=['--disable-background-networking','--disable-sync'])
  for w,theme in [(1440,'light'),(390,'light'),(320,'dark')]:
   c=b.new_context(viewport={'width':w,'height':900},color_scheme=theme,service_workers='block',reduced_motion='reduce');c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort());q=c.new_page();errors=[];q.on('pageerror',lambda e:errors.append(str(e)))
-  version=q.request.get(base+'/version.json').json()['version'];assert version=='0.2.0-rc.38',version
+  version=q.request.get(base+'/version.json').json()['version'];assert version==json.loads((pathlib.Path(__file__).resolve().parents[2]/'package.json').read_text())['version'],version
   for path in ['/rights/','/rights/rest-time-001/']:
    q.goto(base+path);assert '편집 검토 중' not in q.locator('body').inner_text() and '초안 검토' not in q.locator('body').inner_text()
   q.goto(base+'/demo/#/tools/weekly-holiday-pay');q.locator('#holiday-form').wait_for();assert q.locator('.calculator-rate-trigger').count()==1
