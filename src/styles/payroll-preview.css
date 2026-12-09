@@ -50,3 +50,84 @@ html[data-refinement=v03] .job-premium-days{display:grid;grid-template-columns:r
 html[data-refinement=v03] .job-premium-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 html[data-refinement=v03] .job-premium-weekdays button{min-width:0;min-height:40px;padding:0;border:1px solid var(--line);background:var(--sheet);border-radius:var(--radius-control);color:var(--ink)}
 html[data-refinement=v03] .job-premium-weekdays button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:700}
+/* Shared report and analytics surfaces: reuse existing ledger chart typography and tokens. */
+html[data-refinement=v03] .payment-statement,html[data-refinement=v03] .payment-composition,html[data-refinement=v03] .payment-comparison{min-width:0;margin-block:var(--space-4)}
+html[data-refinement=v03] .payment-section-title{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+html[data-refinement=v03] .payment-section-title small{color:var(--muted);font-size:var(--type-caption)}
+html[data-refinement=v03] .payment-net-cover{display:grid;gap:var(--space-2);background:var(--brand-forest);color:var(--brand-on-forest);padding:var(--space-panel);border-radius:var(--radius-panel);margin-block:var(--space-3)}
+html[data-refinement=v03] .payment-net-cover>strong{font-size:clamp(26px,5vw,36px);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html[data-refinement=v03] .payment-net-cover>span,.payment-net-caption{color:var(--brand-on-forest-muted);font-size:var(--type-caption)}
+html[data-refinement=v03] .payment-net-track{background:var(--brand-forest-rule);height:10px;border-radius:5px;overflow:hidden}
+html[data-refinement=v03] .payment-net-track>i{display:block;height:100%;background:var(--brand-on-forest);border-radius:5px}
+html[data-refinement=v03] .payment-net-caption{display:flex;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+html[data-refinement=v03] .payment-detail,.payment-components{display:grid;gap:var(--space-2);margin-block:var(--space-3)}
+html[data-refinement=v03] .payment-detail>div,.payment-components>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .payment-detail>div:last-child{border-top:1px solid var(--line);padding-top:var(--space-2);font-weight:700;color:var(--accent)}
+html[data-refinement=v03] .payment-composition-grid{display:grid;grid-template-columns:minmax(100px,160px) minmax(0,1fr);align-items:center;gap:var(--space-4)}
+html[data-refinement=v03] .payment-composition-grid svg{width:100%;max-width:160px}
+html[data-refinement=v03] .payment-components dt{display:flex;align-items:center;gap:6px;min-width:0;font-size:var(--type-control);overflow-wrap:anywhere}
+html[data-refinement=v03] .payment-components dt i,.payment-chart-legend i{width:9px;height:9px;border-radius:2px;flex:none}
+html[data-refinement=v03] .payment-components dd{font-size:var(--type-control);font-weight:650;white-space:nowrap}
+html[data-refinement=v03] .payment-save-controls{display:grid;gap:var(--space-2);margin-top:var(--space-3)}
+html[data-refinement=v03] .payment-chart-legend{display:flex;gap:var(--space-3);font-size:var(--type-caption);color:var(--muted);margin-block:var(--space-2)}
+html[data-refinement=v03] .payment-chart-legend span{display:flex;align-items:center;gap:6px}
+html[data-refinement=v03] .payment-chart-legend span:first-child i{background:var(--line)}
+html[data-refinement=v03] .payment-chart-legend span:last-child i{background:var(--accent)}
+html[data-refinement=v03] .payment-compare-rows{display:grid;gap:var(--space-3)}
+html[data-refinement=v03] .payment-compare-row h4{font-weight:650;font-size:var(--type-control);margin-bottom:var(--space-1)}
+html[data-refinement=v03] .payment-compare-row small{font-weight:400;color:var(--muted)}
+html[data-refinement=v03] .payment-compare-line{display:grid;grid-template-columns:36px minmax(0,1fr) max-content;align-items:center;gap:var(--space-2);font-size:var(--type-caption);min-height:28px}
+html[data-refinement=v03] .payment-compare-line>div{height:12px;background:var(--soft);border-radius:3px;overflow:hidden}
+html[data-refinement=v03] .payment-compare-line i{display:block;height:100%;background:var(--line)}
+html[data-refinement=v03] .payment-compare-line i[data-kind=net]{background:var(--accent)}
+@media(max-width:480px){html[data-refinement=v03] .payment-composition-grid{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}html[data-refinement=v03] .payment-composition-grid svg{justify-self:center;max-width:128px}}
+html[data-refinement=v03] .advanced-tool-description{color:var(--muted);font-size:var(--type-body);margin:var(--space-2) 0 var(--space-3)}
+html[data-refinement=v03] .advanced-tool-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin-block:var(--space-3)}
+html[data-refinement=v03] .advanced-tool-links :is(button,a){display:flex;align-items:center;justify-content:center;min-width:0;text-align:center;min-height:44px;padding:var(--space-2);font-size:var(--type-control);border:1px solid var(--line);border-radius:var(--radius-control);color:var(--ink);background:var(--sheet)}
+html[data-refinement=v03] .advanced-tool-links [aria-current=page]{border-color:var(--accent);background:var(--tint);color:var(--accent);font-weight:650}
+html[data-refinement=v03] .advanced-tool-form{padding:var(--space-panel);margin-block:var(--space-3)}
+@media(max-width:700px){html[data-refinement=v03] .advanced-tool-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* R109: one shared record layout; keep option rows and native fields in the ledger grid. */
+html[data-refinement=v03] .payroll-preview{width:100%;box-sizing:border-box}
+html[data-refinement=v03] .payroll-preview>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:0;min-width:0}
+html[data-refinement=v03] .payroll-preview>summary::-webkit-details-marker{display:none}
+html[data-refinement=v03] .payroll-preview>summary::after{content:"";width:8px;height:8px;border-right:1.7px solid var(--muted);border-bottom:1.7px solid var(--muted);transform:rotate(45deg);flex:none;margin:0 6px 4px}
+html[data-refinement=v03] .payroll-preview[open]>summary::after{transform:rotate(225deg);margin-bottom:0}
+html[data-refinement=v03] .payroll-preview-body{gap:12px;padding-top:8px}
+html[data-refinement=v03] .payroll-option{display:grid!important;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;min-height:44px}
+html[data-refinement=v03] .payroll-option>label{display:grid!important;grid-template-columns:18px minmax(0,1fr);align-items:center;justify-content:start!important;gap:10px;margin:0!important;padding:0!important;width:100%;min-height:44px;text-align:left;line-height:1.4}
+html[data-refinement=v03] .payroll-option>label>span{display:grid;gap:3px;min-width:0}
+html[data-refinement=v03] .payroll-option>label small{font-size:var(--type-caption);font-weight:400;color:var(--muted);line-height:1.45}
+html[data-refinement=v03] .payroll-preview :is(.payroll-option,.payroll-confirm) input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;box-sizing:border-box!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;padding:0!important;margin:0!important;flex:none!important;align-self:center}
+html[data-refinement=v03] .payroll-preview .payroll-confirm{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;gap:10px;margin:0!important;line-height:1.55;min-width:0;text-align:left}
+html[data-refinement=v03] .payroll-preview .payroll-confirm input[type=checkbox]{align-self:flex-start;margin-top:3px!important}
+html[data-refinement=v03] .payroll-option>.payroll-hint{justify-self:end;width:44px;height:44px;align-items:center;justify-content:center}
+html[data-refinement=v03] .payroll-hint-trigger{width:44px!important;height:44px!important;min-height:44px!important;padding:0!important}
+html[data-refinement=v03] .payroll-option .payroll-hint-panel{left:auto;right:0;transform:none;bottom:100%;width:min(240px,calc(100vw - 80px));box-sizing:border-box;text-align:left;font-weight:400}
+html[data-refinement=v03] .premium-beginner{margin-top:0;background:var(--soft);border:0;border-radius:var(--radius-control);padding:12px}
+html[data-refinement=v03] .premium-beginner>summary{font-size:var(--type-label);align-items:flex-start}
+html[data-refinement=v03] .premium-beginner>summary::after{margin-top:6px}
+html[data-refinement=v03] .premium-summary-detail{display:block;font-size:var(--type-caption);font-weight:400;line-height:1.5;color:var(--muted);margin-top:4px}
+html[data-refinement=v03] .premium-advanced-rates,html[data-refinement=v03] .premium-law-help{min-width:0;font-size:var(--type-caption);color:var(--muted)}
+html[data-refinement=v03] :is(.premium-advanced-rates,.premium-law-help)>summary{cursor:pointer;min-height:36px;line-height:1.5}
+html[data-refinement=v03] :is(.premium-advanced-rates,.premium-law-help)[open]>*:not(summary){margin-top:8px}
+html[data-refinement=v03] .premium-law-help a{color:var(--accent);text-decoration:underline}
+html[data-refinement=v03] .premium-prior-fields{display:grid;gap:8px;min-width:0}
+html[data-refinement=v03] .payroll-field{align-content:start;gap:6px;line-height:1.4;width:100%;box-sizing:border-box}
+html[data-refinement=v03] .payroll-field :is(input,select){min-width:0!important;max-width:100%!important;width:100%!important;height:44px!important;box-sizing:border-box!important;margin:0!important;font-size:16px!important}
+html[data-refinement=v03] .payroll-fields{align-items:start}
+html[data-refinement=v03] .premium-rest-row{align-items:end;grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-refinement=v03] .premium-rest-row>button{grid-column:1/-1;justify-self:end}
+html[data-refinement=v03] .premium-rest-heading{flex-wrap:wrap}
+html[data-refinement=v03] .shift-editor .payroll-preview-body{padding-inline:0}
+html[data-refinement=v03] .shift-editor .shift-body{overflow-x:hidden}
+html[data-refinement=v03] .shift-editor .shift-field{min-width:0}
+@media(max-width:480px){html[data-refinement=v03] .payroll-preview .payroll-fields{grid-template-columns:minmax(0,1fr)}html[data-refinement=v03] .premium-rest-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html[data-refinement=v03] .shift-premium-shortcut{width:fit-content;max-width:100%;border:0!important;padding:0!important;min-height:24px;text-align:left;font-size:var(--type-caption);color:var(--brand-on-forest)!important;text-decoration:underline;text-underline-offset:2px;background:none!important}
+html[data-refinement=v03] .payroll-fields{align-items:end}
+html[data-refinement=v03] .shift-editor .premium-prior-fields .payroll-fields{grid-template-columns:minmax(0,1fr);gap:8px}
+html[data-refinement=v03] .shift-editor .premium-prior-fields .payroll-field{grid-template-columns:minmax(0,1fr) minmax(76px,105px);align-items:center}
+@supports(grid-template-rows:subgrid){
+ @media(min-width:481px){html[data-refinement=v03] .payroll-fields:not(.premium-prior-fields .payroll-fields)>label{grid-row:span 2;grid-template-rows:subgrid}}
+}

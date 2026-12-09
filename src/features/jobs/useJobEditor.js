@@ -1,4 +1,5 @@
 import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
+import {validDeductionPolicy} from "../payroll/paymentModel"
 import {appendPremiumPolicy} from "../payroll/jobPremiumPolicy"
 import {useState,useEffect,useRef} from "react"
 import {supabase} from "../../supabaseClient"
@@ -23,6 +24,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 	const [paydayError, setPaydayError] = useState("")
 	const [editingJob, setEditingJob] = useState(null)
  const [premiumDraft,setPremiumDraft]=useState(null)
+ const [deductionDraft,setDeductionDraft]=useState(null)
 	const [viewMode, setViewMode] = useState("list") // 'list', 'add', 'edit'
 	
 	// 휴게시간 정책 상태
@@ -55,7 +57,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
  useEffect(()=>{
    if(isOpen){setViewMode("list");return}
    const timer=setTimeout(()=>{
-      setPremiumDraft(null);setEditingJob(null);setNewJobName("");setNewJobDescription("");setNewPayday("")
+      setPremiumDraft(null);setDeductionDraft(null);setEditingJob(null);setNewJobName("");setNewJobDescription("");setNewPayday("")
       setNewColor(colorPresets[0].value);setBreakTimeEnabled(true);setBreakTimePaid(false)
       setBreakTimePolicies(DEFAULT_BREAK_POLICIES);setWeeklyAllowanceEnabled(true);setWeeklyAllowanceMinHours(15)
       setPaydayError("");setViewMode("list")
@@ -80,7 +82,8 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 			showToast("직업 이름은 필수입니다.", "error")
 			return
 		}
-		if(premiumDraft&&!appendPremiumPolicy(editingJob?.premium_policy_history||[],premiumDraft)){showToast("새 적용일은 마지막 근로조건 적용일 이후여야 합니다. 입력 조건을 확인하세요.","error");return}
+		if(deductionDraft&&!validDeductionPolicy(deductionDraft)){showToast("공제 설정을 확인해 주세요.","error");return}
+        if(premiumDraft&&!appendPremiumPolicy(editingJob?.premium_policy_history||[],premiumDraft)){showToast("새 적용일은 마지막 근로조건 적용일 이후여야 합니다. 입력 조건을 확인하세요.","error");return}
         if (paydayError) {
 			showToast(paydayError, "error")
 			return
@@ -107,6 +110,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 			break_time_policies: breakTimePolicies,
 			weekly_allowance_enabled: weeklyAllowanceEnabled,
 			weekly_allowance_min_hours: weeklyAllowanceMinHours,
+            ...(premiumPersistenceEnabled&&deductionDraft?{deduction_policy:deductionDraft}:{}),
             ...(premiumPersistenceEnabled&&premiumDraft?{premium_policy_history:appendPremiumPolicy(editingJob?.premium_policy_history||[],premiumDraft)}:{}),
 		}
 
@@ -154,6 +158,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 	const handleEditClick = (job) => {
 		setEditingJob(job)
         setPremiumDraft(null)
+        setDeductionDraft(null)
 		setNewJobName(job.job_name)
 		setNewJobDescription(job.description || "")
 		setNewPayday(job.payday || "")
@@ -170,6 +175,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 	const handleCancelEdit = () => {
 		setEditingJob(null)
         setPremiumDraft(null)
+        setDeductionDraft(null)
 		setNewJobName("")
 		setNewJobDescription("")
 		setNewPayday("")
@@ -185,6 +191,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 
 	const handleAddJobClick = () => {
 		setPremiumDraft(null)
+        setDeductionDraft(null)
         setEditingJob(null) // Ensure no job is being edited
 		setNewJobName("")
 		setNewJobDescription("")
@@ -199,5 +206,5 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 		setViewMode("add") // Switch to add view
 	}
 
- return {premiumDraft,setPremiumDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}
+ return {premiumDraft,setPremiumDraft,deductionDraft,setDeductionDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}
 }

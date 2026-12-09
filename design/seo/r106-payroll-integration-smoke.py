@@ -26,7 +26,7 @@ with sync_playwright() as p:
    expect(panel.get_by_role('tooltip')).to_be_visible();t=panel.get_by_role('tooltip').bounding_box();assert t['x']>=0 and t['x']+t['width']<=w+1,(engine,w,t);assert before==tip.bounding_box()
    q.keyboard.press('Escape');expect(panel.get_by_role('tooltip')).to_have_count(0)
    panel.get_by_role('checkbox',name='연장 가산 적용',exact=True).check()
-   panel.get_by_label('이날 이전 실제 근로(분)').fill('0');panel.get_by_label('이번 주 이전 일반 근로(분)').fill('0')
+   panel.get_by_label('오늘 이 근무 전 일한 시간(분)').fill('0');panel.get_by_label('이번 주 이미 일한 기본 근무시간(분)').fill('0')
    panel.get_by_role('checkbox',name=re.compile('가산 조건을 확인')).check()
    expect(panel.locator('.premium-timeline')).to_be_visible();expect(panel.locator('.payroll-breakdown').last.locator('div:last-child dd')).to_have_text('161,000원')
    panel.locator('.premium-timeline').scroll_into_view_if_needed();q.screenshot(path=str(evidence/f'{engine}-{w}-timeline.jpg'),type='jpeg',quality=80,animations='disabled')
@@ -40,7 +40,7 @@ with sync_playwright() as p:
    d.get_by_role('button',name='저장',exact=True).click();expect(d).to_be_hidden(timeout=10000)
    q.get_by_role('button',name=re.compile('^2026-12-08 ·')).click()
    row=q.locator('.day-record-row').filter(has_text='161,000');expect(row).to_be_visible();row.get_by_role('button',name='근무기록 편집').click()
-   edit=q.get_by_role('dialog',name='근무기록 수정');
+   edit=q.get_by_role('dialog',name='근무기록 편집');
    if not edit.count():edit=q.locator('.ledger-record-editor').filter(has_text='가산수당')
    expect(edit).to_be_visible();expect(edit.locator('.shift-total strong')).to_contain_text('161,000');expect(edit.locator('.payroll-saved-label')).to_contain_text('저장됨')
    edit.get_by_role('button',name='취소',exact=True).click();expect(edit).to_be_hidden()

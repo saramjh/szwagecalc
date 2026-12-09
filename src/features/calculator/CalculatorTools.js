@@ -1,4 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from "react"
+import AdvancedCalculator from "./AdvancedCalculator"
+import {advancedTools} from "./advancedTools"
 import RegisteredRateDialog from "./RegisteredRateDialog"
 import {Wallet} from "lucide-react"
 import {calculatorContent} from "./calculatorContent"
@@ -7,7 +9,8 @@ import {queryEffectiveRate} from "../jobs/jobRepository"
 import {supabase} from "../../supabaseClient"
 import dayjs from "../../utils/dayjsUtils"
 const tools=[["hourly-pay","시급 계산기"],["work-time","근무시간 계산기"],["weekly-holiday-pay","주휴수당 계산기"]]
-export default function CalculatorTools({route,navigate,jobs,userId,onCarry}){
+export default function CalculatorTools(props){const kind=props.route.split("/")[1];return advancedTools.some(t=>t[0]===kind)?<section className="v03-route-page calculator-workspace"><div className="seo-page calculator"><AdvancedCalculator key={kind} kind={kind} navigate={props.navigate} onCarry={props.onCarry}/></div></section>:<BasicCalculatorTools {...props}/> }
+function BasicCalculatorTools({route,navigate,jobs,userId,onCarry}){
  const kind=route.split("/")[1]||"hourly-pay"
  const root=useRef(null),controller=useRef(null),handoff=useRef(null),callback=useRef(onCarry),request=useRef(0)
  const invalidateRate=useCallback(()=>{request.current++},[])
@@ -49,6 +52,7 @@ export default function CalculatorTools({route,navigate,jobs,userId,onCarry}){
    <div className="calculator-heading"><div className="tool-heading"><div><p className="tool-kicker">시급이요 / 계산 도구</p><h1>{title}<span className="tool-period">.</span></h1></div><div className="calculator-heading-action">{kind!=="work-time"&&jobs.length>0?<button type="button" className="calculator-rate-trigger" title="등록 시급 사용" aria-label="등록 시급 사용" onClick={()=>{setRateStatus("");setRateOpen(true)}}><Wallet size={17} aria-hidden="true"/><span>등록 시급</span></button>:<span className="calculator-mode">예상 계산</span>}</div></div></div>
    <nav className="calculator-tabs" aria-label="계산 도구 선택">{tools.map(([key,title])=><button type="button" key={key} aria-current={kind===key?"page":undefined} onClick={()=>navigate("tools/"+key)}>{title}</button>)}</nav>
    <div key={kind} className="calculator-body" ref={root} dangerouslySetInnerHTML={{__html:bodyMarkup}}/>
+   <details className="payroll-preview advanced-tools-menu"><summary>추가 급여 계산 도구</summary><nav className="advanced-tool-links" aria-label="추가 계산 도구">{advancedTools.map(([key,title])=><button type="button" key={key} onClick={()=>navigate("tools/"+key)}>{title}</button>)}</nav></details>
    <span className="sr-only" role="status">{rateApplied}</span>
    {rateOpen&&kind!=="work-time"&&<RegisteredRateDialog jobs={jobs} jobId={jobId} setJobId={setJobId} rateDate={rateDate} setRateDate={setRateDate} busy={busy} status={rateStatus} onApply={loadRate} onClose={closeRate}/>}
   </div>

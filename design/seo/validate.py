@@ -23,8 +23,9 @@ class Page(HTMLParser):
  def handle_endtag(self,t):
   if t=='script' and self.ld:self.schemas.append(json.loads(self.ldtext));self.ld=False
   if t=='title':self.title=False
-ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'};urls=[e.text for e in ET.parse(root/'sitemap.xml').findall('.//s:loc',ns)];assert len(urls)==167 and len(set(urls))==167
+ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'};urls=[e.text for e in ET.parse(root/'sitemap.xml').findall('.//s:loc',ns)];assert len(urls) in (167,173) and len(set(urls))==len(urls)
 paths={u.removeprefix(origin) for u in urls};assert {'/','/rights/','/hourly-pay/','/work-time/','/weekly-holiday-pay/'}<=paths
+if len(urls)==173:assert {'/night-pay/','/overtime-pay/','/holiday-pay/','/net-pay/','/withholding-tax/','/social-insurance/'}<=paths
 assert all(u.startswith(origin+'/') and not urlsplit(u).fragment and not urlsplit(u).query for u in urls)
 assert len([x for x in paths if re.fullmatch(r'/rights/[a-z0-9-]+/',x)])==150
 pages={};titles=set();descs=set();inbound={p:0 for p in paths};case_count=0

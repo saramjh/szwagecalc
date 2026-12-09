@@ -102,7 +102,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 
 	return (
 		<>
-			<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center p-4 transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal ledger-dialog-overlay`}>
+			<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center p-4 transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal ledger-dialog-overlay`} style={isDailyRecordModalOpen?{display:"none"}:undefined} aria-hidden={isDailyRecordModalOpen||undefined}>
 				<div role="dialog" aria-modal="true" aria-labelledby="day-dialog-title" className={`ledger-dialog-panel ledger-record-list bg-cream-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-lg max-h-[90dvh] overflow-y-auto p-6 transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0 scale-100" : "translate-y-10 scale-95"}`}>
 					{/* 헤더 */}
 					<div className="ledger-dialog-heading flex justify-between items-center mb-6">
@@ -376,7 +376,6 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 					session={session}
 					jobs={jobs}
 					recordToEdit={selectedRecordForEdit} // 편집할 기록 전달
-					size="large" // DailyRecordModal을 'large' 크기로 열도록 지정
 				/>
 			)}
 		</>

@@ -2,12 +2,14 @@ import {buildAnalyticsExportRows} from "../features/reports/analyticsExportModel
 import {useAnalyticsReport} from "../features/reports/useAnalyticsReport"
 import {downloadCsv} from "../utils/csv"
 import WorkShareCard from "../features/reports/WorkShareCard"
+import PaymentAnalytics from "../features/payroll/PaymentAnalytics"
+import {paymentRows} from "../features/payroll/paymentModel"
 import AnalyticsVisuals from "../features/reports/AnalyticsVisuals"
 import React, { useState } from "react"
 import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target, Share2 } from "lucide-react"
 import { useToast } from "../contexts/ToastContext"
 
-const AnalyticsModal = ({ isOpen, onClose, session }) => {
+const AnalyticsModal = ({ isOpen, onClose, session, jobs=[] }) => {
 	const showToast = useToast()
  const [selectedTab,setSelectedTab]=useState("overview")
  const [shareOpen,setShareOpen]=useState(false)
@@ -17,7 +19,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
  const exportReport = () => {
    if (!ready) return
    try {
-     downloadCsv(buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis}), `시급이요_통계리포트_${bounds.start}_${bounds.end}.csv`)
+     downloadCsv(buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,payments:paymentRows(jobs,bounds)}), `시급이요_통계리포트_${bounds.start}_${bounds.end}.csv`)
 
      showToast('통계 다운로드를 요청했습니다', 'success')
    } catch (error) {
@@ -103,6 +105,7 @@ const AnalyticsModal = ({ isOpen, onClose, session }) => {
                     {ready && <>
                       {(overallStats.missingWages>0||overallStats.missingDurations>0)&&<p role="alert" className="visual-note">일부 기록의 임금 또는 시간이 누락되어 확인 가능한 값만 집계했습니다.</p>}
                       <AnalyticsVisuals tab={selectedTab} stats={{bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}} records={loaded.records} onSelect={setSelectedTab} onCalendar={onClose}/>
+                      {selectedTab==="income"&&<PaymentAnalytics jobs={jobs} records={loaded.records.filter(r=>r.date>=bounds.start&&r.date<=bounds.end)} bounds={bounds} gross={overallStats.totalIncome}/>}
                       {shareOpen&&overallStats.totalRecords>0&&<WorkShareCard stats={{bounds,overallStats}} onClose={()=>setShareOpen(false)}/>}
                       <details className="visual-definition"><summary>집계 기준</summary><p>전월 동기간 대비는 조회 기간의 종료월과 그 전월을 같은 일수 기준으로 비교합니다.</p><p>저장된 기록 임금을 합산합니다. 체류시간당 임금은 식대 제외 기록 임금 ÷ 출퇴근 간격이며 계약 시급이나 실근로시간당 임금이 아닙니다.</p></details>
                     </>}

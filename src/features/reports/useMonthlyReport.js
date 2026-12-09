@@ -20,7 +20,7 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
 	const [rates,setRates]=useState(null)
  const hourlyRatesMap=rates&&rates.userId===session?.user?.id&&rates.records===monthlyRecords?rates.map:EMPTY_RATES
 	
-	const [selectedJobFilterId, setSelectedJobFilterId] = useState("all") // 선택된 직업 필터 ID 상태 ('all' 또는 job.id)
+	const [selectedJobFilterId, setSelectedJobFilterId] = useState(()=>process.env.REACT_APP_SIGUB_FIXTURE==="1"&&new URLSearchParams(window.location.search).get("payroll")==="sample"?(new URLSearchParams(window.location.search).get("job")||"all"):"all") // 선택된 직업 필터 ID 상태 ('all' 또는 job.id)
 
   const {getCachedReport,setCachedReport,revision,getRevision}=useReportCache()
   const userId=session?.user?.id

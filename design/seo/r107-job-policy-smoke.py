@@ -21,7 +21,7 @@ with sync_playwright() as p:
    else:q.get_by_role('navigation',name='주 메뉴').get_by_role('button',name='계산 도구',exact=True).click()
    q.locator('#start').fill('18:00');q.locator('#end').fill('22:00');q.locator('#carry').click();r=q.get_by_role('region',name='계산기에서 가져온 근무');r.locator('input[type=date]').fill('2026-12-08');r.locator('select').select_option('job-shop');r.get_by_role('button',name='기록 확인하고 저장하기').click();d=q.get_by_role('dialog',name='새 근무기록');panel=d.locator('.payroll-preview');panel.locator('summary').first.click()
    expect(panel.get_by_role('checkbox',name='야간 가산 적용',exact=True)).to_be_checked();expect(panel.get_by_role('checkbox',name='연장 가산 적용',exact=True)).to_be_checked();expect(panel.get_by_role('checkbox',name=re.compile('가산 조건을 확인'))).not_to_be_checked()
-   expect(panel).to_contain_text('2026-12-01 기준');button=panel.get_by_role('button',name='이전 근무기록에서 시간 불러오기');expect(button).to_be_visible();button.click();expect(panel.get_by_label('이날 이전 실제 근로(분)')).not_to_have_value('');expect(panel.get_by_label('이번 주 이전 일반 근로(분)')).not_to_have_value('');assert not errors,errors
+   expect(panel).to_contain_text('2026-12-01');button=panel.get_by_role('button',name='이전 근무기록에서 시간 불러오기');expect(button).to_be_visible();button.click();expect(panel.get_by_label('오늘 이 근무 전 일한 시간(분)')).not_to_have_value('');expect(panel.get_by_label('이번 주 이미 일한 기본 근무시간(분)')).not_to_have_value('');assert not errors,errors
    print('PASS',engine,w,'effective-dated policy save/reopen, defaults, prior records suggestion, confirmation required',flush=True);c.close()
   b.close()
 if server:server.shutdown()

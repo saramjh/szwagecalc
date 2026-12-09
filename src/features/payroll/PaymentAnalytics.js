@@ -1,0 +1,8 @@
+import React,{useState} from 'react'
+import {money,paymentRows,paymentGroups} from './paymentModel'
+import {WageComposition} from './PaymentStatement'
+export default function PaymentAnalytics({jobs,records,bounds,gross}){
+ const [mode,setMode]=useState('month'),rows=paymentRows(jobs,bounds),groups=paymentGroups(rows,mode==='month'?'workMonth':'jobId')
+ const max=Math.max(1,...groups.map(g=>Math.max(g.gross,g.net)))
+ return <div className="payment-analytics"><WageComposition records={records} gross={gross} weekly={0}/><section className="ledger-analytic-section visual-chart payment-comparison" aria-label="세전·실수령액 비교"><div className="payment-section-title"><h3>세전·실수령액 비교</h3><div className="chart-mode" role="group" aria-label="급여 비교 기준"><button type="button" aria-pressed={mode==='month'} onClick={()=>setMode('month')}>월별</button><button type="button" aria-pressed={mode==='job'} onClick={()=>setMode('job')}>직업별</button></div></div><p>저장한 예상 지급 건만 비교합니다. 기록되지 않은 실수령액은 0원으로 처리하지 않습니다.</p>{!groups.length?<p className="shift-hint">월급 보고서에서 직업별 예상 지급 내역을 저장하면 비교할 수 있습니다.</p>:<><div className="payment-chart-legend"><span><i/>세전 지급액</span><span><i/>예상 실수령액</span></div><div className="payment-compare-rows">{groups.map(g=><div key={g.id} className="payment-compare-row"><h4>{mode==='month'?g.id:jobs.find(j=>j.id===g.id)?.job_name||'직업'} <small>{g.count}건</small></h4>{[['세전',g.gross],['예상',g.net]].map(([n,v],i)=><div key={n} className="payment-compare-line"><span>{n}</span><div aria-hidden="true"><i data-kind={i?'net':'gross'} style={{width:100*v/max+'%'}}/></div><b>{money(v)}</b></div>)}{g.actual!==null&&<p className="shift-hint">실제 입금 기록 {money(g.actual)}</p>}</div>)}</div></>}</section></div>
+}

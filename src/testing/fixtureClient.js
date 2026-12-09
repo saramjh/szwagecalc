@@ -1,5 +1,8 @@
 // Isolated design fixture. No real credentials, fetch, or production data.
 import dayjs from "dayjs"
+import {buildRecord} from "../features/records/recordModel"
+import {buildPaymentEstimate,emptyDeductionPolicy} from "../features/payroll/paymentModel"
+import {emptyPremiumPolicy} from "../features/payroll/jobPremiumPolicy"
 import {jobColorOwners} from "../constants/JobColors"
 import { calculateHourlyWage, makeCalculationSnapshot } from "../utils/payroll"
 const uid="incubator-user"
@@ -46,14 +49,40 @@ export function makeFixture(scenario="normal"){
    }
   }
  }
+ if(scenario==="payroll-sample"){
+  rows.splice(0,rows.length)
+  for(const r of rates)r.hourly_rate=r.job_id==='job-cafe'?22000:19000
+  for(const job of jobs){
+   job.break_time_enabled=true
+   job.break_time_policies=[{minHours:8,maxHours:24,breakMinutes:60}]
+   job.premium_policy_history=[{...emptyPremiumPolicy('2026-09-01'),coverage:'covered',confirmed:true,night:true,overtime:true}]
+   job.deduction_policy={...emptyDeductionPolicy(),mode:'employee',insurance:{pension:{included:true},health:{included:true,careIncluded:true},employment:{included:true}}}
+   job.payment_estimates={}
+  }
+  for(const [month,count] of [['2026-10',16],['2026-11',18],['2026-12',9]]){
+   for(let n=1;n<=count;n++){
+    const job=jobs[(n+1)%2],date=month+'-'+String(n).padStart(2,'0'),isShop=job.id==='job-shop'
+    const start=isShop?'18:00':'09:00',end=isShop?'04:00':'18:00',rate=rates.find(r=>r.job_id===job.id&&r.effective_date<=date&&(!r.end_date||r.end_date>=date))
+    const premiumInputs={start,end,rate:rate.hourly_rate,breakMinutes:60,breaks:[{start:isShop?'20:00':'13:00',minutes:60}],paidBreak:false,night:true,overtime:true,holiday:false,confirmed:true,priorDayMinutes:0,priorWeekOrdinaryMinutes:0,dailyLimitMinutes:480}
+    const built=buildRecord({userId:uid,selectedJobId:job.id,recordDate:date,wageType:'hourly',startTime:start,endTime:end,effectiveStart:start,effectiveEnd:end,calculationJob:job,appliedRate:rate.hourly_rate,appliedRateId:rate.id,mealAllowance:0,notes:'가상 근무',preserveWage:false,premiumInputs})
+    if(built.record)rows.push({...built.record,id:'sample-premium-'+date})
+   }
+   for(const job of jobs){
+    const gross=rows.filter(r=>r.job_id===job.id&&r.date.startsWith(month)).reduce((n,r)=>n+r.daily_wage,0)
+    const input={month,gross,taxable:gross,mode:'employee',family:1,children:0,withholdingPercent:100,secondary:false,confirmed:true,otherDeduction:0,insurance:{pension:{included:true,assessedBase:Math.floor(gross/1000)*1000},health:{included:true,assessedBase:gross,careIncluded:true},employment:{included:true,assessedBase:gross}}}
+    const estimate=buildPaymentEstimate({jobId:job.id,workMonth:month,input,recordedGross:gross})
+    if(estimate)job.payment_estimates[month]=estimate
+   }
+  }
+ }
  if(scenario==="long")jobs[0].job_name="긴 직업명 테스트 · 주말 카페 및 행사 지원 업무"
  return {jobs,hourly_rate_history:rates,work_records:scenario==="empty"?[]:rows,profiles:[{id:uid,user_id:uid,username:"가상 사용자"}]}
 }
 export function createFixtureClient(scenario="normal"){
  let data=makeFixture(scenario),signedIn=scenario!=="signed-out"
  const authKey="sigub-fixture-session:"+scenario
- try{const stored=sessionStorage.getItem(authKey);if(scenario!=="demo"&&stored!==null)signedIn=stored==="1"}catch{}
- const saveAuth=()=>{if(scenario==="demo")return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
+ try{const stored=sessionStorage.getItem(authKey);if(!["demo","payroll-sample"].includes(scenario)&&stored!==null)signedIn=stored==="1"}catch{}
+ const saveAuth=()=>{if(["demo","payroll-sample"].includes(scenario))return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
  const listeners=new Set()
  const notify=()=>listeners.forEach(fn=>fn(signedIn?"SIGNED_IN":"SIGNED_OUT",signedIn?session:null))
  const fail=(message,code="FIXTURE_ERROR")=>({data:null,error:{message,code}})

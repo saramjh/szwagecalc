@@ -3,10 +3,12 @@ import {useDialogPresence} from "./hooks/useDialogPresence"
 import {JobChoice,JobIdentity} from "./JobIdentity"
 import {formatDurationMinutes} from "../utils/formatDuration"
 import ClockInput from "./ClockInput"
+import {detectPremiumPossibility} from "../features/payroll/premiumEngine"
 import PremiumEstimate from "../features/payroll/PremiumEstimate"
 import {selectPremiumPolicy,defaultsForRecord} from "../features/payroll/jobPremiumPolicy"
 import {premiumPersistenceEnabled} from "../features/payroll/premiumSnapshot"
 import React,{useMemo} from "react"
+import {createPortal} from "react-dom"
 import usePriorWorkContext from "../features/payroll/usePriorWorkContext"
 import dayjs from "dayjs"
 import { DollarSign } from "lucide-react"
@@ -35,7 +37,10 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
       const duration=getShiftDurationMinutes(startTime,endTime)
       const validDuration=Number.isFinite(duration)&&duration>0
       const currentJob=jobs.find(j=>j.id===selectedJobId)
-      return <div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex justify-center items-center z-layer-modal ledger-dialog-overlay ${animateModal?"opacity-100 pointer-events-auto":"opacity-0 pointer-events-none"}`}>
+      const detected=detectPremiumPossibility(startTime,endTime,breakTimeInfo.breakMinutes)
+      const premiumAttention=wageType==="hourly"&&validDuration&&Number(appliedRate)>0&&!appliedPremium&&(needsPremiumReview||(!savedPremium&&(detected.nightClockMinutes>0||detected.longShift||premiumDefaults?.holiday||premiumDefaults?.overtime)))
+      const openPremium=()=>{const node=document.getElementById("record-premium");if(node){node.open=true;node.scrollIntoView({block:"start",behavior:"auto"});node.querySelector("summary")?.focus({preventScroll:true})}}
+      return createPortal(<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex justify-center items-center z-layer-modal ledger-dialog-overlay ${animateModal?"opacity-100 pointer-events-auto":"opacity-0 pointer-events-none"}`}>
         <div role="dialog" aria-modal="true" aria-labelledby="shift-editor-title" className="ledger-dialog-panel ledger-record-editor shift-editor">
           <header className="shift-header">
             <div><h2 id="shift-editor-title">{recordToEdit?"근무기록 편집":"새 근무기록"}</h2><p>{dayjs(selectedDate).format("YYYY년 M월 D일")}</p></div>
@@ -43,13 +48,13 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
           </header>
           <div className="shift-body">
             <section className="shift-section">
-              <h3>직업</h3>
+              <h3>어디에서 일했나요?</h3>
               <div className="shift-job-options" role="group" aria-label="직업 선택">
                 {jobs.length?jobs.map(job=><JobChoice key={job.id} job={job} selected={selectedJobId===job.id} onClick={()=>setSelectedJobId(job.id)}/>):<p>직업을 먼저 추가해 주세요.</p>}
               </div>
             </section>
             <section className="shift-section">
-              <h3>근무시간</h3>
+              <h3>언제 일했나요?</h3>
               <div className="shift-time-pair">
                 <div className="shift-field"><label htmlFor="startTime">출근</label><ClockInput id="startTime" value={startTime} onChange={setStartTime}/></div>
                 <div className="shift-field"><label htmlFor="endTime">퇴근</label><ClockInput id="endTime" value={endTime} onChange={setEndTime}/></div>
@@ -57,29 +62,29 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
               {timeError?<p className="shift-warning" role="alert">출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.</p>:validDuration&&<p className="shift-time-detail" aria-live="polite">출퇴근 간격 <b>{formatDurationMinutes(duration)}</b>{endTime<startTime?" · 퇴근 시간은 다음 날입니다":""}</p>}
             </section>
             <section className="shift-section">
-              <div className="shift-section-title"><h3>임금 조건</h3><div className="shift-segment" role="group" aria-label="급여 방식"><button type="button" aria-pressed={wageType==="hourly"} onClick={()=>setWageType("hourly")}>시급제</button><button type="button" aria-pressed={wageType==="daily"} onClick={()=>setWageType("daily")}>일급제</button></div></div>
+              <div className="shift-section-title"><h3>급여 방식</h3><div className="shift-segment" role="group" aria-label="급여 방식"><button type="button" aria-pressed={wageType==="hourly"} onClick={()=>setWageType("hourly")}>시급</button><button type="button" aria-pressed={wageType==="daily"} onClick={()=>setWageType("daily")}>일급</button></div></div>
               <div className="shift-money-pair">
-                <div className="shift-field"><label htmlFor={wageType==="hourly"?"hourlyRateDisplay":"fixedDailyWage"}>{wageType==="hourly"?(lockedHourly?"저장 당시 시급":recordToEdit&&preserveWage?"시급 이력 조회값":"적용 시급"):"일급"}</label>
+                <div className="shift-field"><label htmlFor={wageType==="hourly"?"hourlyRateDisplay":"fixedDailyWage"}>{wageType==="hourly"?(lockedHourly?"저장 당시 시급":recordToEdit&&preserveWage?"등록 시급":"등록 시급"):"일급"}</label>
                   {wageType==="hourly"?<input id="hourlyRateDisplay" readOnly value={appliedRate!=null?appliedRate.toLocaleString()+"원":"—"}/>:<div className="shift-money-input"><input id="fixedDailyWage" type="number" inputMode="numeric" min="0" value={fixedDailyWage||""} onChange={e=>setFixedDailyWage(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div>}
                 </div>
                 <div className="shift-field"><label htmlFor="mealAllowance">식대 (선택)</label><div className="shift-money-input"><input id="mealAllowance" type="number" min="0" inputMode="numeric" value={mealAllowance||""} onChange={e=>setMealAllowance(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div></div>
               </div>
               {wageType==="hourly"&&legalMinimum!==null&&<p className={Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?"shift-warning":"shift-hint"}>{recordDate.slice(0,4)}년 최저임금 {legalMinimum.toLocaleString()}원/시간{Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?" · 설정 시급이 기준보다 낮습니다. 적용 대상 및 임금 구성을 확인하세요.":""}</p>}
               {recordToEdit&&preserveWage&&!existingCalculation&&<p className="shift-hint">과거 계산 근거가 저장되지 않아 기존 임금액을 유지합니다.</p>}
-              {breakTimeInfo.breakMinutes>0&&<dl className="shift-break"><div><dt>예상 휴게시간</dt><dd>{formatBreakTime(breakTimeInfo.breakMinutes)} · {breakTimeInfo.isPaid?"유급":"무급"}</dd></div><div><dt>임금 반영</dt><dd>{wageType==="daily"?"일급에 영향 없음":breakTimeInfo.isPaid?"포함 "+breakTimeWageDiff.breakTimePaid.toLocaleString()+"원":"−"+breakTimeWageDiff.wageDifference.toLocaleString()+"원"}</dd></div></dl>}
+              {validDuration&&<dl className="shift-break"><div><dt>쉬는 시간 (직업 설정)</dt><dd>{formatBreakTime(breakTimeInfo.breakMinutes)}{breakTimeInfo.breakMinutes>0?(breakTimeInfo.isPaid?" · 급여 포함":" · 급여 제외"):""}</dd></div><div><dt>급여 계산</dt><dd>{wageType==="daily"?"일급에 영향 없음":breakTimeInfo.breakMinutes===0?"차감 없음":breakTimeInfo.isPaid?"포함 "+breakTimeWageDiff.breakTimePaid.toLocaleString()+"원":"−"+breakTimeWageDiff.wageDifference.toLocaleString()+"원"}</dd></div></dl>}
             </section>
-            {wageType==="hourly"&&validDuration&&Number(appliedRate)>0&&<PremiumEstimate key={selectedJobId+":"+recordDate+":"+startTime+":"+endTime+":"+appliedRate+":"+breakTimeInfo.breakMinutes+":"+breakTimeInfo.isPaid} start={startTime} end={endTime} rate={appliedRate} breakMinutes={breakTimeInfo.breakMinutes} paidBreak={breakTimeInfo.isPaid} saved={savedPremium} defaults={premiumDefaults} priorContext={priorContext} applied={appliedPremium} onApply={premiumPersistenceEnabled?applyPremium:undefined}/>}
-            {needsPremiumReview&&<p className="shift-warning" role="status">기록 조건이 바뀌었습니다. 저장 전 가산수당을 다시 계산하고 적용하세요.</p>}
+            {wageType==="hourly"&&validDuration&&Number(appliedRate)>0&&<PremiumEstimate key={selectedJobId+":"+recordDate+":"+startTime+":"+endTime+":"+appliedRate+":"+breakTimeInfo.breakMinutes+":"+breakTimeInfo.isPaid} start={startTime} end={endTime} rate={appliedRate} breakMinutes={breakTimeInfo.breakMinutes} paidBreak={breakTimeInfo.isPaid} beginner requiresReview={needsPremiumReview} saved={savedPremium} initialInputs={imported?.premiumInputs&&imported.start===startTime&&imported.end===endTime?{...imported.premiumInputs,...(imported.breakMinutes!==breakTimeInfo.breakMinutes?{breaks:undefined,breakStart:undefined}:{})}:undefined} defaults={premiumDefaults} priorContext={priorContext} applied={appliedPremium} onApply={premiumPersistenceEnabled?applyPremium:undefined}/>}
+            {needsPremiumReview&&<p className="shift-warning" role="status">이 기록에는 이미 추가 수당이 포함되어 있어요. 근무시간을 바꾸었다면 수당도 다시 확인해 주세요.</p>}
             <section className="shift-section shift-note"><label htmlFor="notes">메모 (선택)</label><textarea id="notes" rows="2" placeholder="근무 관련 메모" value={notes||""} onChange={e=>setNotes(e.target.value)}/></section>
             {showRecalculationNotice&&<p className="shift-warning" role="status">근무 조건 변경으로 임금이 다시 계산됩니다. 기존 {(recordToEdit?.daily_wage||0).toLocaleString()}원 → {dailyWage.toLocaleString()}원</p>}
             {imported&&<div className="calculator-import-review"><strong>계산기 입력값 확인</strong><p>시급 {imported.rate.toLocaleString()}원 · 무급 휴게 {imported.breakMinutes}분 · {imported.amount.toLocaleString()}원</p><p>장부 계산값: {dailyWage.toLocaleString()}원. 실제 저장은 선택한 직업의 시급·휴게 정책을 적용합니다.</p><label><input type="checkbox" checked={importConfirmed} onChange={e=>setImportConfirmed(e.target.checked)}/> 계산 조건과 저장 금액을 확인했습니다.</label></div>}
           </div>
           <footer className="shift-footer">
-            <div className="shift-total" aria-live="polite"><div><span>{recordToEdit&&preserveWage?"기록 임금":"예상 기록 임금"}</span>{currentJob&&<JobIdentity job={currentJob} variant="plain"/>}</div><strong>{dailyWage.toLocaleString()}<small>원</small></strong></div>
+            <div className="shift-total" aria-live="polite"><div><span>{recordToEdit&&preserveWage&&!appliedPremium?"저장된 급여":"예상 급여"}</span>{currentJob&&<JobIdentity job={currentJob} variant="plain"/>}{premiumAttention&&<button type="button" className="shift-premium-shortcut" aria-controls="record-premium" onClick={openPremium}>추가 수당 확인하기</button>}</div><strong>{dailyWage.toLocaleString()}<small>원</small></strong></div>
             <div className="shift-actions">{recordId?<button type="button" className="shift-danger" onClick={handleDelete} disabled={isSaving}>삭제</button>:<button type="button" className="shift-reset" onClick={resetForm} disabled={isSaving}>초기화</button>}<div><button type="button" className="sigub-secondary" onClick={onClose} disabled={isSaving}>취소</button><button type="button" className="sigub-primary" onClick={handleSave} disabled={isSaving||needsPremiumReview} aria-busy={isSaving}>{isSaving?"저장 중":"저장"}</button></div></div>
           </footer>
         </div>
-      </div>
+      </div>,document.body)
     }
 
 	return (

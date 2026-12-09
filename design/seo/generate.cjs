@@ -14,12 +14,15 @@ const {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice}=require(path.join(rights
 const PublicRightsFrame=require(path.join(rightsRoot,'PublicRightsFrame.js')).default;
 const {WorkspaceHeader}=require(path.join(root,"src/components/WorkspaceFrame.js"));
 const {calculatorContent}=require(path.join(calculatorRoot,'calculatorContent.js'));
+const {advancedTools}=require(path.join(calculatorRoot,'advancedTools.js'));
+const advanced=process.env.SIGUB_ADVANCED_TOOLS==='1';
 Module._extensions['.js']=original;
 const site='https://sigub.kr',escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const json=x=>JSON.stringify(x).replace(/</g,'\\u003c');
 const url=t=>'/rights/'+t.id+'/',link=(href,label,cls='')=>`<a${cls?` class="${escape(cls)}"`:''} href="${escape(href)}">${escape(label)}</a>`;
 const legalLink=s=>{const u=new URL(s.url);assert(u.protocol==='https:'&&s.label&&u.hostname);return `<a href="${escape(s.url)}" rel="noopener noreferrer" target="_blank">${escape(s.label)}</a>`};
 const toolLinks=[['/hourly-pay/','시급·알바비 계산기'],['/work-time/','근무시간 계산기'],['/weekly-holiday-pay/','주휴수당 계산기'],['/rights/minimum-wage/','2026·2027년 최저임금'],['/rights/','근로 권리 가이드']];
+if(advanced)for(const [key,name] of advancedTools)toolLinks.push(['/'+key+'/',name]);
 const breadcrumb=(crumbs)=>({ '@type':'BreadcrumbList',itemListElement:[{name:'시급이요',path:'/'},...crumbs].map((c,i)=>({'@type':'ListItem',position:i+1,name:c.name,item:site+c.path}))});
 const publisher={'@type':'Organization',name:'시급이요',url:site+'/',logo:{'@type':'ImageObject',url:site+'/logo512.png'}};
 const write=(p,s)=>{const f=path.join(out,p.replace(/^\//,''));fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s)};
@@ -63,6 +66,15 @@ const toolCrumb=(pathname,name)=>[{name,path:pathname}];
 render({pathname:'/hourly-pay/',title:'시급 계산기·알바비 계산기 — 출퇴근·휴게시간으로 예상 임금 계산',desc:'시급과 출근·퇴근 시간, 무급 휴게시간으로 예상 알바비를 계산하세요. 로그인 없이 무료로 계산하고 근무장부에 이어서 기록할 수 있습니다.',content:calculatorContent["hourly-pay"],crumbs:toolCrumb('/hourly-pay/','시급 계산기'),schema:[webapp('/hourly-pay/','시급·알바비 계산기','출퇴근과 무급 휴게시간으로 기본 임금을 계산')],script:'/public-tools/calculators.js',kind:'calculator'});
 render({pathname:'/work-time/',title:'근무시간 계산기 — 출퇴근·무급 휴게·야간 교대 시간',desc:'출근·퇴근 시각과 무급 휴게시간으로 유급 계산 시간, 총 시간과 소수 시간 값을 계산합니다. 자정 이후 퇴근도 지원합니다.',content:calculatorContent["work-time"],crumbs:toolCrumb('/work-time/','근무시간 계산기'),schema:[webapp('/work-time/','근무시간 계산기','출퇴근 및 무급 휴게시간을 이용한 시간 계산')],script:'/public-tools/calculators.js',kind:'calculator'});
 render({pathname:'/weekly-holiday-pay/',title:'주휴수당 계산기 — 15시간 기준과 예상 주휴 임금',desc:'4주 평균 주 소정근로시간과 시급, 소정근로일 개근 여부로 일반적인 주 5일 사업장의 주휴수당 예시를 계산하세요.',content:calculatorContent["weekly-holiday-pay"],crumbs:toolCrumb('/weekly-holiday-pay/','주휴수당 계산기'),schema:[webapp('/weekly-holiday-pay/','주휴수당 계산기','주 5일 통상근로 사업장의 주휴수당 계산 예시')],script:'/public-tools/calculators.js',kind:'calculator'});
+if(advanced){
+ const advancedClient=execFileSync(process.execPath,[path.join(__dirname,'build-advanced-tools.cjs'),out],{encoding:'utf8'}).trim();assert(/^\/public-tools\/advanced-tools\.[a-f0-9]+\.js$/.test(advancedClient));
+ const sources={'night-pay':'https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1025590209','overtime-pay':'https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1025590209','holiday-pay':'https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1025590209','net-pay':'https://teht.hometax.go.kr/doc/sf/a/a/근로소득%20간이세액표_2026.03.01.xlsx','withholding-tax':'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7902&mi=6466','social-insurance':'https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0016M0.do?menuId=MN24001108'};
+ for(const [key,name,description] of advancedTools){
+  const pathname='/'+key+'/';
+  const content=`<div id="advanced-calculator-root" data-kind="${key}"><div class="calculator-heading"><h1>${escape(name)}</h1></div><p>${escape(description)}</p><p>계산 도구를 불러오는 중입니다. JavaScript를 활성화해 주세요.</p></div><section class="payroll-preview"><h2>계산 기준</h2><p>${escape(description)} 사업장·근로계약·지급월에 따라 적용 조건이 다르므로 확인한 조건만 입력하세요.</p><p>${legalLink({label:'공식 계산 근거',url:sources[key]})} · ${link('/rights/','근로 권리 가이드')}</p></section>`;
+  render({pathname,title:name+' — 예상 임금 계산',desc:description+' 로그인 없이 무료로 입력 조건을 확인할 수 있습니다.',content,crumbs:toolCrumb(pathname,name),schema:[webapp(pathname,name,description)],script:advancedClient,kind:'calculator'});
+ }
+}
 const scoped=require('postcss').parse(fs.readFileSync(path.join(root,'public/seo-preview/public-tools.css'),'utf8'));
 scoped.walkRules(rule=>{rule.selectors=rule.selectors.map(sel=>sel==='body'||sel==='main'?'.seo-page':sel.startsWith('header ')?'.seo-page '+sel:'.seo-page '+sel)});
 write('/public-tools/scoped-tools.css',scoped.toString());
@@ -72,4 +84,4 @@ for(const f of ['search.css','work-time.js','weekly-holiday-pay.js','measure.js'
 let home=fs.readFileSync(path.join(out,'index.html'),'utf8');assert(home.includes('https://sigub.kr/'));assert(!home.includes('name="robots" content="noindex'));
 assert(home.includes('application/ld+json'),'Root public schema missing');
 const urls=['/',...pages.keys()].sort();write('/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(p=>`  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
-console.log(`Generated ${urls.length} indexable canonical URLs: home, 150 editorial pages, 13 rights index pages, 3 distinct tools. No private content or API requests.`);
+console.log(`Generated ${urls.length} indexable canonical URLs: home, 150 editorial pages, 13 rights index pages, ${advanced?9:3} distinct tools. No private content or API requests.`);

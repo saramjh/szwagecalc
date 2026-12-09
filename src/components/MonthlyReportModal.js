@@ -1,7 +1,7 @@
 import {useMonthlyReport} from "../features/reports/useMonthlyReport"
 import {formatDuration,formatTotalHours} from "../features/reports/monthlyReportModel"
 import PeriodControl from "./PeriodControl"
-import DeductionEstimate from "../features/payroll/DeductionEstimate"
+import PaymentStatement,{WageComposition} from "../features/payroll/PaymentStatement"
 import {summarizePremiums} from "../features/payroll/premiumSnapshot"
 import { storedWage } from "../utils/payroll"
 import React from "react"
@@ -18,6 +18,9 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
  const {totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,hourlyRatesMap,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs})
 
     const premiums=summarizePremiums(recordsForSelectedMonth)
+    const selectedJob=jobs.find(j=>j.id===selectedJobFilterId)
+    const workMonth=dayjs(selectedMonth).format("YYYY-MM")
+    const recordedGross=totalGrossIncome+(weeklyAllowanceSummary.totalAllowance||0)
     const reportTotal = (
         <div className="payroll-total-row flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
 						<p className="text-dark-navy dark:text-white text-lg font-bold">예상 총 수입</p>
@@ -98,7 +101,8 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 				</div>
 
                 {premiums.records>0&&<section className="payroll-preview payroll-premium-summary" aria-label="저장된 가산수당"><h3>가산수당</h3><p className="shift-hint">계산 근거를 저장한 {premiums.records}건 기준 · 나머지 {premiums.unclassified}건은 미분류</p><dl className="payroll-breakdown">{[["야간",premiums.night],["연장",premiums.overtime],["휴일",premiums.holiday],["가산 합계",premiums.night+premiums.overtime+premiums.holiday]].map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{amount.toLocaleString()}원</dd></div>)}</dl><p className="shift-hint">위 기록 임금에 이미 포함되어 있습니다.</p></section>}
-                {selectedJobFilterId!=="all"&&recordsForSelectedMonth.length>0&&<DeductionEstimate key={reportKey} month={dayjs(selectedMonth).format("YYYY-MM")} jobName={jobs.find(j=>j.id===selectedJobFilterId)?.job_name||"선택 직업"} recordedGross={totalGrossIncome+(weeklyAllowanceSummary.totalAllowance||0)}/>}
+                <WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0}/>
+                {selectedJob&&recordsForSelectedMonth.length>0?<PaymentStatement key={selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
 
 				{/* 🎯 Etos 디자인: 직업별 휴게시간 차감 요약 */}
 				{jobBreakdowns.length > 0 && (

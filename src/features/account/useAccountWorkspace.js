@@ -42,6 +42,8 @@ export function useAccountWorkspace(session,showToast){
     return()=>{if(scope.current===token)scope.current=null}
   },[userId,user?.email,fetchJobs])
 
+  useEffect(()=>{if(!userId)return;window.addEventListener("sigub-payments-changed",fetchJobs);return()=>window.removeEventListener("sigub-payments-changed",fetchJobs)},[userId,fetchJobs])
+
   const saveHourlyRate=async(jobId,newRate,effectiveDate)=>{
     const token=scope.current
     if(!userId||!token||token.userId!==userId||!jobId||!effectiveDate||!Number.isFinite(Number(newRate))||Number(newRate)<=0){

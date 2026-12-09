@@ -3,7 +3,7 @@ import {safeCsvText} from "../../utils/csv"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import {formatWon} from "../../utils/statistics"
 
-export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,generatedAt=dayjs()}){
+export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,generatedAt=dayjs(),payments=[]}){
      const csvData = []
 
      csvData.push(['시급이요 통계 리포트', periodLabel])
@@ -58,5 +58,6 @@ export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthl
        }
      })
 
+ if(payments.length){csvData.push([],["=== 저장된 예상 지급 건 ==="],["근무월","지급월","직업","세전","공제","예상 실수령","실제 입금"]);for(const p of payments)csvData.push([p.workMonth,p.input.month,p.jobName,p.gross,p.totalDeduction,p.net,p.actual??""])}
  return csvData.map(row=>row.map(safeCsvText))
 }
