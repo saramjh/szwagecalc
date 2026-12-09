@@ -1,6 +1,6 @@
 """Six owner acceptance conditions. Synthetic account only; verify real PNG bytes and visual geometry."""
 import sys,pathlib,functools,http.server,threading,struct,json,os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 arg=sys.argv[1];server=None
 if arg.startswith('https://'):base=arg.rstrip('/')
 else:
@@ -34,7 +34,7 @@ with sync_playwright() as p:
   q.goto(base+'/demo/#/rights/rest-time-001');q.locator('.rights-reading-page>article').wait_for();brand(q);assert abs(article(q)-width)<=1,(w,width,article(q))
   q.goto(base+'/demo/#/tools/hourly-pay');q.get_by_role('button',name='등록 시급 사용').click();d=q.get_by_role('dialog',name='등록 시급 사용');rate=centered(q,d,w,h);capture(q,"rate",w);d.get_by_role('combobox',name='직업').select_option('job-shop');d.get_by_role('button',name='등록 시급 불러오기').click();d.wait_for(state='hidden');assert q.locator('#rate').input_value()=='11500'
   q.get_by_role('button',name='내 계정 및 관리').click();q.get_by_role('button',name='피드백 보내기').click();d=q.get_by_role('dialog',name='피드백 보내기');feedback=centered(q,d,w,h);capture(q,"feedback",w);d.get_by_label('내용').fill('가상 테스트');assert d.get_by_role('button',name='내용 복사').is_enabled();d.get_by_role('button',name='닫기').click();assert d.count()==0
-  q.goto(base+'/demo/#/analytics');q.get_by_role('button',name='근무 기록 공유').wait_for();q.get_by_role('button',name='근무 기록 공유').click();d=q.get_by_role('dialog',name='나의 근무 기록 공유');centered(q,d,w,h);canvas=d.locator('canvas');assert canvas.get_attribute('width')=='1080' and canvas.get_attribute('height')=='1350';d.get_by_role('button',name='이미지 저장').wait_for();q.wait_for_function('!document.querySelector(".work-share-controls button:last-of-type").disabled');assert canvas.evaluate('e=>e.getContext("2d").getImageData(0,0,1,1).data[3]===255')
+  q.goto(base+'/demo/#/analytics');q.get_by_role('button',name='근무 기록 공유').wait_for();q.get_by_role('button',name='근무 기록 공유').click();d=q.get_by_role('dialog',name='나의 근무 기록 공유');centered(q,d,w,h);canvas=d.locator('canvas');assert canvas.get_attribute('width')=='1080' and canvas.get_attribute('height')=='1350';d.get_by_role('button',name='이미지 저장').wait_for();expect(d.get_by_role("button",name="이미지 저장")).to_be_enabled(timeout=15000);assert canvas.evaluate('e=>e.getContext("2d").getImageData(0,0,1,1).data[3]===255')
   capture(q,"share",w)
   with q.expect_download() as info:d.get_by_role('button',name='이미지 저장').click()
   data=pathlib.Path(info.value.path()).read_bytes();assert data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24])==(1080,1350) and len(data)>10000
