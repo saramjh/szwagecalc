@@ -194,12 +194,16 @@ html[data-refinement=v03] .calculator-workspace .seo-page{min-height:0}
 .calculator-workspace .calculator-tabs button{background:transparent;color:var(--muted);border:0;padding:var(--space-related) var(--space-item);border-radius:var(--radius-inset);min-height:var(--control-height);font-size:var(--type-control);font-weight:600;line-height:1.35;cursor:pointer;text-align:center;min-width:0;white-space:normal}
 .calculator-workspace .calculator-tabs button[aria-current=page]{background:var(--tint);color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 1px var(--line)}
 .calculator-workspace .calculator-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.calculator-workspace .calculator-rate-disclosure{margin:0;border:0;padding:0}
-.calculator-workspace .calculator-rate-disclosure summary{color:var(--accent);font-size:var(--type-control);font-weight:650;cursor:pointer;width:fit-content;padding:var(--space-item) 0}
-.calculator-workspace .calculator-rate-picker{display:grid;gap:var(--space-item);padding:var(--space-related) 0 var(--space-group)}
-.calculator-workspace .calculator-rate-picker label{font-size:var(--type-label);font-weight:600}
-.calculator-workspace .calculator-rate-picker :is(input,select){color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius-control);min-height:var(--control-height);padding:var(--space-related);font:inherit;min-width:0;width:100%}
-.calculator-workspace .calculator-rate-picker p{margin:0;color:var(--muted);font-size:var(--type-label)}
-.calculator-workspace .calculator-rate-picker button:disabled{opacity:.45}
+/* Keep the optional account action in the existing label row, never in a new grid cell. */
+.calculator-workspace .calculator-heading .seo-tool-lead{margin:var(--space-related) 0 0;line-height:1.5;min-height:1.5em;max-width:none}
+.calculator-workspace .calculator-rate-label{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.calculator-workspace .calculator-rate-label label{margin:0}
+html[data-refinement=v03] .calculator-workspace .calculator-rate-trigger{border:0;background:none;color:var(--accent);font-size:var(--type-caption);font-weight:650;line-height:1.4;padding:2px 0;min-height:0!important;border-radius:0;white-space:nowrap;cursor:pointer}
+.calculator-workspace .calculator-rate-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.calculator-rate-dialog .calculator-rate-picker{display:grid;gap:var(--space-item)}
+.calculator-rate-dialog .calculator-rate-picker label{margin:var(--space-related) 0 0}
+.calculator-rate-dialog .calculator-rate-picker p{margin:var(--space-related) 0 0;color:var(--muted);font-size:var(--type-label)}
+.calculator-rate-dialog .ledger-dialog-actions{border-top:0!important;padding-top:0!important}
+@media(max-width:700px){.calculator-workspace .calculator-heading .seo-tool-lead{min-height:3em}.calculator-workspace .calculator-rate-label{flex-wrap:wrap}}
 .calculator-workspace .tool-foot{display:none}
 @media(max-width:700px){.calculator-workspace .calculator-tabs{max-width:none}.calculator-workspace .calculator-tabs button{font-size:var(--type-compact-control);padding-inline:4px}}
