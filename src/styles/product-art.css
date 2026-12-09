@@ -487,3 +487,20 @@ html[data-refinement=v03] .public-pitch .public-actions{max-width:100%}
  html[data-refinement=v03] .rights-feed-toolbar>span{font-size:var(--type-dense)}
 }
 @media(prefers-reduced-motion:reduce){html[data-refinement=v03] .rights-feed-track{transition:none!important}}
+
+/* R87: private badge families; shapes distinguish even unearned seals. */
+html[data-refinement=v03] .achievement-group h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+html[data-refinement=v03] .achievement-group-count{font-size:var(--type-meta);font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-refinement=v03] .achievement-meta small{font:inherit;white-space:nowrap}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=record]{color:#396d80}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=journey]{color:#497567}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=long],html[data-refinement=v03] .achievement-seal.is-earned[data-family=care]{color:#856923}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=habit]{color:#6f5794}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=return]{color:#9b5d47}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=clock]{color:var(--accent)}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=record]{color:#91c5d5}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=journey]{color:#a0d0b8}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=long],html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=care]{color:#d7bc79}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=habit]{color:#c4b0e5}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=return]{color:#e3ad97}
+html[data-refinement=v03] .achievement-toast-content>.achievement-seal.is-earned{color:var(--seal-on-forest)}

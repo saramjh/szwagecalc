@@ -2,7 +2,7 @@ import React,{useEffect,useState,useRef} from "react"
 import {ArrowLeft,Check,Lock,ChevronRight,Award} from "lucide-react"
 import AchievementSeal from "./AchievementSeal"
 import {normalizeBadgeReceipt,addBadgeAwards,setRepresentativeBadge} from "./badgeReceipt"
-import {BADGES,badgeMetrics,unlockBadges,fetchBadgeRecords} from "./badges"
+import {BADGES,badgeMetrics,unlockBadges,fetchBadgeRecords,careProgress} from "./badges"
 import {useToast} from "../../contexts/ToastContext"
 import {FIXTURE_BUILD,SERVER_BADGES_ENABLED} from "../../app/runtime"
 import {useServerBadgeCollection} from "./useServerBadgeCollection"
@@ -92,9 +92,9 @@ export function useBadgeCollection({enabled,userId,route}){
 
 export default function BadgeCollection({collection,navigate}){
  const {receipt,metrics,error,retry}=collection
- const earned=receipt.earned,values={report:0,analytics:0,rights:0,...(metrics||{}),...receipt.activity}
+ const earned=receipt.earned,values={report:0,analytics:0,rights:0,...(metrics||{}),...receipt.activity,care_all:careProgress(receipt.earned)}
  const count=BADGES.filter(b=>earned[b.id]).length
- const groups=[...new Set(BADGES.map(b=>b.group))]
+ const groups=["기록 축적","기록의 여정","장기 관리","기록의 정확성","꾸준한 관리","다시 시작","나를 위한 관리"]
  const [filter,setFilter]=useState("all")
  return <section className="v03-route-page achievements-page">
   <button className="achievement-back" onClick={()=>navigate("calendar")}><ArrowLeft size={16}/>캘린더</button>
@@ -103,10 +103,10 @@ export default function BadgeCollection({collection,navigate}){
   <div className="achievement-filter" role="group" aria-label="뱃지 보기">{[["all","전체"],["earned","획득"],["locked","미획득"]].map(([key,label])=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div>
   {error?<p role="alert">{error} <button onClick={retry}>다시 시도</button></p>:!metrics?<p role="status">전체 근무기록을 확인하고 있습니다.</p>:null}
   {groups.map(group=>{
-   const badges=BADGES.filter(b=>b.group===group&&(filter==="all"||(filter==="earned"?!!earned[b.id]:!earned[b.id])))
-   return badges.length>0&&<section className="achievement-group" key={group}><h2>{group}</h2><div className="achievement-grid">{badges.map(b=>{
+   const badges=BADGES.filter(b=>b.group===group&&(filter==="all"||(filter==="earned"?!!earned[b.id]:!earned[b.id]))).sort((a,b)=>a.target-b.target)
+   return badges.length>0&&<section className="achievement-group" key={group}><h2>{group} <small className="achievement-group-count">{BADGES.filter(b=>b.group===group&&earned[b.id]).length} / {BADGES.filter(b=>b.group===group).length}</small></h2><div className="achievement-grid">{badges.map(b=>{
     const done=!!earned[b.id],value=values[b.metric],progress=value==null?null:Math.min(value,b.target)
-    return <div key={b.id} className="achievement-item" data-badge={b.id} data-earned={done}><AchievementSeal badge={b} earned={done}/><div><h3>{b.title}</h3><p>{b.description}</p><div className="achievement-meta">{done?<><Check size={13}/>획득 완료</>:progress==null?"확인 중":<><Lock size={12}/>{progress} / {b.target}</>}</div>{!done&&progress!=null&&b.target>1&&<div className="achievement-small-track"><i style={{width:progress/b.target*100+"%"}}/></div>}</div></div>
+    return <div key={b.id} className="achievement-item" data-badge={b.id} data-earned={done}><AchievementSeal badge={b} earned={done}/><div><h3>{b.title}</h3><p>{b.description}</p><div className="achievement-meta">{done?<><Check size={13}/>획득 완료</>:progress==null?"확인 중":<><Lock size={12}/>{progress} / {b.target}{b.target>1&&<small> · {b.target-progress} 남음</small>}</>}</div>{!done&&progress!=null&&b.target>1&&<div className="achievement-small-track"><i style={{width:progress/b.target*100+"%"}}/></div>}</div></div>
    })}</div></section>
   })}
   {filter==="earned"&&!count&&<p className="achievement-empty">첫 기록을 남기면 첫 뱃지를 모을 수 있어요.</p>}

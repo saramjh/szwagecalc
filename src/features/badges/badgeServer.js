@@ -1,7 +1,7 @@
-import {BADGES} from "./badges"
+import {BADGES,METRIC_CAPS,CARE_BADGES} from "./badges"
 
 const known=new Set(BADGES.map(b=>b.id))
-const caps={records:100,days:7,weeks:4,months:3,clock:10}
+const caps=METRIC_CAPS
 const invalid=()=>new Error("뱃지 정보를 확인하지 못했습니다.")
 export function decodeBadgeState(data,action){
  if(!data||typeof data!=="object"||!data.earned||typeof data.earned!=="object"||Array.isArray(data.earned)||!Array.isArray(data.unseen))throw invalid()
@@ -11,7 +11,7 @@ export function decodeBadgeState(data,action){
   const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(value.first_verified_at))
   const date=Object.fromEntries(parts.map(p=>[p.type,p.value]))
   earned[id]=date.year+"-"+date.month+"-"+date.day
-  if(["report","analytics","rights"].includes(id))activity[id]=1
+  if(CARE_BADGES.includes(id))activity[id]=1
  }
  const owns=id=>Object.prototype.hasOwnProperty.call(earned,id)
  if(data.equipped!==null&&!owns(data.equipped))throw invalid()
@@ -31,7 +31,7 @@ export function decodeBadgeState(data,action){
 export async function syncBadgeState(client,userId,{action="refresh",pageEvent=null,badge=null,seenIds=[]}={}){
  if(!userId)throw invalid()
  // expected_user is only a stale-account guard; SQL derives authority from auth.uid().
- const {data,error}=await client.rpc("sync_badge_state",{expected_user:userId,action,page_event:pageEvent,badge,seen_ids:seenIds})
+ const {data,error}=await client.rpc("sync_badge_state_v2",{expected_user:userId,action,page_event:pageEvent,badge,seen_ids:seenIds})
  if(error)throw invalid()
  return decodeBadgeState(data,action)
 }
