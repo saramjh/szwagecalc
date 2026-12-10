@@ -275,7 +275,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
         weekly={<><WeeklyIncome month={date} records={workRecords} jobs={jobs}/><Suspense fallback={null}><WeeklyAllowanceCard workRecords={workRecords} jobs={jobs} selectedDate={date}/><WeeklySummaryBar selectedDate={date} workRecords={workRecords} jobs={jobs}/></Suspense></>}
       />
             <Suspense fallback={null}>
-                <DailyRecordListModal selectedDate={selectedDateForDailyModal} isOpen={isDailyRecordListModalOpen} onClose={handleDailyRecordListModalClose} session={session} jobs={jobs} />
+                <DailyRecordListModal selectedDate={selectedDateForDailyModal} isOpen={isDailyRecordListModalOpen} onClose={handleDailyRecordListModalClose} session={session} jobs={jobs} historyJobs={historyJobs} />
             </Suspense>
             <Suspense fallback={null}>
               {isQuickModalOpen && (

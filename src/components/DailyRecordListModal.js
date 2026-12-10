@@ -40,7 +40,7 @@ const formatDuration = (start_time, end_time) => {
 	return formatted.trim()
 }
 
-const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) => {
+const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, historyJobs=jobs }) => {
 	const showConfirm = useConfirm()
 	const showToast = useToast()
 	const {dailyRecords,hourlyRatesMap}=useDailyRecords(session?.user?.id,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen)
@@ -274,7 +274,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 						)}
 					</div>
 
-					{dailyRecords&&selectedDate&&<AdditionalReceiptSummary compact userId={session?.user?.id} bounds={{start:dayjs(selectedDate).format("YYYY-MM-DD"),end:dayjs(selectedDate).format("YYYY-MM-DD")}} records={dailyRecords} jobs={jobs}/>}
+					{dailyRecords&&selectedDate&&<AdditionalReceiptSummary compact userId={session?.user?.id} bounds={{start:dayjs(selectedDate).format("YYYY-MM-DD"),end:dayjs(selectedDate).format("YYYY-MM-DD")}} records={dailyRecords} jobs={historyJobs}/>}
                     {/* 직업별 주휴수당 현황 */}
 					{jobs && jobs.length > 0 && (
 						<div className="day-policy-section mb-6">
@@ -375,6 +375,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs }) 
 					onClose={handleDailyRecordModalClose}
 					session={session}
 					jobs={jobs}
+                    historyJobs={historyJobs}
 					recordToEdit={selectedRecordForEdit} // 편집할 기록 전달
 				/>
 			)}

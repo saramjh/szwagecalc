@@ -194,7 +194,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
         if(!incomeOnly&&strictClock&&(!validClock(startTime)||!validClock(endTime))){
             showToast("출근·퇴근 시간을 HH:mm 형식으로 입력해주세요.","error");return
         }
-		if (!session || !selectedJobId || !selectedDate) {
+		if (!session || !selectedJobId || !selectedDate || !currentJob || (currentJob.is_deleted&&(!recordId||recordToEdit?.job_id!==selectedJobId))) {
 			showToast("필수 정보를 입력해주세요.", "error")
 			return
 		}

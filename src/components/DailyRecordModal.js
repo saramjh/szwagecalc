@@ -1,3 +1,4 @@
+import {recordEditorJobs} from "../features/records/recordEditorJobs"
 import {useRecordEditor} from "../features/records/useRecordEditor"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {JobChoice,JobIdentity} from "./JobIdentity"
@@ -17,7 +18,8 @@ import "react-datepicker/dist/react-datepicker.css"
 import { getJobChipStyle } from "../constants/JobColors"
 import { formatBreakTime } from "../utils/breakTime"
 
-const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, recordToEdit, size = "medium", prefill, onSaved }) => {
+const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs:activeJobs, historyJobs=activeJobs, recordToEdit, size = "medium", prefill, onSaved }) => {
+ const jobs=React.useMemo(()=>recordEditorJobs(activeJobs,historyJobs,recordToEdit),[activeJobs,historyJobs,recordToEdit])
  const {showModal,animateModal}=useDialogPresence(isOpen)
  const {contextReview,overlappingShift,checkingPrior,additionalPayments,setAdditionalPayments,presetReview,reloadPaymentPresets,incomeOnly,setIncomeOnly,restOverride,setRestOverride,breakRows,setBreakRows,holidayFact,setHolidayFact,agreedMinutes,setAgreedMinutes,policy,auto,restInvalid,recheckPremium,setRecheckPremium,startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium,savedPremium,needsPremiumReview,isSaving,handleSave,handleDelete}=useRecordEditor({selectedDate,isOpen,onClose,session,jobs,recordToEdit,prefill,onSaved,strictClock:document.documentElement.dataset.refinement==="v03"})
 
@@ -42,9 +44,9 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
           <div className="shift-body">
             <section className="shift-section">
               <h3>어디에서 일했나요?</h3>
-              <div className="shift-job-options" role="group" aria-label="직업 선택">
-                {jobs.length?jobs.map(job=><JobChoice key={job.id} job={job} selected={selectedJobId===job.id} onClick={()=>setSelectedJobId(job.id)}/>):<p>직업을 먼저 추가해 주세요.</p>}
-              </div>
+              {jobs[0]?.is_deleted?<div className="archived-record-job"><JobIdentity job={{...jobs[0],job_name:jobs[0].job_name+" (종료된 직업)"}} variant="plain"/><p className="shift-hint">기존 기록을 수정합니다. 직업은 변경할 수 없어요.</p></div>:<div className="shift-job-options" role="group" aria-label="직업 선택">
+                {jobs.length?jobs.map(job=><JobChoice key={job.id} job={job} selected={selectedJobId===job.id} onClick={()=>setSelectedJobId(job.id)}/>):<p>{recordToEdit?"기존 직업 정보를 확인할 수 없어요.":"직업을 먼저 추가해 주세요."}</p>}
+              </div>}
             </section>
             {premiumPersistenceEnabled&&!recordToEdit&&<div className="shift-segment record-kind" role="group" aria-label="기록 종류"><button type="button" aria-pressed={!incomeOnly} onClick={()=>setIncomeOnly(false)}>근무기록</button><button type="button" aria-pressed={incomeOnly} onClick={()=>setIncomeOnly(true)}>추가 수입만 기록</button></div>}
             {!incomeOnly&&<><section className="shift-section">
@@ -76,7 +78,7 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs, record
           </div>
           <footer className="shift-footer">
             <div className="shift-total" aria-live="polite"><div><span>{incomeOnly?"추가 수입":recordToEdit&&preserveWage&&!appliedPremium?"저장된 급여":"총 예상 지급액"}</span>{currentJob&&<JobIdentity job={currentJob} variant="plain"/>}{auto?.status==="pending"&&!savedPremium&&!incomeOnly&&<small className="shift-hint">미확인 수당 제외</small>}</div><strong>{dailyWage.toLocaleString()}<small>원</small></strong></div>
-            <div className="shift-actions">{recordId?<button type="button" className="shift-danger" onClick={handleDelete} disabled={isSaving}>삭제</button>:<button type="button" className="shift-reset" onClick={resetForm} disabled={isSaving}>초기화</button>}<div><button type="button" className="sigub-secondary" onClick={onClose} disabled={isSaving}>취소</button><button type="button" className="sigub-primary" onClick={handleSave} disabled={isSaving||needsPremiumReview||overlappingShift||checkingPrior} aria-busy={isSaving}>{isSaving?"저장 중":"저장"}</button></div></div>
+            <div className="shift-actions">{recordId?<button type="button" className="shift-danger" onClick={handleDelete} disabled={isSaving}>삭제</button>:<button type="button" className="shift-reset" onClick={resetForm} disabled={isSaving}>초기화</button>}<div><button type="button" className="sigub-secondary" onClick={onClose} disabled={isSaving}>취소</button><button type="button" className="sigub-primary" onClick={handleSave} disabled={isSaving||needsPremiumReview||overlappingShift||checkingPrior||!currentJob} aria-busy={isSaving}>{isSaving?"저장 중":"저장"}</button></div></div>
           </footer>
         </div>
       </div>,document.body)
