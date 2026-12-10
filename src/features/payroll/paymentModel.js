@@ -1,3 +1,4 @@
+import {reportJobName} from "./wageReceiptModel"
 import {paymentsForRecord,paymentTotals,paymentKinds} from './additionalPayments'
 import {estimateNetPay} from './deductionEngine'
 import {summarizePremiums,premiumBreakdown} from './premiumSnapshot'
@@ -24,7 +25,7 @@ export function paymentRows(jobs,bounds){
  return jobs.flatMap(job=>Object.entries(job.payment_estimates||{}).flatMap(([month,p])=>{
   if(month<bounds.start.slice(0,7)||month>bounds.end.slice(0,7))return []
   const value=readPaymentEstimate(p,job.id,month)
-  return value?[{...value,jobName:job.job_name}]:[]
+  return value?[{...value,jobName:reportJobName(job)}]:[]
  })).sort((a,b)=>a.workMonth.localeCompare(b.workMonth)||a.jobName.localeCompare(b.jobName))
 }
 export function paymentGroups(rows,key){

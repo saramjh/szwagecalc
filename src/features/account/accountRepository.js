@@ -1,3 +1,4 @@
+import {readRecordPages} from '../records/readRecordPages'
 import {wageReceiptsEnabled} from "../payroll/wageReceiptModel"
 import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
 const JOB_FIELDS="id, job_name, description, payday, color, break_time_enabled, break_time_paid, break_time_policies, weekly_allowance_enabled, weekly_allowance_min_hours"
@@ -32,6 +33,7 @@ export async function ensureDefaultJob(client,userId,isCurrent){
 
 export async function queryJobs(client,userId){
   if(!userId)throw Error("Authentication required")
+  if(wageReceiptsEnabled)return readRecordPages(()=>client.from("jobs").select(JOB_FIELDS+", is_deleted, premium_policy_history, deduction_policy, payment_estimates, wage_receipts, wage_receipts_revision",{count:"exact"}).eq("user_id",userId).order("created_at",{ascending:true}).order("id",{ascending:true}))
   const {data,error}=await client.from("jobs").select(JOB_FIELDS+(premiumPersistenceEnabled?", premium_policy_history, deduction_policy, payment_estimates":"")+(wageReceiptsEnabled?", wage_receipts, wage_receipts_revision":"")).eq("user_id",userId).eq("is_deleted",false).order("created_at",{ascending:true})
   if(error)throw error
   if(!Array.isArray(data))throw Error("Invalid jobs response")

@@ -138,14 +138,14 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 
 	const handleDeleteJob = async (jobId) => {
     if(!session||jobs[0]?.id===jobId)return
-    showConfirm("정말 삭제하시겠어요? 관련 기록이 모두 사라져요.",async()=>{
+    showConfirm(premiumPersistenceEnabled?"직업을 종료할까요? 새 근무 선택에서는 제외되지만 기존 근무와 수령 기록은 유지됩니다.":"정말 삭제하시겠어요? 관련 기록이 모두 사라져요.",async()=>{
       try{
         await archiveJob(supabase,session.user.id,jobId)
         showToast("삭제했어요","success")
         clearBreakTimeCache()
         clearWeeklyAllowanceCache()
 
-        fetchJobs()
+        await fetchJobs()
         window.dispatchEvent(new Event("work-records-changed"))
         handleCancelEdit()
       }catch(error){

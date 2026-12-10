@@ -12,7 +12,7 @@ import React, { useState } from "react"
 import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target, Share2 } from "lucide-react"
 import { useToast } from "../contexts/ToastContext"
 
-const AnalyticsModal = ({ isOpen, onClose, session, jobs=[] }) => {
+const AnalyticsModal = ({ isOpen, onClose, session, jobs=[],historyJobsReady=true }) => {
 	const showToast = useToast()
  const [selectedTab,setSelectedTab]=useState("overview")
  const [shareOpen,setShareOpen]=useState(false)
@@ -20,7 +20,7 @@ const AnalyticsModal = ({ isOpen, onClose, session, jobs=[] }) => {
 
 
  const exportReport = () => {
-   if (!ready) return
+   if (!ready||(wageReceiptsEnabled&&!historyJobsReady)) return
    try {
      downloadCsv(buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,payments:paymentRows(jobs,bounds),wageReceipts:wageReceiptsEnabled?wageReceiptRows(jobs,bounds):[],wageBalances:wageReceiptsEnabled?wageBalanceRows(jobs,bounds):[]}), `시급이요_통계리포트_${bounds.start}_${bounds.end}.csv`)
 
@@ -39,7 +39,7 @@ const AnalyticsModal = ({ isOpen, onClose, session, jobs=[] }) => {
 
                 <header className="analytics-header ledger-page-header ledger-analytics-heading">
                   <h2>통계 분석</h2>
-                  <div className="analytics-header-actions"><button type="button" className="ledger-export-action analytics-export" aria-label="근무 기록 공유" disabled={!ready||!overallStats.totalRecords} onClick={()=>setShareOpen(true)}><Share2 size={15} aria-hidden="true"/><span>공유</span></button><button type="button" className="ledger-export-action analytics-export" aria-label="통계 다운로드" title="통계 CSV 다운로드" disabled={!ready} onClick={exportReport}><Download size={15} aria-hidden="true"/><span>CSV</span></button></div>
+                  <div className="analytics-header-actions"><button type="button" className="ledger-export-action analytics-export" aria-label="근무 기록 공유" disabled={!ready||!overallStats.totalRecords} onClick={()=>setShareOpen(true)}><Share2 size={15} aria-hidden="true"/><span>공유</span></button><button type="button" className="ledger-export-action analytics-export" aria-label="통계 다운로드" title="통계 CSV 다운로드" disabled={!ready||(wageReceiptsEnabled&&!historyJobsReady)} onClick={exportReport}><Download size={15} aria-hidden="true"/><span>CSV</span></button></div>
                 </header>
 
 				<div className="analytics-period ledger-export-period bg-gray-50 dark:bg-gray-800 px-3 sm:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
@@ -108,7 +108,8 @@ const AnalyticsModal = ({ isOpen, onClose, session, jobs=[] }) => {
                     {ready && <>
                       {(overallStats.missingWages>0||overallStats.missingDurations>0)&&<p role="alert" className="visual-note">일부 기록의 임금 또는 시간이 누락되어 확인 가능한 값만 집계했습니다.</p>}
                       <AnalyticsVisuals tab={selectedTab} stats={{bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}} records={loaded.records} onSelect={setSelectedTab} onCalendar={onClose}/>
-                      {selectedTab==="income"&&<><PaymentAnalytics jobs={jobs} records={loaded.records.filter(r=>r.date>=bounds.start&&r.date<=bounds.end)} bounds={bounds} gross={overallStats.totalIncome}/><AdditionalReceiptSummary userId={session?.user?.id} bounds={bounds} records={loaded.records} jobs={jobs}/></>}
+                      {selectedTab==="income"&&wageReceiptsEnabled&&!historyJobsReady&&<p role="status">직업 이력을 불러오는 중이거나 확인할 수 없어요.</p>}
+                      {selectedTab==="income"&&(!wageReceiptsEnabled||historyJobsReady)&&<><PaymentAnalytics jobs={jobs} records={loaded.records.filter(r=>r.date>=bounds.start&&r.date<=bounds.end)} bounds={bounds} gross={overallStats.totalIncome}/><AdditionalReceiptSummary userId={session?.user?.id} bounds={bounds} records={loaded.records} jobs={jobs}/></>}
                       {shareOpen&&overallStats.totalRecords>0&&<WorkShareCard stats={analyzeRecords(loaded.records.filter(r=>!r.income_only),bounds,today)} onClose={()=>setShareOpen(false)}/>}
                       <details className="visual-definition"><summary>집계 기준</summary><p>전월 동기간 대비는 조회 기간의 종료월과 그 전월을 같은 일수 기준으로 비교합니다.</p><p>저장된 기록 임금을 합산합니다. 체류시간당 임금은 추가 지급액 제외 기록 임금 ÷ 출퇴근 간격이며 계약 시급이나 실근로시간당 임금이 아닙니다.</p></details>
                     </>}

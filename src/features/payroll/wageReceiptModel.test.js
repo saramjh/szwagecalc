@@ -43,3 +43,17 @@ test('fixture repository preserves other months, owner isolation and rejects sta
  expect(await readReceiptState(client,scope.userId,scope.jobId,scope.month)).toMatchObject({revision:2,ledger:first.ledger})
  await expect(saveReceiptState(client,{...scope,baseRevision:1,ledger})).rejects.toMatchObject({code:'RECEIPT_CONFLICT'})
 })
+
+test('archived owner history keeps receipts and balances, independent from new-work choices',async()=>{
+ const client=createFixtureClient('demo'),scope={userId:'incubator-user',jobId:'job-shop',month:'2026-11'}
+ await saveReceiptState(client,{...scope,baseRevision:0,ledger})
+ const {archiveJob}=require('../jobs/jobRepository')
+ await archiveJob(client,scope.userId,scope.jobId)
+ const {queryJobs}=require('../account/accountRepository')
+ const jobs=await queryJobs(client,scope.userId)
+ expect(jobs.filter(j=>!j.is_deleted).map(j=>j.id)).toEqual(['job-cafe'])
+ expect(jobs.find(j=>j.id===scope.jobId).is_deleted).toBe(true)
+ expect(wageReceiptRows(jobs,{start:'2026-12-01',end:today},today)).toEqual([{date:'2026-12-09',amount:300000,workMonth:'2026-11',jobId:'job-shop',jobName:'매장 (종료된 직업)'}])
+ expect(wageBalanceRows(jobs,{start:'2026-11-01',end:'2026-11-30'},today)[0]).toMatchObject({remaining:400000,jobName:'매장 (종료된 직업)'})
+ expect(await queryJobs(client,'wrong-owner')).toEqual([])
+})

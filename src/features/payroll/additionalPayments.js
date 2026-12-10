@@ -3,6 +3,24 @@ import {koreaToday} from "../../utils/time"
 export const paymentKinds=[['meal','식대'],['bonus','보너스·격려금'],['transport','교통비'],['tip','팁'],['performance','성과급'],['other','기타']]
 export const paymentName=p=>p.kind==='other'?p.label||'기타':paymentKinds.find(([k])=>k===p.kind)?.[1]||'기타'
 export const defaultMeal=amount=>({kind:'meal',amount:String(amount||''),receivedDate:'',label:''})
+// Explicit per-work-record defaults, not monthly/occasional entitlements.
+export function validRecurringPayments(rows,meal=0){
+ if(rows===undefined)return true
+ if(!Array.isArray(rows)||rows.length>12)return false
+ let total=meal;const names=new Set()
+ for(const r of rows){
+  if(!r||r.kind==='meal'||!paymentKinds.some(([k])=>k===r.kind)||!Number.isSafeInteger(r.amount)||r.amount<=0||r.amount>1000000000||typeof r.label!=='string'||r.label.length>80||r.label!==r.label.trim()||(r.kind==='other'?!r.label:r.label!=='')||Object.hasOwn(r,'receivedDate'))return false
+  const key=r.kind+':'+r.label
+  if(names.has(key))return false
+  names.add(key);total+=r.amount
+ }
+ return total<=1000000000
+}
+export function recurringPaymentDrafts(policy,incomeOnly=false){
+ if(incomeOnly||!policy)return [defaultMeal(0)]
+ const meal=policy.mealDefault||0,items=policy.recurringPayments
+ return [defaultMeal(meal),...(validRecurringPayments(items,meal)?items||[]:[]).map(p=>({...p,amount:String(p.amount),receivedDate:''}))]
+}
 const dateOk=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d
 export function normalizeAdditionalPayments(rows,{today=koreaToday(),allowFuture=false}={}){
  if(!Array.isArray(rows)||rows.length>50)return null

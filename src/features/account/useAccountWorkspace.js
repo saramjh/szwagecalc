@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef,useState} from "react"
+import {useCallback,useEffect,useMemo,useRef,useState} from "react"
 import {supabase} from "../../supabaseClient"
 import {warmupBreakTimeCache} from "../../utils/breakTime"
 import {ensureProfile,ensureDefaultJob,queryJobs,updateHourlyRate} from "./accountRepository"
@@ -10,6 +10,7 @@ export function useAccountWorkspace(session,showToast){
   const scope=useRef(null)
   const [profile,setProfile]=useState(null)
   const [jobState,setJobState]=useState(null)
+  const [historyError,setHistoryError]=useState(null)
   const request=useRef(0)
   const currentId=useRef(userId)
   currentId.current=userId
@@ -22,8 +23,8 @@ export function useAccountWorkspace(session,showToast){
       const jobs=await queryJobs(supabase,userId)
       if(scope.current!==token||currentId.current!==userId||sequence!==request.current)return
       warmupBreakTimeCache(jobs)
-      setJobState({userId,jobs})
-    }catch(error){if(scope.current===token)console.error("Error fetching jobs:",error)}
+      setJobState({userId,jobs});setHistoryError(null)
+    }catch(error){if(scope.current===token&&sequence===request.current){setHistoryError(userId);console.error("Error fetching jobs:",error)}}
   },[userId])
 
   useEffect(()=>{
@@ -66,5 +67,7 @@ export function useAccountWorkspace(session,showToast){
       return false
     }
   }
-  return {username:profile?.userId===userId?profile?.username:null,jobs:jobState?.userId===userId?jobState?.jobs||EMPTY_JOBS:EMPTY_JOBS,fetchJobs,saveHourlyRate}
+  const historyJobs=jobState?.userId===userId?jobState?.jobs||EMPTY_JOBS:EMPTY_JOBS
+  const jobs=useMemo(()=>historyJobs.filter(j=>!j.is_deleted),[historyJobs])
+  return {username:profile?.userId===userId?profile?.username:null,jobs,historyJobs,historyJobsReady:!!userId&&jobState?.userId===userId&&historyError!==userId,fetchJobs,saveHourlyRate}
 }

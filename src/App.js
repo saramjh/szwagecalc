@@ -29,7 +29,7 @@ const AppContent = () => {
  const isJobManagementModalOpen=modal?.userId===userId&&modal?.name==="jobs"
  const setIsHourlyRateModalOpen=useCallback(open=>setModal(open?{userId,name:"rate"}:null),[userId])
  const setIsJobManagementModalOpen=useCallback(open=>setModal(open?{userId,name:"jobs"}:null),[userId])
- const {username,jobs,fetchJobs,saveHourlyRate}=useAccountWorkspace(session,showToast)
+ const {username,jobs,historyJobs,historyJobsReady,fetchJobs,saveHourlyRate}=useAccountWorkspace(session,showToast)
  const {deferredPrompt,handleInstallPWA}=usePwaInstall()
  useWorkRecordExport(session,showToast)
 
@@ -48,7 +48,7 @@ const AppContent = () => {
     {(!authReady||oauthPending)?<AuthPending oauthPending={oauthPending}/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
 
 					<>
-                        <CalendarView onWorkspaceStatus={setWorkspaceStatus} key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} />
+                        <CalendarView onWorkspaceStatus={setWorkspaceStatus} key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} historyJobs={historyJobs} historyJobsReady={historyJobsReady} />
                         <Suspense fallback={null}>
                         <HourlyRateSettingModal key={session.user.id}
 							isOpen={isHourlyRateModalOpen}

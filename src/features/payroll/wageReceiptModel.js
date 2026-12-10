@@ -3,6 +3,7 @@ import {koreaToday} from '../../utils/time'
 
 // This feature is deliberately fixture-only until the real database migration,
 // owner-scoped CAS and rollback have been independently validated.
+export const reportJobName=job=>job?job.job_name+(job.is_deleted?' (종료된 직업)':''):'직업'
 export const wageReceiptsEnabled=process.env.REACT_APP_SIGUB_FIXTURE==='1'
 const max=1000000000
 export const validWorkMonth=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m)
@@ -30,12 +31,12 @@ export function wageLedgerTotals(ledger){
 export function wageReceiptRows(jobs,bounds,today=koreaToday()){
  return jobs.flatMap(job=>Object.entries(job.wage_receipts||{}).flatMap(([workMonth,v])=>{
   const ledger=readWageLedger(job.wage_receipts,workMonth,today)
-  return ledger?ledger.receipts.filter(r=>r.date>=bounds.start&&r.date<=bounds.end).map(r=>({...r,workMonth,jobId:job.id,jobName:job.job_name})):[]
+  return ledger?ledger.receipts.filter(r=>r.date>=bounds.start&&r.date<=bounds.end).map(r=>({...r,workMonth,jobId:job.id,jobName:reportJobName(job)})):[]
  })).sort((a,b)=>a.date.localeCompare(b.date)||a.workMonth.localeCompare(b.workMonth)||String(a.jobName).localeCompare(String(b.jobName)))
 }
 export function wageBalanceRows(jobs,bounds,today=koreaToday()){
  return jobs.flatMap(job=>Object.keys(job.wage_receipts||{}).filter(m=>m>=bounds.start.slice(0,7)&&m<=bounds.end.slice(0,7)).flatMap(workMonth=>{
   const ledger=readWageLedger(job.wage_receipts,workMonth,today)
-  return ledger?[{workMonth,jobId:job.id,jobName:job.job_name,target:ledger.target,...wageLedgerTotals(ledger)}]:[]
+  return ledger?[{workMonth,jobId:job.id,jobName:reportJobName(job),target:ledger.target,...wageLedgerTotals(ledger)}]:[]
  })).sort((a,b)=>a.workMonth.localeCompare(b.workMonth)||String(a.jobName).localeCompare(String(b.jobName)))
 }

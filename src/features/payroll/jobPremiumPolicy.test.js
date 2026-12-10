@@ -19,3 +19,11 @@ test("same-day corrections append revisions and reject ambiguous history",()=>{
  expect(next.at(-1).policyRevision).toBeUndefined()
  expect(selectPremiumPolicy(next,b.effectiveDate)).toEqual(next.at(-1))
 })
+
+test('recurring shift extras are explicit, effective-dated, unique and never include actual receipt dates',()=>{
+ const p={...a,mealDefault:10000,recurringPayments:[{kind:'transport',amount:3000,label:''},{kind:'other',amount:2000,label:'유니폼'}]}
+ const next=appendPremiumPolicy([a],{...p,effectiveDate:b.effectiveDate})
+ expect(selectPremiumPolicy(next,'2026-12-08')).toEqual(a)
+ expect(selectPremiumPolicy(next,b.effectiveDate).recurringPayments).toEqual(p.recurringPayments)
+ for(const bad of [[{kind:'meal',amount:1,label:''}],[{kind:'transport',amount:1,label:'',receivedDate:null}],[{kind:'other',amount:1,label:''}],[{kind:'transport',amount:0,label:''}],[...p.recurringPayments,p.recurringPayments[0]],[{kind:'transport',amount:1000000000,label:''}]])expect(validPremiumPolicy({...p,recurringPayments:bad})).toBe(false)
+})

@@ -1,4 +1,5 @@
 import React from 'react'
+import RecurringPaymentFields,{recurringPaymentSummary} from './RecurringPaymentFields'
 import ContractScheduleFields,{mondayFirst} from './ContractScheduleFields'
 import GuideQuestion from './GuideQuestion'
 import {standardPremiumRates,validPremiumRates} from './premiumEngine'
@@ -17,10 +18,10 @@ export default function JobPremiumSettings({history,draft,onChange,today}){
  const last=history[history.length-1]
  return <details className="payroll-preview job-premium-settings"><summary>추가 수당 설정</summary><div className="payroll-preview-body">
  <p className="shift-hint">모르는 항목은 넘어가도 근무기록과 식대·보너스를 사용할 수 있어요. 확인된 조건만 자동 계산에 반영합니다.</p>
- {current&&<p className="shift-hint">현재 적용 시작일 {current.effectiveDate} · {status(current)}</p>}
+ {current&&<><p className="shift-hint">현재 적용 시작일 {current.effectiveDate} · {status(current)}</p>{current.recurringPayments?.length>0&&<p className="shift-hint">매 근무: {recurringPaymentSummary(current)}</p>}</>}
  {!draft?<button type="button" className="sigub-secondary" onClick={()=>onChange(guidedDraft(current?{...current,effectiveDate:today}:emptyPremiumPolicy(today)))}>{current?'새 근로조건 추가':'근로조건 설정'}</button>:<>
  <div className="guide-step"><h3>1. 평소 어떻게 일하나요?</h3><ContractScheduleFields draft={draft} update={patch=>{const {confirmed,...rest}=patch;update(rest)}}/>
- <label className="payroll-field">출근할 때 받는 식대(원)<input aria-label="기본 식대" type="number" min="0" max="1000000000" value={draft.mealDefault||''} placeholder="0" onChange={e=>update({mealDefault:Number(e.target.value)})}/></label><p className="shift-hint">정해진 식대가 있으면 입력하세요. 실제 받은 날짜와 금액은 근무기록에서 바꿀 수 있어요.</p></div>
+ <label className="payroll-field">출근할 때 받는 식대(원)<input aria-label="기본 식대" type="number" min="0" max="1000000000" value={draft.mealDefault||''} placeholder="0" onChange={e=>update({mealDefault:Number(e.target.value)})}/></label><p className="shift-hint">정해진 식대가 있으면 입력하세요. 실제 받은 날짜와 금액은 근무기록에서 바꿀 수 있어요.</p><RecurringPaymentFields rows={draft.recurringPayments} meal={draft.mealDefault||0} onChange={recurringPayments=>update({recurringPayments})}/></div>
  <div className="guide-step"><h3>2. 수당에 대해 아는 내용이 있나요?</h3>
  <GuideQuestion name="workplace-staff" title="평소 직원이 몇 명 정도 일하나요?" help="동시에 일하는 인원과 법에서 정하는 상시 근로자 수는 다를 수 있어요. 이 답만으로 수당 적용 여부를 결정하지 않습니다." options={[['under-five','5명 미만'],['five-plus','5명 이상'],['unknown','잘 모르겠어요']]} value={g.staff} onChange={v=>facts({staff:v})}/>
  {g.staff!=='unknown'&&<p className="shift-hint">{g.staff==='five-plus'?'법정 추가 수당 적용 조건을 확인해 볼 필요가 있어요.':'직원 수 외에 계약상 지급 약정이나 적용되는 예외도 확인해야 해요.'} 아직 지급 조건을 확인하지 않았다면 아래에서 모름을 선택해도 돼요.</p>}
