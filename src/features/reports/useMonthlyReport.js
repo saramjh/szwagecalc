@@ -6,6 +6,8 @@ import {fetchHourlyRateMap} from "../../utils/rateLookup"
 import {calculateMonthlyWeeklyAllowance} from "../../utils/weeklyAllowance"
 import {queryMonthlyReport} from "./reportRepository"
 import {summarizeMonthlyRecords,summarizeBreakDeductions} from "./monthlyReportModel"
+import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
+import {reviewSavedContexts} from "../payroll/priorWorkContext"
 
 const EMPTY_RATES=new Map()
 
@@ -87,5 +89,6 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
   const weeklyAllowanceSummary=useMemo(()=>calculateMonthlyWeeklyAllowance(monthlyRecords,jobs,selectedMonth),[monthlyRecords,jobs,selectedMonth])
 
  const jobBreakdowns=useMemo(()=>summarizeBreakDeductions(recordsForSelectedMonth,hourlyRatesMap),[recordsForSelectedMonth,hourlyRatesMap])
- return {...summary,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,hourlyRatesMap,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}
+ const contextReviews=useMemo(()=>premiumPersistenceEnabled&&loadedKey===reportKey?reviewSavedContexts(recordsForSelectedMonth,monthlyRecords,jobs):new Map(),[recordsForSelectedMonth,monthlyRecords,jobs,loadedKey,reportKey])
+ return {...summary,contextReviews,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,hourlyRatesMap,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}
 }

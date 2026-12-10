@@ -4,6 +4,7 @@ import dayjs from "dayjs"
 import {automaticPremium} from "../payroll/automaticPremium"
 import {selectPremiumPolicy,defaultsForRecord} from "../payroll/jobPremiumPolicy"
 import usePriorWorkContext from "../payroll/usePriorWorkContext"
+import {savedContextReview} from "../payroll/priorWorkContext"
 import {defaultMeal,paymentsForRecord,paymentTotals,normalizeAdditionalPayments,extraBeyondMeal} from "../payroll/additionalPayments"
 import {premiumPersistenceEnabled,premiumBreakdown} from "../payroll/premiumSnapshot"
 import {previewRecord,buildRecord} from "./recordModel"
@@ -147,7 +148,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const shiftLength=getShiftDurationMinutes(startTime,endTime)
  const restInvalid=restValue!==null&&(!Number.isSafeInteger(restValue)||restValue<0||restValue>=shiftLength)
  const calculationJob=useMemo(()=>restValue===null||restInvalid?baseJob:{...baseJob,break_time_enabled:true,break_time_policies:[{minHours:0,maxHours:24,breakMinutes:restValue}]},[baseJob,restValue,restInvalid])
- const prior=usePriorWorkContext({userId:session?.user?.id,jobId:selectedJobId,date:recordDate,start:startTime,end:endTime,history:currentJob?.premium_policy_history,defaults,editingId:recordId,holidayFact,enabled:isOpen&&premiumPersistenceEnabled&&!incomeOnly})
+ const inspection=usePriorWorkContext({userId:session?.user?.id,jobId:selectedJobId,date:recordDate,start:startTime,end:endTime,history:currentJob?.premium_policy_history,defaults,editingId:recordId,holidayFact,agreedMinutes,enabled:isOpen&&premiumPersistenceEnabled&&!incomeOnly})
 	const effectiveStart = recordToEdit && (recordToEdit.start_time || "").slice(0,5)===startTime ? recordToEdit.start_time:startTime
 	const effectiveEnd = recordToEdit && (recordToEdit.end_time || "").slice(0,5)===endTime ? recordToEdit.end_time:endTime
 	const preserveWage = !recheckPremium&&(!recordToEdit?.calculation_snapshot?.premium||policy?.employment!=="part-time"||policy?.schedule!=="variable"||Number(agreedMinutes)===recordToEdit.calculation_snapshot.premium.inputs.dailyLimitMinutes)&&(!recordToEdit?.calculation_snapshot?.premium||JSON.stringify(breakRows.map(b=>({start:b.start,minutes:Number(b.minutes)})))===JSON.stringify(recordToEdit.calculation_snapshot.premium.inputs.breaks||(recordToEdit.calculation_snapshot.premium.inputs.breakStart?[{start:recordToEdit.calculation_snapshot.premium.inputs.breakStart,minutes:recordToEdit.calculation_snapshot.premium.inputs.breakMinutes}]:[])))&&(restOverride===""||Number(restOverride)===recordToEdit?.calculation_snapshot?.observed_break_minutes)&&(!recordToEdit?.calculation_snapshot?.premium||holidayFact===(recordToEdit.calculation_snapshot.premium.inputs.holiday?"yes":"no"))&&hasUnchangedWageInputs(recordToEdit, {
@@ -160,11 +161,14 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 
  const {dailyWage:baseDailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice}=previewRecord({wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,mealAllowance:effectiveMeal,fixedDailyWage,preserveWage,preservedWage,recordId,recordToEdit})
  const savedPremium=preserveWage?premiumBreakdown(recordToEdit):null
- const auto= premiumPersistenceEnabled&&!incomeOnly&&wageType==="hourly"&&!restInvalid?automaticPremium({policy,date:recordDate,start:startTime,end:endTime,rate:appliedRate,breakMinutes:breakTimeInfo.breakMinutes,paidBreak:breakTimeInfo.isPaid,breaks:breakRows.map(b=>({start:b.start,minutes:Number(b.minutes)})),holidayFact,prior,agreedMinutes}):null
+ const auto= premiumPersistenceEnabled&&!incomeOnly&&wageType==="hourly"&&!restInvalid?automaticPremium({policy,date:recordDate,start:startTime,end:endTime,rate:appliedRate,breakMinutes:breakTimeInfo.breakMinutes,paidBreak:breakTimeInfo.isPaid,breaks:breakRows.map(b=>({start:b.start,minutes:Number(b.minutes)})),holidayFact,prior:inspection?.prior,priorReason:inspection?.reason,agreedMinutes}):null
  const premiumResult=!preserveWage&&auto?.status==="estimate"?auto:null
  const premiumInputs=premiumResult?.inputs||null
  const baseAmount=preserveWage?baseDailyWage-extraBeyondMeal(recordToEdit):baseDailyWage
  const dailyWage=incomeOnly?totals.total:(premiumResult?premiumResult.total+effectiveMeal:baseAmount)+(premiumPersistenceEnabled?totals.total-totals.meal:0)
+ const contextReview=preserveWage?savedContextReview(recordToEdit,policy,inspection):null
+ const overlappingShift=!preserveWage&&inspection?.reason==="overlap"&&!incomeOnly
+ const checkingPrior=!!(premiumPersistenceEnabled&&defaults&&!incomeOnly&&!preserveWage&&shiftLength>0&&!inspection)
  const needsPremiumReview=recordToEdit?.calculation_snapshot?.version===2&&!preserveWage&&!premiumInputs
  const premiumReview=preserveWage?recordToEdit?.premium_review??null:auto?.status==="pending"?{reason:auto.reason}:null
  useEffect(()=>setImportConfirmed(false),[imported,startTime,endTime,selectedJobId,wageType,appliedRate,dailyWage])
@@ -173,6 +177,8 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const [isSaving,setIsSaving]=useState(false)
  const handleSave = async () => {
         if (saving.current) return
+        if(checkingPrior){showToast("다른 근무기록을 확인하고 있어요. 잠시 후 저장해 주세요.","error");return}
+        if(overlappingShift){showToast("같은 직업의 다른 근무시간과 겹쳐요. 시간을 확인하세요.","error");return}
         if(needsPremiumReview){showToast("기존 수당을 잃지 않도록 근로조건과 실제 근무 정보를 확인해 주세요.","error");return}
         if(premiumPersistenceEnabled&&(!normalizedPayments||(restInvalid&&!incomeOnly))){showToast("추가 지급 금액, 받은 날짜 또는 휴게시간을 확인하세요.","error");return}
         if(imported&&!importConfirmed){showToast("계산기 입력값과 장부 계산값을 확인해 주세요.","error");return}
@@ -275,5 +281,5 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 	}
 
 
- return {additionalPayments,setAdditionalPayments,incomeOnly,setIncomeOnly,restOverride,setRestOverride,breakRows,setBreakRows,holidayFact,setHolidayFact,agreedMinutes,setAgreedMinutes,policy,auto,savedPremium,restInvalid,recheckPremium,setRecheckPremium,startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,currentJob,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium:premiumResult,needsPremiumReview,isSaving,handleSave,handleDelete}
+ return {contextReview,overlappingShift,checkingPrior,additionalPayments,setAdditionalPayments,incomeOnly,setIncomeOnly,restOverride,setRestOverride,breakRows,setBreakRows,holidayFact,setHolidayFact,agreedMinutes,setAgreedMinutes,policy,auto,savedPremium,restInvalid,recheckPremium,setRecheckPremium,startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,currentJob,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium:premiumResult,needsPremiumReview,isSaving,handleSave,handleDelete}
 }

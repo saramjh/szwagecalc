@@ -18,7 +18,7 @@ import { formatWeekRange } from "../utils/weeklyAllowance"
 dayjs.locale('ko')
 
 const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChange }) => {
- const {totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,unknownBreakRecords,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs})
+ const {totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,unknownBreakRecords,contextReviews,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs})
 
     const premiums=summarizePremiums(recordsForSelectedMonth)
     const selectedJob=jobs.find(j=>j.id===selectedJobFilterId)
@@ -104,7 +104,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 					)}
 				</div>
 
-                {premiums.records>0&&<section className="payroll-preview payroll-premium-summary" aria-label="저장된 가산수당"><h3>가산수당</h3><p className="shift-hint">계산 근거를 저장한 {premiums.records}건 기준 · 나머지 {premiums.unclassified}건은 미분류</p><dl className="payroll-breakdown">{[["야간",premiums.night],["연장",premiums.overtime],["휴일",premiums.holiday],["가산 합계",premiums.night+premiums.overtime+premiums.holiday]].map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{amount.toLocaleString()}원</dd></div>)}</dl><p className="shift-hint">위 기록 임금에 이미 포함되어 있습니다.</p></section>}
+                {premiums.records>0&&<section className="payroll-preview payroll-premium-summary" aria-label="저장된 가산수당"><h3>가산수당</h3><p className="shift-hint">계산 근거를 저장한 {premiums.records}건 기준 · 나머지 {premiums.unclassified}건은 미분류</p><dl className="payroll-breakdown">{[["야간",premiums.night],["연장",premiums.overtime],["휴일",premiums.holiday],["가산 합계",premiums.night+premiums.overtime+premiums.holiday]].map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{amount.toLocaleString()}원</dd></div>)}</dl><p className="shift-hint">위 기록 임금에 이미 포함되어 있습니다.</p>{contextReviews?.size>0&&<p className="shift-warning" role="status">수당 재확인 필요 {contextReviews.size}건 · 일별 상세 내역에서 날짜를 확인하세요. 저장된 급여는 변경하지 않았습니다.</p>}</section>}
                 <WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0}/>
                 <AdditionalReceiptSummary userId={session?.user?.id} bounds={{start:dayjs(selectedMonth).startOf("month").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD")}} jobId={selectedJobFilterId} records={recordsForSelectedMonth} jobs={jobs}/>
                 {selectedJob&&(wageReceiptsEnabled||recordsForSelectedMonth.length>0)?<PaymentStatement key={session?.user?.id+":"+selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
@@ -231,7 +231,8 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, onMonthChang
 									</p>
 								</div>
 
-								{/* 🎯 Etos 디자인: 휴게시간 상세 정보 */}
+								{contextReviews?.has(record.id)&&<p className="shift-warning">수당 재확인 필요 · 캘린더의 해당 근무기록에서 확인</p>}
+                                {/* 🎯 Etos 디자인: 휴게시간 상세 정보 */}
                                 {record.wage_type === "hourly" && record.start_time && record.end_time && !record.income_only && (() => {
                                     const saved=recordBreakSummary(record)
                                     if(!saved)return <p className="shift-hint">저장된 휴게시간 계산 근거 없음</p>

@@ -19,7 +19,10 @@ export async function fetchAnalyticsRecords(client,userId,bounds){
 
 export async function queryMonthlyReport(client,userId,selectedMonth,selectedJobFilterId){
  const {startDate,endDate}=dateCalc.getReportBoundaries(dayjs(selectedMonth).year(),dayjs(selectedMonth).month())
- const data=await scopedRecords(client,userId,{start:startDate.format("YYYY-MM-DD"),end:endDate.format("YYYY-MM-DD")},"*, jobs(job_name, color)",selectedJobFilterId)
+ const first=premiumPersistenceEnabled?dayjs(selectedMonth).startOf("month").subtract(7,"day"):startDate
+ const next=dayjs(selectedMonth).endOf("month").add(1,"day")
+ const last=premiumPersistenceEnabled&&next.isAfter(endDate)?next:endDate
+ const data=await scopedRecords(client,userId,{start:first.format("YYYY-MM-DD"),end:last.format("YYYY-MM-DD")},"*, jobs(job_name, color)",selectedJobFilterId)
  return {data,error:null}
 }
 
