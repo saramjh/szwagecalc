@@ -1,4 +1,5 @@
 import React,{useCallback,useEffect,useRef,useState} from "react"
+import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
 import AdvancedCalculator from "./AdvancedCalculator"
 import {advancedTools} from "./advancedTools"
 import RegisteredRateDialog from "./RegisteredRateDialog"
@@ -9,7 +10,7 @@ import {queryEffectiveRate} from "../jobs/jobRepository"
 import {supabase} from "../../supabaseClient"
 import dayjs from "../../utils/dayjsUtils"
 const tools=[["hourly-pay","시급 계산기"],["work-time","근무시간 계산기"],["weekly-holiday-pay","주휴수당 계산기"]]
-export default function CalculatorTools(props){const kind=props.route.split("/")[1];return advancedTools.some(t=>t[0]===kind)?<section className="v03-route-page calculator-workspace"><div className="seo-page calculator"><AdvancedCalculator key={kind} kind={kind} navigate={props.navigate} onCarry={props.onCarry}/></div></section>:<BasicCalculatorTools {...props}/> }
+export default function CalculatorTools(props){const kind=props.route.split("/")[1];return advancedTools.some(t=>t[0]===kind)?<section className="v03-route-page calculator-workspace"><div className="seo-page calculator"><AdvancedCalculator key={kind} kind={kind} navigate={props.navigate} onCarry={premiumPersistenceEnabled?props.onCarry:undefined}/></div></section>:<BasicCalculatorTools {...props}/> }
 function BasicCalculatorTools({route,navigate,jobs,userId,onCarry}){
  const kind=route.split("/")[1]||"hourly-pay"
  const root=useRef(null),controller=useRef(null),handoff=useRef(null),callback=useRef(onCarry),request=useRef(0)

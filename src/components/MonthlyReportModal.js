@@ -57,7 +57,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, historyJobsR
 					</div>
 				</div>
 
-				{wageReceiptsEnabled&&!historyJobsReady?<p className="ledger-loading" role="status">직업 이력을 불러오는 중이거나 확인할 수 없어요.</p>:loadedKey!==reportKey?<p className="ledger-loading" role={failedKey===reportKey?"alert":"status"}>{failedKey===reportKey?<>보고서를 불러오지 못했습니다. <button onClick={()=>setRefresh(n=>n+1)}>다시 시도</button></>:"보고서를 불러오는 중입니다."}</p>:<>
+				{!historyJobsReady?<p className="ledger-loading" role="status">직업 이력을 불러오는 중이거나 확인할 수 없어요.</p>:loadedKey!==reportKey?<p className="ledger-loading" role={failedKey===reportKey?"alert":"status"}>{failedKey===reportKey?<>보고서를 불러오지 못했습니다. <button onClick={()=>setRefresh(n=>n+1)}>다시 시도</button></>:"보고서를 불러오는 중입니다."}</p>:<>
                 <div data-report-month={dayjs(selectedMonth).format("YYYY-MM")} data-recorded-total={totalGrossIncome} data-record-count={recordsForSelectedMonth.length} className="ledger-report-summary bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 mb-6">
                     <div className="statement-cover"><div className="statement-cover-top"><span>{dayjs(selectedMonth).format("YYYY.MM")} / {selectedJobFilterId==="all"?"전체 직업":reportJobName(selectedJob)}</span><span>{recordsForSelectedMonth.length}건</span></div>{reportTotal}<p className="statement-disclosure">기록 임금과 주휴수당 추정액의 합계 · 실제 입금액과 다를 수 있습니다.</p></div>
 					<div className="statement-metrics"><div className="flex justify-between items-center mb-2">
@@ -107,7 +107,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, historyJobsR
                 {premiums.records>0&&<section className="payroll-preview payroll-premium-summary" aria-label="저장된 가산수당"><h3>가산수당</h3><p className="shift-hint">계산 근거를 저장한 {premiums.records}건 기준 · 나머지 {premiums.unclassified}건은 미분류</p><dl className="payroll-breakdown">{[["야간",premiums.night],["연장",premiums.overtime],["휴일",premiums.holiday],["가산 합계",premiums.night+premiums.overtime+premiums.holiday]].map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{amount.toLocaleString()}원</dd></div>)}</dl><p className="shift-hint">위 기록 임금에 이미 포함되어 있습니다.</p>{contextReviews?.size>0&&<p className="shift-warning" role="status">수당 재확인 필요 {contextReviews.size}건 · 일별 상세 내역에서 날짜를 확인하세요. 저장된 급여는 변경하지 않았습니다.</p>}</section>}
                 <WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0}/>
                 <AdditionalReceiptSummary userId={session?.user?.id} bounds={{start:dayjs(selectedMonth).startOf("month").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD")}} jobId={selectedJobFilterId} records={recordsForSelectedMonth} jobs={jobs}/>
-                {selectedJob?.is_deleted&&<p className="shift-hint">종료된 직업의 과거 기록입니다. 월급 수령 내역은 계속 관리할 수 있어요.</p>}
+                {selectedJob?.is_deleted&&<p className="shift-hint">종료된 직업의 과거 기록입니다. {wageReceiptsEnabled?"월급 수령 내역도 계속 관리할 수 있어요.":"기존 근무기록을 확인하고 수정할 수 있어요."}</p>}
                 {selectedJob&&(wageReceiptsEnabled||recordsForSelectedMonth.length>0)?<PaymentStatement key={session?.user?.id+":"+selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
 
 				{/* 🎯 Etos 디자인: 직업별 휴게시간 차감 요약 */}

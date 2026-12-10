@@ -37,8 +37,8 @@ with sync_playwright() as p:
      expected={'net-pay':'1,978,530원','withholding-tax':'1,934,000원','social-insurance':'1,805,652원'}[key]
      expect(panel.locator('.payroll-breakdown>div:last-child dd')).to_have_text(expected)
     panel.locator('.payroll-breakdown').last.scroll_into_view_if_needed();q.screenshot(path=str(evidence/f'{engine}-{w}-{key}.jpg'),type='jpeg',quality=82,animations='disabled')
-   q.goto(base+'/night-pay/');panel=q.locator('.advanced-calculator');panel.get_by_role('checkbox',name=re.compile('가산 조건을 확인')).check();panel.get_by_role('button',name='이 근무를 장부에 가져오기').click()
-   expect(q.get_by_role('region',name='계산기에서 가져온 근무')).to_contain_text('144,000원',timeout=15000)
+   q.goto(base+'/night-pay/');panel=q.locator('.advanced-calculator');panel.get_by_role('checkbox',name=re.compile('가산 조건을 확인')).check();panel.get_by_role('button',name='미리보기 장부에서 확인').click()
+   expect(q.get_by_role('region',name='계산기에서 가져온 근무')).to_contain_text('144,000원',timeout=15000);assert '/demo/' in q.url;assert q.evaluate('sessionStorage.getItem("sigub-calculator-draft-v1")===null')
    assert not errors,errors
    print('PASS',engine,w,'6 public tools exact totals + public to isolated ledger handoff',flush=True);c.close()
   b.close()
