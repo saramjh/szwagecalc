@@ -1,11 +1,79 @@
-/* Existing first-party property. Do not send wages, dates, work hours, input text,
- * account IDs, query strings, or session draft values. No analytics in demo. */
+/* Existing first-party property. Never attach wages, dates, hours, input text,
+ * account IDs, query strings or session draft values to custom events. */
 'use strict';
-(()=>{const canonical=document.querySelector('link[rel=canonical]')?.href;if(!canonical||location.origin!=='https://sigub.kr')return;const path=new URL(canonical).pathname;if(!/^\/(?:hourly-pay|work-time|weekly-holiday-pay|night-pay|overtime-pay|holiday-pay|net-pay|withholding-tax|social-insurance|rights)(?:\/|$)/.test(path))return;
-window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-HQJW9HVVTW',{send_page_view:false,page_location:canonical});gtag('event','page_view',{page_location:canonical,page_title:document.title});const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-HQJW9HVVTW';document.head.append(s);
-let observed=false;const form=document.querySelector('form');form?.addEventListener('input',()=>{if(observed||document.querySelector('#result')?.dataset.invalid==='true')return;observed=true;gtag('event','public_calculator_used',{tool:path})});const story=document.querySelector('.record-rights-story'),panel=document.querySelector('.acquisition-panel'),advanced=document.querySelector('#advanced-calculator-root');
-if(advanced){let interacted=false;const ready=()=>{if(interacted&&!observed&&advanced.querySelector('[data-calculation-ready="true"]')){observed=true;gtag('event','public_calculator_used',{tool:path})}};advanced.addEventListener('input',()=>{interacted=true;ready()});advanced.addEventListener('change',()=>{interacted=true;ready()});if('MutationObserver' in window)new MutationObserver(ready).observe(advanced,{subtree:true,childList:true,attributes:true,attributeFilter:['data-calculation-ready']});}
-if(panel&&'IntersectionObserver' in window){const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=0.25)){gtag('event','public_context_cta_view',{tool:path,placement:panel.getAttribute('data-acquisition-panel')});io.disconnect()}},{threshold:0.25});io.observe(panel);}
-const mark=placement=>{try{sessionStorage.setItem('sigub-acquisition-v1',JSON.stringify({path,placement,createdAt:Date.now()}))}catch{}};
-if(story&&'IntersectionObserver' in window){const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=0.25)){gtag('event','public_rights_story_view',{tool:path,variant:'rights_v1'});io.disconnect()}},{threshold:0.25});io.observe(story);}
-document.addEventListener('click',e=>{const a=e.target.closest('a,button');const carry=a?.id==='carry'||a?.id==='story-carry',context=a?.getAttribute('data-acquisition-cta');if(context&&a.getAttribute('href')==='/'){gtag('event','public_context_cta_click',{tool:path,placement:context});gtag('event','public_ledger_open',{tool:path});mark(context);return}if((carry&&!a.disabled)||(a?.classList.contains('seo-primary')&&a.getAttribute('href')==='/')){gtag('event','public_ledger_open',{tool:path});if(story&&carry){const placement=a.id==='story-carry'?'story':'result';gtag('event','public_rights_cta_click',{tool:path,variant:'rights_v1',placement});mark(placement)}}});})();
+(()=>{
+ const canonical=document.querySelector('link[rel=canonical]')?.href;
+ if(!canonical||location.origin!=='https://sigub.kr')return;
+ const path=new URL(canonical).pathname;
+ if(!/^\/(?:hourly-pay|work-time|weekly-holiday-pay|night-pay|overtime-pay|holiday-pay|net-pay|withholding-tax|social-insurance|rights)(?:\/|$)/.test(path))return;
+ window.dataLayer=window.dataLayer||[];
+ function gtag(){window.dataLayer.push(arguments)}
+ gtag('js',new Date());
+ gtag('config','G-HQJW9HVVTW',{send_page_view:false,page_location:canonical});
+ gtag('event','page_view',{page_location:canonical,page_title:document.title});
+ const script=document.createElement('script');
+ script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id=G-HQJW9HVVTW';document.head.append(script);
+ let observed=false;
+ const used=()=>{if(observed)return;observed=true;gtag('event','public_calculator_used',{tool:path})};
+ const form=document.querySelector('#calculator,#work-time-form,#holiday-form');
+ const result=document.querySelector('#result');
+ if(form&&result){
+  const ready=()=>{if(result.dataset.invalid==='false')used()};
+  form.addEventListener('input',ready);
+  form.addEventListener('change',ready);
+ }
+ const advanced=document.querySelector('#advanced-calculator-root');
+ if(advanced){
+  let pending=false,interacted=false,observer;
+  const ready=()=>{
+   if(interacted&&!observed&&advanced.querySelector('[data-calculation-ready="true"]')){
+    used();observer?.disconnect();
+   }
+  };
+  // React may still have the previous result in the DOM during native bubbling.
+  const changed=e=>{
+   if(observed||!e.target.matches('input,select,textarea'))return;
+   interacted=true;
+   if(!pending){pending=true;window.setTimeout(()=>{pending=false;ready()},0)}
+  };
+  advanced.addEventListener('input',changed);
+  advanced.addEventListener('change',changed);
+  if('MutationObserver' in window){
+   observer=new MutationObserver(ready);
+   observer.observe(advanced,{subtree:true,childList:true,attributes:true,attributeFilter:['data-calculation-ready']});
+  }
+ }
+ const story=document.querySelector('.record-rights-story');
+ const panel=document.querySelector('.acquisition-panel');
+ function onceVisible(element,event,params){
+  if(!element||!('IntersectionObserver' in window))return;
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=0.25)){
+    gtag('event',event,params);observer.disconnect();
+   }
+  },{threshold:0.25});
+  observer.observe(element);
+ }
+ if(panel)onceVisible(panel,'public_context_cta_view',{tool:path,placement:panel.getAttribute('data-acquisition-panel')});
+ onceVisible(story,'public_rights_story_view',{tool:path,variant:'rights_v1'});
+ const mark=placement=>{try{sessionStorage.setItem('sigub-acquisition-v1',JSON.stringify({path,placement,createdAt:Date.now()}))}catch{}};
+ document.addEventListener('click',e=>{
+  const a=e.target.closest('a,button');
+  if(!a||a.disabled||e.defaultPrevented)return;
+  const carry=a.id==='carry'||a.id==='story-carry';
+  const context=a.getAttribute('data-acquisition-cta');
+  const sameTab=!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&(!a.getAttribute('target')||a.getAttribute('target')==='_self');
+  if(context&&a.getAttribute('href')==='/'){
+   gtag('event','public_context_cta_click',{tool:path,placement:context});
+   gtag('event','public_ledger_open',{tool:path});
+   if(sameTab)mark(context);
+  }else if(carry||(a.classList.contains('seo-primary')&&a.getAttribute('href')==='/')){
+   gtag('event','public_ledger_open',{tool:path});
+   if(story&&carry){
+    const placement=a.id==='story-carry'?'story':'result';
+    gtag('event','public_rights_cta_click',{tool:path,variant:'rights_v1',placement});
+    if(sameTab)mark(placement);
+   }
+  }
+ });
+})();

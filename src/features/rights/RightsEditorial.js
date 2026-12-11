@@ -81,7 +81,7 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
     <p ref={countRef} tabIndex={-1} className="rights-search-count" role="status" aria-live="polite" aria-atomic="true"><span>{query.trim()?"검색 결과":category==="전체"?"전체 아티클":category} {results.length}개</span>{results.length>0&&<span>{(currentPage-1)*RIGHTS_PAGE_SIZE+1}–{Math.min(currentPage*RIGHTS_PAGE_SIZE,results.length)} · {currentPage}/{totalPages} 페이지</span>}</p>
    </div>
    {showFeature&&daily&&<section className="editorial-headline" aria-labelledby="rights-headline-heading"><h2 id="rights-headline-heading">{category==="전체"?"전체 헤드라인":category+" 헤드라인"}</h2><div className="editorial-shelf editorial-shelf-featured">{renderStory(daily,true)}</div></section>}
-   {(publicLinks||guest)&&<AcquisitionCta profile={indexProfile} placement="guide-index" onStart={onStart} currentPath="/rights/" showItems={false}/>}
+   {(publicLinks||guest)&&<AcquisitionCta profile={indexProfile} placement="guide-index" onStart={onStart} currentPath="/rights/"/>}
    {results.length>0&&<h2 className="editorial-list-heading">{query.trim()?"검색 결과":"아티클"}</h2>}
    <div className="rights-article-index editorial-shelf">{ordered.map(t=>renderStory(t))}
    {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);resetPage();searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div><RightsPagination page={currentPage} total={totalPages} publicLinks={publicLinks&&unfiltered} onChange={changePage}/></section>

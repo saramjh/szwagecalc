@@ -1,6 +1,6 @@
 import React from 'react'
 import {ArrowRight,ClipboardCheck,MessageCircle} from 'lucide-react'
-export default function AcquisitionCta({profile,placement='guide',onStart,currentPath='',action}){
+export default function AcquisitionCta({profile,placement,onStart,currentPath='',action}){
  const links=profile.links.filter(([href])=>href!==currentPath)
  return <section className="acquisition-panel" aria-label="근무기록으로 권리 확인" data-acquisition-panel={placement}>
   <div className="acquisition-panel-main">

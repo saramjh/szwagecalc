@@ -1,7 +1,7 @@
 import {useState,useEffect,useRef} from "react"
 import {supabase} from "../../supabaseClient"
 import {FIXTURE_BUILD,QA_LOCAL} from "../../app/runtime"
-import {observeAuthCompleted} from '../public/acquisitionMeasurement'
+import {observeAuthCompleted,clearAcquisitionAttribution} from '../public/acquisitionMeasurement'
 import {clearCalculatorDraft} from "../calculator/calculatorDraft"
 
 export function useAuthSession(showToast){
@@ -22,7 +22,7 @@ export function useAuthSession(showToast){
       if(event==="INITIAL_SESSION"&&!next)return
       eventSeen=true
       if(retryTimer!==null)clearTimeout(retryTimer)
-      setSession(next);setAuthReady(true);setAuthFailed(false);if(next)observeAuthCompleted()
+      setSession(next);setAuthReady(true);setAuthFailed(false);if(next)observeAuthCompleted();else if(event==='SIGNED_OUT')clearAcquisitionAttribution()
     })
     async function readInitial(retry=true){
       try{
@@ -53,6 +53,7 @@ export function useAuthSession(showToast){
 
 	const handleLogout = async () => {
         clearCalculatorDraft()
+        clearAcquisitionAttribution()
 		try {
 			// 로그아웃 진행 표시
 			showToast("로그아웃 중...", "info")
