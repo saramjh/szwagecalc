@@ -34,9 +34,9 @@ export default function PublicIntro({onLogin,authFailed}){
  if(communityGate)return <>{workspaceHeader}<PublicRightsFrame activeSection="community"><section className="v03-route-page rights-article-page editorial-v2 public-community-gate"><div className="editorial-masthead"><div className="editorial-masthead-line"><span>시급이요 / 커뮤니티</span>{ACQUISITION_PREVIEW&&<span>가상 데이터 프리뷰</span>}</div><h1 className="editorial-display">근로자 커뮤니티<span className="editorial-period">.</span></h1><p className="editorial-deck">근무기록을 바탕으로 궁금한 권리와 임금을 확인하세요. 질문과 답변은 로그인 후 이용할 수 있습니다.</p></div><AcquisitionCta profile={communityProfile} placement="community" action={<GoogleSsoButton onClick={start}/>}/></section></PublicRightsFrame></>
  return <>{header}<main className="sigub-public ledger-site-frame">
   <section className="public-hero">
-   <div className="public-pitch">{ACQUISITION_PREVIEW&&<p className="v02-preview-label">개발 프리뷰 · 가상 로그인만 제공</p>}<p className="public-eyebrow">무료 근무장부 · 시급 계산</p><h1>일한 시간은,<br/>내가 기록합니다<span className="public-title-period">.</span></h1><p>월급이 예상과 다를 때, 내가 일한 시간을 확인할 기록이 필요합니다. 출퇴근과 시급을 남기고 직업별 월급을 무료로 비교하세요.</p>
+   <div className="public-pitch">{ACQUISITION_PREVIEW&&<p className="v02-preview-label">개발 프리뷰 · 가상 로그인만 제공</p>}<p className="public-eyebrow">무료 근무장부 · 시급 계산</p><h1>일한 시간은,<br/>내가 기록합니다<span className="public-title-period">.</span></h1><p>월급이 생각보다 적은데 지난달에 얼마나 일했는지 기억나지 않나요? 출퇴근과 시급을 직접 기록해 월급날 내 기록과 비교하세요.</p>
     {draft&&<div className="public-import-preview"><strong>계산한 근무를 이어서 기록하기</strong><span>{draft.start} – {draft.end} · {draft.amount.toLocaleString("ko-KR")}원</span><p>로그인 후 날짜와 직업을 확인하고 기록을 저장하세요.</p></div>}
-    <div className="public-actions" data-acquisition-panel="home"><GoogleSsoButton onClick={start}/><a className="sigub-secondary" href="/hourly-pay/">시급 계산기</a></div><small className="public-start-note">무료 근무기록 · 날짜와 직업별로 직접 관리</small>
+    <div className="public-actions" data-acquisition-panel="home"><GoogleSsoButton onClick={start}/><a className="sigub-secondary" href="/hourly-pay/">시급 계산기</a></div><small className="public-start-note">오늘 일한 시간부터 무료로 남기세요.</small>
     {authFailed&&<p role="alert">로그인 상태를 확인하지 못했습니다. 다시 로그인하거나 페이지를 새로고침해 주세요.</p>}
 
     {DEMO_ENABLED&&<small>가상 근무기록으로 사용 방법을 확인하세요.</small>}

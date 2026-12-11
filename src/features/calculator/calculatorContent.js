@@ -17,7 +17,7 @@ export const publicHourlyContent=hourly
  .replace('<small>입력값 유지 · 로그인 후 확인하여 저장</small>','<small>월급날 비교할 수 있도록 · 로그인 후 확인하여 저장</small>')
  .replace('class="tool-result-panel" aria-label="계산 결과"','class="tool-result-panel tool-result-acquisition" aria-label="계산 결과"')
  .replace('<details class="tool-details" open>',`<section class="record-rights-story" aria-labelledby="record-rights-title">
- <header class="record-rights-heading"><p class="tool-kicker">내가 일한 시간, 내가 지키는 권리</p><h2 id="record-rights-title">월급이 예상보다 적다면?</h2><p>계산은 한 번이면 끝나지만, 기록은 월급날에도 남습니다.</p></header>
+ <header class="record-rights-heading"><p class="tool-kicker">내가 일한 시간, 내가 지키는 권리</p><h2 id="record-rights-title">분명 더 일했는데, 월급이 왜 이것밖에 안 들어왔지?</h2><p>지난달 출퇴근 시간을 모두 기억하시나요? 오늘 계산한 근무부터 남겨 두세요.</p></header>
  <ol class="record-rights-cards" aria-label="근무기록이 필요한 이유" tabindex="0">
   <li class="record-rights-card record-rights-card--lead"><span class="record-rights-index">01 · 확인</span><div class="record-rights-visual record-rights-compare" aria-hidden="true"><span>내가 계산한 급여<strong>960,000원</strong></span><span>입금액 예시<strong>840,000원</strong></span><span class="record-rights-difference">차이 120,000원</span></div><h3>내가 일한 만큼 받았을까?</h3><p>기억만으로는 지난달 근무시간과 임금 차이를 확인하기 어렵습니다.</p></li>
   <li class="record-rights-card"><span class="record-rights-index">02 · 기록</span><div class="record-rights-visual record-rights-log" aria-hidden="true"><div><span>출근</span><strong>09:00</strong></div><div><span>퇴근</span><strong>18:00</strong></div><div><span>무급 휴게</span><strong>60분</strong></div></div><h3>내 근무기록을 직접 남기세요.</h3><p>날짜·출퇴근·휴게시간을 정리해 두면 월급과 비교할 수 있습니다.</p></li>
