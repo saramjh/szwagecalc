@@ -1,3 +1,4 @@
+import {observeNewRecordSaved} from '../public/acquisitionMeasurement'
 import {validClock} from "../../utils/clockDraft"
 import {useState,useEffect,useCallback,useMemo,useRef} from "react"
 import dayjs from "dayjs"
@@ -254,6 +255,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
         setIsSaving(true)
 		try {
             await saveRecord(supabase,session.user.id,recordId,newRecord)
+            if(!recordId)observeNewRecordSaved()
             showToast(recordId?"수정했어요":"저장했어요","success")
 
             // Broadcast change for screens not subscribed or throttled

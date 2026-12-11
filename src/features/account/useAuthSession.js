@@ -1,6 +1,7 @@
 import {useState,useEffect,useRef} from "react"
 import {supabase} from "../../supabaseClient"
 import {FIXTURE_BUILD,QA_LOCAL} from "../../app/runtime"
+import {observeAuthCompleted} from '../public/acquisitionMeasurement'
 import {clearCalculatorDraft} from "../calculator/calculatorDraft"
 
 export function useAuthSession(showToast){
@@ -21,14 +22,14 @@ export function useAuthSession(showToast){
       if(event==="INITIAL_SESSION"&&!next)return
       eventSeen=true
       if(retryTimer!==null)clearTimeout(retryTimer)
-      setSession(next);setAuthReady(true);setAuthFailed(false)
+      setSession(next);setAuthReady(true);setAuthFailed(false);if(next)observeAuthCompleted()
     })
     async function readInitial(retry=true){
       try{
         const {data,error}=await supabase.auth.getSession()
         if(!current())return
         if(error)throw error
-        setSession(data?.session||null);setAuthReady(true);setAuthFailed(false)
+        setSession(data?.session||null);setAuthReady(true);setAuthFailed(false);if(data?.session)observeAuthCompleted()
       }catch{
         if(!current())return
         if(retry){retryTimer=setTimeout(()=>{retryTimer=null;readInitial(false)},1500);return}

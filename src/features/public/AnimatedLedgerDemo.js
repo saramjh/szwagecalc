@@ -1,4 +1,4 @@
-import {DEMO_ENABLED,FIXTURE_BUILD} from "../../app/runtime"
+import {DEMO_ENABLED,FIXTURE_BUILD,ACQUISITION_PREVIEW} from "../../app/runtime"
 import React,{useEffect,useRef,useState} from "react"
 import {Pause,Play,RotateCcw} from "lucide-react"
 
@@ -59,7 +59,7 @@ function FixtureLedgerDemo(){
  const restart=()=>{setReady(false);setFailed(false);setStep(0);setGeneration(n=>n+1);setPlaying(true)}
  return <section className="public-live-demo" ref={stage} aria-label="실제 화면 사용 시연">
   <div className="demo-chrome"><strong>시급이요 사용 시연</strong><div><button className="ledger-control" type="button" aria-label={playing?"시연 일시정지":"시연 재생"} onClick={()=>setPlaying(p=>!p)} disabled={step>=steps.length||failed}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button className="ledger-control" type="button" aria-label="시연 다시 보기" onClick={restart}><RotateCcw size={17}/></button></div></div>
-  <div className="demo-viewport" style={{height:650*scale}}><iframe style={{width:390,height:650,transform:"scale("+scale+")"}} key={generation} ref={frame} title="가상 근무기록으로 보는 실제 시급이요 화면" sandbox="allow-scripts allow-same-origin" src={FIXTURE_BUILD?"/?design=v03&scenario=demo&demo=1":"/demo/"} tabIndex={-1} aria-hidden="true" onLoad={()=>setReady(true)}/></div>
+  <div className="demo-viewport" style={{height:650*scale}}><iframe style={{width:390,height:650,transform:"scale("+scale+")"}} key={generation} ref={frame} title="가상 근무기록으로 보는 실제 시급이요 화면" sandbox="allow-scripts allow-same-origin" src={FIXTURE_BUILD&&!ACQUISITION_PREVIEW?"/?design=v03&scenario=demo&demo=1":"/demo/"} tabIndex={-1} aria-hidden="true" onLoad={()=>setReady(true)}/></div>
   <div className="demo-caption"><span>{failed?"시연을 다시 실행해 주세요.":step===0?"날짜를 선택해 기록을 시작합니다.":steps[step-1].label}</span><span>{Math.min(step,steps.length)} / {steps.length}</span></div>
  </section>
 }

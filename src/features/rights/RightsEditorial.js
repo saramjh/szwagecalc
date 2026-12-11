@@ -1,5 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from "react"
 import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X,Clock3,ReceiptText,FileText,ShieldCheck,CalendarDays} from "lucide-react"
+import AcquisitionCta from './AcquisitionCta'
+import {articleProfile,indexProfile} from './acquisitionProfiles'
 import {rightsTips,nextTip} from "./rightsTips"
 import {dailyFeaturedArticle} from "./rightsFeatured"
 import {searchRightsArticles} from "./rightsSearch"
@@ -40,7 +42,7 @@ function RightsPagination({page,total,publicLinks,onChange}){
  const control=(target,label,content,disabled=false)=>publicLinks&&!disabled?<a key={label} href={rightsPagePath(target)} aria-label={label} aria-current={target===page?"page":undefined}>{content}</a>:<button key={label} type="button" aria-label={label} aria-current={!disabled&&target===page?"page":undefined} disabled={disabled} onClick={()=>onChange(target)}>{content}</button>
  return <nav className="rights-pagination" aria-label="아티클 페이지">{control(page-1,"이전 페이지",<ChevronLeft size={18}/>,page===1)}{rightsPageNumbers(page,total).map(n=>control(n,`${n} 페이지`,n))}{control(page+1,"다음 페이지",<ChevronRight size={18}/>,page===total)}</nav>
 }
-export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1}){
+export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1,guest=false,onStart}){
  const [query,setQuery]=useState(""),[category,setCategory]=useState("전체"),[caseOnly,setCaseOnly]=useState(false)
  const categories=["전체","근로계약","임금·수당","근무시간·휴게","사회보험·세금","퇴직·휴가"]
  const [page,setPage]=useState(initialPage)
@@ -79,13 +81,14 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
     <p ref={countRef} tabIndex={-1} className="rights-search-count" role="status" aria-live="polite" aria-atomic="true"><span>{query.trim()?"검색 결과":category==="전체"?"전체 아티클":category} {results.length}개</span>{results.length>0&&<span>{(currentPage-1)*RIGHTS_PAGE_SIZE+1}–{Math.min(currentPage*RIGHTS_PAGE_SIZE,results.length)} · {currentPage}/{totalPages} 페이지</span>}</p>
    </div>
    {showFeature&&daily&&<section className="editorial-headline" aria-labelledby="rights-headline-heading"><h2 id="rights-headline-heading">{category==="전체"?"전체 헤드라인":category+" 헤드라인"}</h2><div className="editorial-shelf editorial-shelf-featured">{renderStory(daily,true)}</div></section>}
+   {(publicLinks||guest)&&<AcquisitionCta profile={indexProfile} placement="guide-index" onStart={onStart} currentPath="/rights/" showItems={false}/>}
    {results.length>0&&<h2 className="editorial-list-heading">{query.trim()?"검색 결과":"아티클"}</h2>}
    <div className="rights-article-index editorial-shelf">{ordered.map(t=>renderStory(t))}
    {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);resetPage();searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div><RightsPagination page={currentPage} total={totalPages} publicLinks={publicLinks&&unfiltered} onChange={changePage}/></section>
 }
 
 function MinimumWageComparison(){return <section className="editorial-chapter editorial-wage-comparison"><span aria-hidden="true" className="editorial-chapter-no">↗</span><div><h2>연도별 최저임금 비교</h2><div className="editorial-table-scroll"><table><caption>시간급과 단순 환산 금액(세전)</caption><thead><tr><th>적용 연도</th><th>시간급</th><th>8시간 기준</th><th>209시간 기준</th></tr></thead><tbody><tr><th scope="row">2026년</th><td>10,320원</td><td>82,560원</td><td>2,156,880원</td></tr><tr><th scope="row">2027년</th><td>10,700원</td><td>85,600원</td><td>2,236,300원</td></tr></tbody></table></div><p>2027년 1월 1일부터 시간당 10,700원입니다. 209시간 기준 월 환산액은 주 40시간 근로와 유급 주휴를 전제로 한 고시 기준이며, 실제 임금은 근로시간과 공제에 따라 달라집니다.</p><a className="editorial-tool-link" href="/hourly-pay/">내 근무시간으로 시급 계산하기 <ArrowUpRight size={15}/></a></div></section>}
-export function RightsArticle({tip,navigate,publicLinks=false,discussion=null}){
+export function RightsArticle({tip,navigate,publicLinks=false,discussion=null,guest=false,onStart}){
  const index=rightsTips.findIndex(t=>t.id===tip.id)
  const related=rightsTips.filter(x=>x.id!==tip.id&&x.category===tip.category).sort((a,b)=>Number(b.topic===tip.topic)-Number(a.topic===tip.topic)||a.id.localeCompare(b.id)).slice(0,4)
  return <section className="v03-route-page rights-article-page editorial-v2 rights-reading-page"><nav className="rights-breadcrumb" aria-label="권리 가이드 이동"><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route="rights"><ChevronLeft size={16}/>권리 가이드</EditorialRouteLink></nav><article key={tip.id}><div className="editorial-article-masthead"><p className="rights-editorial-note">{tip.category} / {tip.topic}</p>
@@ -96,6 +99,7 @@ export function RightsArticle({tip,navigate,publicLinks=false,discussion=null}){
    {tip.case&&<><h2>실제 사례{tip.case.type?" · "+tip.case.type:""}</h2><div className="rights-case"><h3>{tip.case.title}</h3><small>{tip.case.date} · {tip.case.reference}</small>{tip.case.background&&<p><strong>사건 배경</strong> {tip.case.background}</p>}{tip.case.issue&&<p><strong>쟁점</strong> {tip.case.issue}</p>}<p>{tip.case.type&&<strong>{tip.case.type==="판례"?"법원의 판단":"감독 결과"} </strong>}{tip.case.summary}</p>{tip.case.limit&&<p><strong>판단의 범위</strong> {tip.case.limit}</p>}<a href={tip.case.url} target="_blank" rel="noopener noreferrer">사례 원문 <ArrowUpRight size={15}/></a></div></>}
    <h2 className="editorial-source-heading">공식 출처</h2><div className="rights-article-sources">{tip.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<ArrowUpRight size={15}/></a>)}</div>
    <small>적용 조건과 실제 권리 여부는 개인 상황에 따라 달라집니다.</small>
+   {(publicLinks||guest)&&<AcquisitionCta profile={articleProfile(tip)} placement="guide-article" currentPath={"/rights/"+tip.id+"/"} onStart={onStart}/>}
    <h2 className="editorial-source-heading">관련 권리 가이드</h2><div className="rights-article-sources editorial-related">{related.map(t=><EditorialRouteLink key={t.id} publicLinks={publicLinks} navigate={navigate} route={"rights/"+t.id}>{t.topic} · {t.shortTitle}<ArrowUpRight size={15}/></EditorialRouteLink>)}</div>
    {discussion}
    <nav className="rights-article-next"><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route={"rights/"+rightsTips[nextTip(index,-1)].id}><ChevronLeft size={16}/>이전 아티클</EditorialRouteLink><EditorialRouteLink publicLinks={publicLinks} navigate={navigate} route={"rights/"+rightsTips[nextTip(index)].id}>다음 아티클<ChevronRight size={16}/></EditorialRouteLink></nav>
