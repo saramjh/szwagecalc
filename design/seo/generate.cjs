@@ -13,7 +13,7 @@ const {dailyFeaturedArticle}=require(path.join(rightsRoot,'rightsFeatured.js'));
 const {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice}=require(path.join(rightsRoot,'rightsPagination.js'));
 const PublicRightsFrame=require(path.join(rightsRoot,'PublicRightsFrame.js')).default;
 const {WorkspaceHeader}=require(path.join(root,"src/components/WorkspaceFrame.js"));
-const {calculatorContent}=require(path.join(calculatorRoot,'calculatorContent.js'));
+const {calculatorContent,publicHourlyContent}=require(path.join(calculatorRoot,'calculatorContent.js'));
 const {advancedTools}=require(path.join(calculatorRoot,'advancedTools.js'));
 const advanced=process.env.SIGUB_ADVANCED_TOOLS==='1';
 Module._extensions['.js']=original;
@@ -63,7 +63,7 @@ for(const t of rightsTips){
 }
 const webapp=(pathname,name,description)=>({'@type':'WebApplication',name,description,url:site+pathname,applicationCategory:'FinanceApplication',operatingSystem:'Web',inLanguage:'ko',offers:{'@type':'Offer',price:0,priceCurrency:'KRW'},publisher});
 const toolCrumb=(pathname,name)=>[{name,path:pathname}];
-render({pathname:'/hourly-pay/',title:'시급 계산기·알바비 계산기 — 출퇴근·휴게시간으로 예상 임금 계산',desc:'시급과 출근·퇴근 시간, 무급 휴게시간으로 예상 알바비를 계산하세요. 로그인 없이 무료로 계산하고 근무장부에 이어서 기록할 수 있습니다.',content:calculatorContent["hourly-pay"],crumbs:toolCrumb('/hourly-pay/','시급 계산기'),schema:[webapp('/hourly-pay/','시급·알바비 계산기','출퇴근과 무급 휴게시간으로 기본 임금을 계산')],script:'/public-tools/calculators.js',kind:'calculator'});
+render({pathname:'/hourly-pay/',title:'시급 계산기·알바비 계산기 — 출퇴근·휴게시간으로 예상 임금 계산',desc:'시급과 출근·퇴근 시간, 무급 휴게시간으로 예상 알바비를 계산하세요. 로그인 없이 무료로 계산하고 근무장부에 이어서 기록할 수 있습니다.',content:publicHourlyContent,crumbs:toolCrumb('/hourly-pay/','시급 계산기'),schema:[webapp('/hourly-pay/','시급·알바비 계산기','출퇴근과 무급 휴게시간으로 기본 임금을 계산')],script:'/public-tools/calculators.js',kind:'calculator'});
 render({pathname:'/work-time/',title:'근무시간 계산기 — 출퇴근·무급 휴게·야간 교대 시간',desc:'출근·퇴근 시각과 무급 휴게시간으로 유급 계산 시간, 총 시간과 소수 시간 값을 계산합니다. 자정 이후 퇴근도 지원합니다.',content:calculatorContent["work-time"],crumbs:toolCrumb('/work-time/','근무시간 계산기'),schema:[webapp('/work-time/','근무시간 계산기','출퇴근 및 무급 휴게시간을 이용한 시간 계산')],script:'/public-tools/calculators.js',kind:'calculator'});
 render({pathname:'/weekly-holiday-pay/',title:'주휴수당 계산기 — 15시간 기준과 예상 주휴 임금',desc:'4주 평균 주 소정근로시간과 시급, 소정근로일 개근 여부로 일반적인 주 5일 사업장의 주휴수당 예시를 계산하세요.',content:calculatorContent["weekly-holiday-pay"],crumbs:toolCrumb('/weekly-holiday-pay/','주휴수당 계산기'),schema:[webapp('/weekly-holiday-pay/','주휴수당 계산기','주 5일 통상근로 사업장의 주휴수당 계산 예시')],script:'/public-tools/calculators.js',kind:'calculator'});
 if(advanced){
