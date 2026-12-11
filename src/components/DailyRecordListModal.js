@@ -6,7 +6,7 @@ import {deleteRecord,setJobAbsence} from "../features/records/recordRepository"
 import { storedWage } from "../utils/payroll"
 import React, { useState } from "react"
 import dayjs from "dayjs"
-import { parseHHmm } from "../utils/time"
+import {formatShiftDuration as formatDuration} from "../utils/formatDuration"
 import { calculateWorkAndBreakTime, formatBreakTime } from "../utils/breakTime"
 import { supabase } from "../supabaseClient"
 import DailyRecordModal from "./DailyRecordModal"
@@ -15,30 +15,6 @@ import { useToast } from "../contexts/ToastContext"
 // 🚀 트리셰이킹 최적화: 개별 import
 import { PencilIcon, Trash2Icon, PlusIcon } from "lucide-react"
 import {JobIdentity} from "./JobIdentity"
-
-const formatDuration = (start_time, end_time) => {
-	if (!start_time || !end_time) return "0시간 0분"
-
-    const start = parseHHmm(start_time)
-    let end = parseHHmm(end_time)
-    if (!start || !end) return "0시간 0분"
-
-	if (end.isBefore(start)) {
-        end = end.add(1, "day")
-	}
-
-    const minutesTotal = end.diff(start, "minute")
-    const hours = Math.floor(minutesTotal / 60)
-    const minutes = minutesTotal % 60
-
-	let formatted = ""
-	if (hours > 0) {
-		formatted += `${hours}시간 `
-	}
-	formatted += `${minutes}분`
-
-	return formatted.trim()
-}
 
 const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, historyJobs=jobs }) => {
 	const showConfirm = useConfirm()

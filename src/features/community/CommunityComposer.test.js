@@ -4,7 +4,7 @@ import {act,fireEvent,render,screen} from "@testing-library/react"
 import {CommunityComposer} from "./RightsCommunity"
 jest.mock("./useCommunityServer",()=>({getCommunityConnection:jest.fn(),useCommunityPage:jest.fn(),activityChanged:jest.fn()}))
 jest.mock("../rights/rightsTips",()=>({rightsTips:[]}))
-beforeAll(()=>{if(!globalThis.crypto?.randomUUID)Object.defineProperty(globalThis,"crypto",{configurable:true,value:{randomUUID:()=>"00000000-0000-4000-8000-000000000001"}})})
+beforeAll(()=>{if(!window.crypto?.randomUUID)Object.defineProperty(window,"crypto",{configurable:true,value:{randomUUID:()=>"00000000-0000-4000-8000-000000000001"}})})
 const fill=(kind)=>{
  if(kind==="question")fireEvent.change(screen.getByLabelText("제목"),{target:{value:"휴게시간 질문"}})
  fireEvent.change(screen.getByLabelText(kind==="question"?"상황과 질문":kind==="answer"?"답변":"내용"),{target:{value:"휴게시간이 궁금합니다."}})

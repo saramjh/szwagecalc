@@ -1,15 +1,10 @@
 import {JobIdentity} from "./JobIdentity"
 import React, { useState } from "react"
-import dayjs from "dayjs"
-import isoWeek from "dayjs/plugin/isoWeek"
-import isBetween from "dayjs/plugin/isBetween"
+import dayjs from "../utils/dayjsUtils"
 // 🚀 트리셰이킹 최적화: 필요한 아이콘만 import  
 import { DollarSign, ChevronDown, ChevronUp, Zap, AlertTriangle, CheckCircle, RotateCcw, Pause } from "lucide-react"
 import { getWeeklyRecords, calculateWeeklyAllowance, formatWeekRange } from "../utils/weeklyAllowance"
 
-// dayjs 플러그인 확장
-dayjs.extend(isoWeek)
-dayjs.extend(isBetween)
 
 const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
   const [isExpanded, setIsExpanded] = useState(false)

@@ -7,7 +7,6 @@ import {useToast} from "../../contexts/ToastContext"
 import {useConfirm} from "../../contexts/ConfirmContext"
 import {JOB_COLORS,resolveJobColor,jobColorKey,jobColorOwners,firstAvailableJobColor,isValidJobColor} from "../../constants/JobColors"
 import {DEFAULT_BREAK_POLICIES,normalizeBreakPolicies,clearBreakTimeCache} from "../../utils/breakTime"
-import {clearWeeklyAllowanceCache} from "../../utils/weeklyAllowance"
 import {queryReservedColors,saveJob,archiveJob} from "./jobRepository"
 export const colorPresets=JOB_COLORS.map(({name,value})=>({name,value}))
 
@@ -123,7 +122,6 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
         }
         showToast(editingJob?"직업 정보를 바꿨어요":"새로운 직업을 추가했어요","success")
         clearBreakTimeCache()
-        clearWeeklyAllowanceCache()
 
         setViewMode("list")
         await fetchJobs()
@@ -143,7 +141,6 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
         await archiveJob(supabase,session.user.id,jobId)
         showToast("삭제했어요","success")
         clearBreakTimeCache()
-        clearWeeklyAllowanceCache()
 
         await fetchJobs()
         window.dispatchEvent(new Event("work-records-changed"))

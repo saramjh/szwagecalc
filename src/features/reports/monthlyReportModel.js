@@ -1,29 +1,8 @@
 import {storedWage,recordedCalculation} from "../../utils/payroll"
-import {parseHHmm,getShiftDurationMinutes} from "../../utils/time"
+import {getShiftDurationMinutes} from "../../utils/time"
 import {premiumBreakdown} from "../payroll/premiumSnapshot"
 
-export const formatDuration = (start_time, end_time) => {
-    if (!start_time || !end_time) return '0시간 0분';
-    const start = parseHHmm(start_time);
-    let end = parseHHmm(end_time);
-    if (!start || !end) return '0시간 0분';
-
-    if (end.isBefore(start)) {
-        end = end.add(1, "day");
-    }
-
-    const minutesTotal = end.diff(start, "minute");
-    const hours = Math.floor(minutesTotal / 60);
-    const minutes = minutesTotal % 60;
-
-    let formatted = '';
-    if (hours > 0) {
-        formatted += `${hours}시간 `;
-    }
-    formatted += `${minutes}분`;
-
-    return formatted.trim();
-};
+export {formatShiftDuration as formatDuration} from "../../utils/formatDuration"
 
 export const formatTotalHours = (totalHours) => {
     if (!Number.isFinite(totalHours) || totalHours === 0) return '0시간 0분';

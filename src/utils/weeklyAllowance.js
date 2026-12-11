@@ -1,19 +1,7 @@
-import dayjs from "dayjs"
-import weekOfYear from "dayjs/plugin/weekOfYear"
-import isoWeek from "dayjs/plugin/isoWeek"
-import isSameOrAfter from "dayjs/plugin/isSameOrAfter"
-import isSameOrBefore from "dayjs/plugin/isSameOrBefore"
+import dayjs from "./dayjsUtils"
 import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import {premiumBreakdown} from "../features/payroll/premiumSnapshot"
 import { calculateWorkAndBreakTime } from "./breakTime"
-
-dayjs.extend(weekOfYear)
-dayjs.extend(isoWeek)
-dayjs.extend(isSameOrAfter)
-dayjs.extend(isSameOrBefore)
-
-// 주휴수당 계산 캐시
-const weeklyAllowanceCache = new Map()
 
 /**
  * 주휴수당 계산 로직
@@ -284,13 +272,6 @@ export function getCurrentWeekProgress(records, job, referenceDate = new Date())
     isCurrentWeek: true,
     monthAttributedTo // Add the month index this allowance is attributed to
   }
-}
-
-/**
- * 주휴수당 계산 캐시 초기화
- */
-export function clearWeeklyAllowanceCache() {
-  weeklyAllowanceCache.clear()
 }
 
 /**
