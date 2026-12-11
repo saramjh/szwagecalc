@@ -1,0 +1,95 @@
+/* Record editor owns its header, scrolling form, and persistent action area.
+   One neutral surface; selected options are states, not decorative pills. */
+html[data-refinement=v03] .ledger-dialog-panel.shift-editor{display:flex;flex-direction:column;width:min(100%,520px);padding:0!important;overflow:hidden;scrollbar-gutter:auto;max-height:calc(100dvh - 24px)!important;background:var(--sheet)!important;color:var(--ink);border:1px solid var(--line)}
+html[data-refinement=v03] .shift-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--line);flex-shrink:0}
+html[data-refinement=v03] .shift-header h2{font-size:var(--type-section);font-weight:700;line-height:1.35;margin:0}
+html[data-refinement=v03] .shift-header p{font-size:var(--type-label);color:var(--muted);margin:4px 0 0}
+html[data-refinement=v03] .shift-close{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:1px solid var(--line);border-radius:var(--radius-control);font-size:24px;line-height:1}
+html[data-refinement=v03] .shift-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px;display:grid;gap:16px;scroll-padding-block:12px}
+html[data-refinement=v03] .shift-section{display:grid;gap:8px;min-width:0}
+html[data-refinement=v03] .shift-section h3{font-size:var(--type-label);font-weight:650;margin:0;line-height:1.4}
+html[data-refinement=v03] .shift-job-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html[data-refinement=v03] .shift-job-options button{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;text-align:left;border:1px solid var(--line);border-radius:var(--radius-control);font-size:var(--type-label);min-width:0}
+html[data-refinement=v03] .shift-job-options button i{width:4px;height:20px;flex:none;border-radius:2px}
+html[data-refinement=v03] .shift-job-options button span{overflow-wrap:anywhere}
+html[data-refinement=v03] .shift-job-options button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);font-weight:650}
+html[data-refinement=v03] .shift-check{margin-left:auto;color:var(--accent)}
+html[data-refinement=v03] .shift-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html[data-refinement=v03] .shift-segment{display:flex;border:1px solid var(--line);border-radius:var(--radius-control);padding:2px;gap:2px}
+html[data-refinement=v03] .shift-segment button{font-size:var(--type-compact-control);min-height:32px;padding:4px 10px;border-radius:4px;color:var(--muted)}
+html[data-refinement=v03] .shift-segment button[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:650}
+html[data-refinement=v03] :is(.shift-time-pair,.shift-money-pair){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html[data-refinement=v03] .shift-field{display:grid;gap:4px;min-width:0;align-content:start}
+html[data-refinement=v03] .shift-field label,html[data-refinement=v03] .shift-note label{font-size:var(--type-label);color:var(--muted);line-height:1.4}
+html[data-refinement=v03] .shift-editor :is(input,textarea){width:100%;min-width:0;font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .shift-editor .sigub-clock-line{min-width:0;border-radius:var(--radius-control);background:var(--sheet);border:1px solid var(--line);display:flex;align-items:center}
+html[data-refinement=v03] .shift-editor .sigub-clock-line input{border:0!important;padding:8px!important;flex:1;min-width:0}
+html[data-refinement=v03] .shift-editor .sigub-clock-line button{flex:0 0 36px;width:36px;min-height:44px;display:grid;place-items:center}
+html[data-refinement=v03] .shift-money-input{position:relative;min-width:0}
+html[data-refinement=v03] .shift-money-input input{padding-right:30px!important}
+html[data-refinement=v03] .shift-money-input span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:var(--type-label);pointer-events:none}
+html[data-refinement=v03] .shift-editor input[readonly]{background:var(--soft)!important}
+html[data-refinement=v03] .shift-time-detail,html[data-refinement=v03] .shift-hint{font-size:var(--type-caption);color:var(--muted);margin:0;line-height:1.5}
+html[data-refinement=v03] .shift-warning{font-size:var(--type-label);color:var(--ink);border-left:3px solid var(--notice-error);padding-left:8px;margin:0}
+html[data-refinement=v03] .shift-break{display:grid;gap:4px;margin:0;padding:8px 0;border-block:1px solid var(--line);font-size:var(--type-label)}
+html[data-refinement=v03] .shift-break div{display:flex;justify-content:space-between;gap:8px}
+html[data-refinement=v03] .shift-break dt{color:var(--muted)}
+html[data-refinement=v03] .shift-break dd{margin:0;text-align:right;font-weight:550}
+html[data-refinement=v03] .shift-footer{flex-shrink:0;border-top:1px solid var(--line);padding:12px 20px 16px;display:grid;gap:12px;background:var(--sheet)}
+html[data-refinement=v03] .shift-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+html[data-refinement=v03] .shift-total>div{display:grid;gap:2px;font-size:var(--type-label);color:var(--muted);min-width:0;overflow-wrap:anywhere}
+html[data-refinement=v03] .shift-total>div small{font-size:var(--type-caption)}
+html[data-refinement=v03] .shift-total>strong{font-size:var(--type-number);font-weight:700;letter-spacing:-.035em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-refinement=v03] .shift-total>strong small{font-size:var(--type-label);margin-left:2px}
+html[data-refinement=v03] .shift-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html[data-refinement=v03] .shift-actions>div{display:flex;gap:8px;flex:1;justify-content:flex-end}
+html[data-refinement=v03] .shift-actions>div button{flex:1;max-width:140px;min-width:0}
+html[data-refinement=v03] .shift-actions>button{min-height:44px;padding:8px 4px;font-size:var(--type-label)}
+html[data-refinement=v03] .shift-reset{color:var(--muted)}
+html[data-refinement=v03] .shift-danger{color:var(--notice-error)}
+html.dark[data-refinement=v03] .shift-danger{color:#e6a49a}
+@media(max-width:700px){
+ html[data-refinement=v03] .shift-header,html[data-refinement=v03] .shift-body,html[data-refinement=v03] .shift-footer{padding-inline:16px}
+ html[data-refinement=v03] .shift-body{gap:12px;padding-block:12px}
+ html[data-refinement=v03] .shift-footer{padding-block:8px 12px;gap:8px}
+ html[data-refinement=v03] .shift-time-pair,html[data-refinement=v03] .shift-money-pair{gap:8px}
+}
+@media(max-height:480px){html[data-refinement=v03] .shift-header{padding-block:8px}html[data-refinement=v03] .shift-footer{padding-block:6px;gap:4px}html[data-refinement=v03] .shift-total>strong{font-size:1.25rem}}
+html[data-refinement=v03] .shift-body{scrollbar-gutter:stable both-edges;scrollbar-width:thin}
+html[data-refinement=v03] .shift-header,html[data-refinement=v03] .shift-footer{padding-inline:24px}
+@media(max-width:700px){html[data-refinement=v03] .shift-header,html[data-refinement=v03] .shift-footer{padding-inline:20px}}
+html[data-refinement=v03] .shift-editor .shift-actions .sigub-primary{background:var(--accent)!important;color:var(--accent-ink)!important}
+
+html[data-refinement=v03] .modal-open .shift-editor .shift-header{visibility:visible!important;opacity:1!important;pointer-events:auto!important;transform:none!important;position:static!important}
+@media(max-width:360px){
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-job-details{left:1px;right:1px}
+ html[data-refinement=v03][data-job-display=text] .calendar-job-names{gap:1px}
+ html[data-refinement=v03][data-job-display=text] .calendar-job-names span{font-size:.625rem}
+}
+
+html[data-refinement=v03] .shift-editor .sigub-clock-line input:focus-visible{outline:none}
+
+/* Job identity picker: available/assigned/selected states are explicit. */
+html[data-refinement=v03] .job-color-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:var(--type-label);font-weight:650}
+html[data-refinement=v03] .job-color-heading>span,html[data-refinement=v03] .job-color-help{font-size:var(--type-caption);font-weight:400;color:var(--muted)}
+html[data-refinement=v03] .job-color-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+html[data-refinement=v03] .job-color-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding:6px 2px;border:1px solid var(--line);border-radius:var(--radius-control);font-size:var(--type-caption);line-height:1.2;color:var(--ink)}
+html[data-refinement=v03] .job-color-option i{height:18px;width:32px;max-width:100%;border-radius:3px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+html[data-refinement=v03] .job-color-option:disabled{background:var(--soft);color:var(--muted);cursor:not-allowed}
+html[data-refinement=v03] .job-color-option:disabled i{opacity:.6}
+html[data-refinement=v03] .job-color-option[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+html[data-refinement=v03] .job-color-option b{position:absolute;top:2px;right:3px;color:var(--accent);font-size:12px}
+html[data-refinement=v03] .job-custom-color{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:var(--type-label)}
+html[data-refinement=v03] .job-custom-color input[type=color]{width:44px;height:36px;min-height:36px;padding:3px!important;flex:none}
+html[data-refinement=v03] .job-custom-color>span{font-size:var(--type-caption);color:var(--muted);font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .job-color-help{margin-top:8px;line-height:1.5}
+html[data-refinement=v03] .job-color-notice{margin-block:8px;padding:8px 12px;border-left:3px solid var(--notice-error);font-size:var(--type-label);line-height:1.5;color:var(--ink)}
+html[data-refinement=v03] .job-duplicate-label{display:block;color:var(--notice-error);font-size:var(--type-caption);font-weight:500}
+html.dark[data-refinement=v03] .job-duplicate-label{color:#e6a49a}
+html[data-refinement=v03] .ledger-job-editor button:disabled{cursor:not-allowed}
+html[data-refinement=v03] .ledger-job-editor .ledger-dialog-actions button:disabled{opacity:.45}
+html[data-refinement=v03] .job-color-picker{grid-template-columns:repeat(5,minmax(0,1fr))}
+html[data-refinement=v03] .job-color-option>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-refinement=v03] .job-color-option:disabled i{opacity:1}
+html[data-refinement=v03] .job-color-option:disabled i:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(135deg,transparent 44%,rgba(255,255,255,.8) 45%,rgba(255,255,255,.8) 55%,transparent 56%)}
+@media(max-width:360px){html[data-refinement=v03] .job-color-picker{grid-template-columns:repeat(4,minmax(0,1fr))}}

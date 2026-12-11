@@ -1,0 +1,173 @@
+
+/* R18 semantic typography and recognition. Shared rem tokens, no viewport
+   dependent shrink-to-fit text. Increase row height / reflow when necessary. */
+html[data-refinement=v03]{--page-title:var(--type-title);--section-title:var(--type-section)}
+html[data-refinement=v03] body{font-size:var(--type-body);line-height:var(--leading-body);letter-spacing:-.01em}
+html[data-refinement=v03] .v02-preview-label{font-size:var(--type-caption);line-height:1.35}
+html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-control);line-height:1.3}
+html[data-refinement=v03] .v02-total>span,html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-label);line-height:1.4}
+html[data-refinement=v03] .v02-total strong{font-size:var(--type-number);line-height:1.2}
+html[data-refinement=v03] .v02-total small,html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-control);line-height:1.4}
+html[data-refinement=v03] .v02-month-meta dd{overflow-wrap:anywhere}
+html[data-refinement=v03] .v02-month-controls h1{font-size:var(--type-title)}
+html[data-refinement=v03] .v02-month-controls button{min-height:44px;min-width:44px;font-size:var(--type-control)}
+html[data-refinement=v03] .v02-weekdays{font-size:var(--type-label);line-height:1.4}
+html[data-refinement=v03] .v02-legend{font-size:var(--type-caption);line-height:1.4}
+html[data-refinement=v03] .v02-grid .calendar-day{font-size:var(--type-date);line-height:1.25}
+html[data-refinement=v03] .v02-grid .calendar-cell{min-height:4.5rem}
+html[data-refinement=v03] .v02-grid .calendar-day{padding-top:1.5rem}
+html[data-refinement=v03] .v02-day-details strong{font-size:var(--type-label);line-height:1.25}
+html[data-refinement=v03] .v02-day-details span{font-size:var(--type-caption);line-height:1.25}
+html[data-refinement=v03] .v02-grid .fitted-day-badge{min-height:1.125rem}
+html[data-refinement=v03] .fitted-day-badge[data-wrapped=true] .badge-text{white-space:normal;overflow-wrap:anywhere;text-align:center;max-width:100%;line-height:1.15}
+html[data-refinement=v03] .rights-note-compact{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;border:1px solid var(--line);border-radius:var(--radius);background:var(--sheet);padding:var(--space-1) var(--space-2);margin:0;gap:var(--space-2);min-height:52px}
+html[data-refinement=v03] .rights-note-compact .rights-label{display:flex;align-items:center;gap:5px;font-size:var(--type-label);font-weight:650;color:var(--accent);white-space:nowrap}
+html[data-refinement=v03] .rights-note-compact .rights-link{font-size:var(--type-control);line-height:1.45;color:var(--ink);font-weight:500;min-height:44px;width:100%;padding:2px 0}
+html[data-refinement=v03] .rights-note-compact .rights-pager{border-left:1px solid var(--line);padding-left:var(--space-1)}
+html[data-refinement=v03] .rights-note-compact .rights-pager button{min-width:44px;min-height:44px;color:var(--muted)}
+html[data-refinement=v03] .rights-note-compact .rights-pager button svg{width:18px;height:18px}
+html[data-refinement=v03] .rights-title-track{word-break:keep-all}
+html[data-refinement=v03] .rights-article-page article p,html[data-refinement=v03] .rights-question-body,html[data-refinement=v03] .rights-reply p{font-size:var(--type-reading);line-height:1.75;letter-spacing:0}
+html[data-refinement=v03] .guide-topic p,html[data-refinement=v03] .guide-start p,html[data-refinement=v03] .guide-extra p{font-size:var(--type-body);line-height:1.65}
+html[data-refinement=v03] .guide-topic h3,html[data-refinement=v03] .visual-chart h3,html[data-refinement=v03] .visual-jobs h3{font-size:var(--type-section)}
+html[data-refinement=v03] .visual-metrics dd{font-size:var(--type-section);line-height:1.35}
+html[data-refinement=v03] .chart-axis,html[data-refinement=v03] .chart-column-label{font-size:var(--type-dense);line-height:1.3}
+html[data-refinement=v03] .analytics-page .analytics-tabs button,html[data-refinement=v03] .analytics-page .analytics-period button{font-size:var(--type-label);white-space:normal;line-height:1.4}
+html[data-refinement=v03] :is(.v03-route-page,.ledger-dialog-panel,.v03-weekly) .text-xs{font-size:var(--type-caption)!important;line-height:1.45}
+html[data-refinement=v03] :is(.v03-route-page,.ledger-dialog-panel,.v03-weekly) .text-sm{font-size:var(--type-label)!important;line-height:1.5}
+html[data-refinement=v03] :is(.v03-route-page,.ledger-dialog-panel,.v03-weekly) .text-base{font-size:var(--type-body)!important;line-height:1.5}
+html[data-refinement=v03] .ledger-dialog-panel :is(input,select,textarea){font-size:var(--type-body)!important}
+html[data-refinement=v03] .ledger-dialog-panel label{font-size:var(--type-label);line-height:1.45}
+html[data-refinement=v03] .sigub-profile-menu button{font-size:var(--type-body);line-height:1.4}
+html[data-refinement=v03] .sigub-profile-menu{max-height:calc(100dvh - var(--site-header-height) - 16px);overflow-y:auto}
+html[data-refinement=v03] .chart-reading strong{font-size:var(--type-section)}
+html[data-refinement=v03] .chart-field{grid-template-columns:3.2rem minmax(0,1fr)}
+html[data-refinement=v03] .chart-column-label{white-space:normal;overflow-wrap:anywhere}
+html[data-refinement=v03] .chart-scroll-dense .chart-plot{min-width:calc(12 * 2.5rem)!important}
+html[data-refinement=v03] .chart-column{grid-template-rows:160px minmax(2.25rem,auto)}
+html[data-refinement=v03] .chart-rules{bottom:2.25rem}
+html[data-refinement=v03] .public-pitch h1{font-size:clamp(1.875rem,4vw,3rem)}
+html[data-refinement=v03] .public-pitch>p:not(.public-eyebrow){font-size:var(--type-body)}
+html[data-refinement=v03] .public-benefits dd{font-size:var(--type-body)}
+@media(max-width:900px){
+ html[data-refinement=v03] .v02-day-details{display:none}
+ html[data-refinement=v03] .v02-grid .calendar-day{padding-top:0;align-items:center;top:1.2rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:2.3rem;padding:0}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:4.6rem}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-content{gap:6px}
+ html[data-refinement=v03] .v02-summary{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);padding:var(--space-1) 0 var(--space-2);gap:var(--space-2)}
+ html[data-refinement=v03] .v02-month-meta dt{white-space:normal;line-height:1.3;font-size:var(--type-caption)}
+ html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-label);line-height:1.35}
+ html[data-refinement=v03] .v02-total strong{font-size:1.625rem}
+ html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-caption);white-space:normal;line-height:1.2;padding-inline:2px;min-height:56px}
+ html[data-refinement=v03] .v02-grid .calendar-cell{min-height:3rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:4.25rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-wrapped=true]){min-height:6rem}
+ html[data-refinement=v03] .v02-grid .calendar-day{top:1.1rem;padding:0}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:2.1rem;padding:0}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-wrapped=true]) .calendar-day{top:3.5rem}
+ html[data-refinement=v03] .rights-note-compact{grid-template-columns:minmax(0,1fr) auto;padding:var(--space-1) var(--space-2);gap:2px var(--space-1);align-items:center}
+ html[data-refinement=v03] .rights-note-compact .rights-label{grid-column:1;grid-row:1}
+ html[data-refinement=v03] .rights-note-compact .rights-pager{grid-column:2;grid-row:1;border:0;padding:0}
+ html[data-refinement=v03] .rights-note-compact .rights-link{grid-column:1/-1;grid-row:2;padding:0 0 5px;min-height:36px}
+ html[data-refinement=v03] .v02-month-controls h1{font-size:var(--type-section)}
+ html[data-refinement=v03] .v02-legend{gap:6px}
+ html[data-refinement=v03] .v02-heat-key{margin-left:0}
+ html[data-refinement=v03] .analytics-page .analytics-tabs button{font-size:var(--type-label)}
+ html[data-refinement=v03] .chart-field{grid-template-columns:2.75rem minmax(0,1fr)}
+ html[data-refinement=v03] .visual-metrics dd{font-size:var(--type-body)}
+ html[data-refinement=v03] .visual-metrics dt{font-size:var(--type-caption)}
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .v02-summary{grid-template-columns:1fr;gap:6px}
+ html[data-refinement=v03] .v02-total{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2)}
+ html[data-refinement=v03] .v02-month-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ html[data-refinement=v03] .v02-month-meta>div{display:grid;grid-template-columns:1fr;gap:2px;justify-items:start}
+ html[data-refinement=v03] .v02-month-meta dd{justify-self:start;text-align:left}
+ html[data-refinement=v03] .v02-preview-label{font-size:var(--type-dense);max-width:110px;white-space:normal;text-align:right}
+ html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-dense)}
+}
+/* Keep the editorial bar compact: arrows share its full height on mobile,
+   rather than occupying a separate toolbar. */
+@media(max-width:700px){
+ html[data-refinement=v03] .rights-note-compact{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:var(--space-1);row-gap:2px;padding:6px var(--space-2)}
+ html[data-refinement=v03] .rights-note-compact .rights-label{grid-column:1;grid-row:1}
+ html[data-refinement=v03] .rights-note-compact .rights-link{grid-column:1;grid-row:2;min-height:32px;padding:0}
+ html[data-refinement=v03] .rights-note-compact .rights-pager{grid-column:2;grid-row:1/3;border-left:1px solid var(--line);padding-left:2px;align-self:center}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{min-width:36px;min-height:44px}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{width:44px}
+}
+
+/* R19: compact, single-line editorial strip. A separately edited, meaningful
+   headline is used in narrow windows; the article's complete headline is
+   still available via its accessible name, title and detail page. */
+html[data-refinement=v03] .rights-note-compact{display:flex;align-items:center;gap:6px;min-height:42px;padding:0 6px;border-radius:10px;margin:0;background:var(--sheet)}
+html[data-refinement=v03] .rights-note-compact .rights-label{font-size:var(--type-meta);gap:var(--space-1);flex:0 0 auto}
+html[data-refinement=v03] .rights-note-compact .rights-link{flex:1;min-width:0;width:auto;min-height:40px;padding:2px 0;font-size:var(--type-compact-control);line-height:1.35;gap:var(--space-1);letter-spacing:-.02em}
+html[data-refinement=v03] .rights-note-compact .rights-title-track{display:block;min-width:0;flex:1}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide{display:none;white-space:normal}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{display:block;visibility:visible}
+html[data-refinement=v03] .rights-note-compact .rights-title-short{display:none}
+html[data-refinement=v03] .rights-note-compact .rights-pager{border-left:1px solid var(--line);padding-left:2px;flex-shrink:0}
+html[data-refinement=v03] .rights-note-compact .rights-pager button{width:36px;min-width:36px;min-height:40px}
+html[data-refinement=v03] .rights-note-compact .rights-pager button svg{width:16px;height:16px}
+html[data-refinement=v03] .rights-category-filter{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-1);padding-block:var(--space-1)}
+html[data-refinement=v03] .rights-category-filter button{min-height:36px;padding:var(--space-1) 10px;border:1px solid var(--line);border-radius:var(--control-radius);font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rights-category-filter button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:650}
+html[data-refinement=v03] .v02-preview-label{font-size:var(--type-meta)}
+html[data-refinement=v03] .chart-axis,html[data-refinement=v03] .chart-column-label{font-size:var(--type-chart)}
+html[data-refinement=v03] .chart-reading small,html[data-refinement=v03] .job-chart-row small,html[data-refinement=v03] .visual-note{font-size:var(--type-meta)}
+html[data-refinement=v03] .v02-day-details span{font-size:var(--type-meta)}
+html[data-refinement=v03] .v02-legend{font-size:var(--type-meta)}
+html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-meta)}
+@media(max-width:1000px){
+ html[data-refinement=v03] .rights-note-compact .rights-title-full{display:none}
+ html[data-refinement=v03] .rights-note-compact .rights-title-short{display:inline}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-summary{padding:2px 0 5px;gap:6px}
+ html[data-refinement=v03] .v02-month-meta dd{font-size:var(--type-compact-control)}
+ html[data-refinement=v03] .v02-total>span{font-size:var(--type-label)}
+ html[data-refinement=v03] .v02-total small{font-size:var(--type-meta)}
+ html[data-refinement=v03] .v02-month-controls h1{font-size:1.25rem}
+ html[data-refinement=v03] .v02-month-controls button{min-height:38px;min-width:38px;font-size:var(--type-compact-control)}
+ html[data-refinement=v03] .v02-weekdays{font-size:var(--type-meta)}
+ html[data-refinement=v03] .v02-nav :is(button,a){font-size:var(--type-caption)}
+ html[data-refinement=v03] .v02-grid .calendar-day{font-size:var(--type-date);top:1.05rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell{min-height:2.75rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:3.75rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:1.9rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-wrapped=true]){min-height:6rem}
+ html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-wrapped=true]) .calendar-day{top:3.5rem}
+ html[data-refinement=v03] .rights-note-compact .rights-link{font-size:var(--type-compact-control)}
+ html[data-refinement=v03] .rights-note-compact .rights-label svg{display:none}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{width:32px;min-width:32px;min-height:40px}
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .v02-summary{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ html[data-refinement=v03] .v02-total{display:grid;gap:2px}
+ html[data-refinement=v03] .v02-total strong{font-size:1.5rem}
+ html[data-refinement=v03] .v02-month-meta{grid-template-columns:1fr;gap:2px}
+ html[data-refinement=v03] .v02-month-meta>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px}
+ html[data-refinement=v03] .v02-month-meta dt{font-size:var(--type-meta)}
+ html[data-refinement=v03] .v02-month-meta dd{justify-self:end;text-align:right}
+ html[data-refinement=v03] .rights-note-compact{padding:0 5px;gap:var(--space-1)}
+ html[data-refinement=v03] .rights-note-compact .rights-link{letter-spacing:-.025em}
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .v02-content{gap:var(--space-1)}
+ html[data-refinement=v03] .v02-workspace{padding-top:2px}
+ html[data-refinement=v03] .v02-summary{padding-bottom:var(--space-1)}
+ html[data-refinement=v03] .v02-month-controls{margin-bottom:2px}
+}
+@media(max-width:360px){html[data-refinement=v03] .v02-content{gap:2px}}
+
+/* Common fixed header offset and document scroll contract, including SSR rights. */
+html[data-refinement=v03] .App:has(.workspace-viewport){padding-top:0!important}
+html[data-refinement=v03] .workspace-viewport{padding-top:var(--site-header-height);min-width:0;overflow:visible}
+html[data-refinement=v03] .workspace-header{height:var(--site-header-height);box-sizing:border-box;position:fixed;inset:0 0 auto;z-index:40}
+html[data-refinement=v03] .workspace-header .sigub-header-inner{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);height:var(--site-header-height);box-sizing:border-box}
+html[data-refinement=v03] .workspace-header a.sigub-brand{text-decoration:none;color:inherit}
+html[data-refinement=v03] .workspace-header a.google-sso-button{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

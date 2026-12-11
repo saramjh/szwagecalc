@@ -1,0 +1,129 @@
+
+/* Shared ledger language: semantic surfaces, one 4px rhythm, no decorative
+   elevation on document-flow content. Existing heatmap and job colors retain meaning. */
+html[data-refinement=v03]{
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
+ --radius:12px;--control-radius:8px;--section-title:16px;--page-title:24px;--control-height:44px;
+}
+html[data-refinement=v03] .sigub-header{background:var(--sheet);color:var(--ink);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .v03-route-page{width:100%;max-width:none;margin:0;padding:0 0 var(--space-6);color:var(--ink)}
+html[data-refinement=v03] .ledger-page-header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:0 0 var(--space-3)!important;margin:0 0 var(--space-3)!important;border-bottom:1px solid var(--line);background:transparent!important;background-image:none!important;color:var(--ink)!important;min-width:0}
+html[data-refinement=v03] .ledger-page-header h2,html[data-refinement=v03] .ledger-page-title{font-size:var(--page-title)!important;font-weight:650;line-height:1.35;letter-spacing:-.025em;color:var(--ink)!important;margin:0}
+html[data-refinement=v03] .analytics-page .ledger-page-header h2 svg{display:none}
+html[data-refinement=v03] .ledger-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);min-width:0}
+html[data-refinement=v03] .ledger-section-heading h2,html[data-refinement=v03] .ledger-section-heading h3{font-size:var(--section-title);font-weight:650;line-height:1.4;letter-spacing:-.02em}
+html[data-refinement=v03] .ledger-section-heading strong{font-size:var(--type-section);font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+html[data-refinement=v03] .ledger-section{display:grid;gap:var(--space-3);background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-4);min-width:0}
+html[data-refinement=v03] .ledger-period{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+html[data-refinement=v03] .ledger-period-label{font-size:var(--type-body);font-weight:600;font-variant-numeric:tabular-nums;text-align:center;min-width:0;padding-inline:var(--space-1);color:var(--ink)}
+html[data-refinement=v03] .ledger-control{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:var(--control-height);min-height:var(--control-height);padding:var(--space-2);background:var(--sheet);border:1px solid var(--line);border-radius:var(--control-radius);font-size:var(--type-control);color:var(--ink);transition:background 140ms,transform var(--v02-release) var(--v02-motion)}
+html[data-refinement=v03] .ledger-control:disabled{opacity:.35;cursor:default;transform:none}
+html[data-refinement=v03] .ledger-control:not(:disabled):hover{background:var(--soft)}
+html[data-refinement=v03] .ledger-period-today{margin-left:auto}
+html[data-refinement=v03] .ledger-week-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+html[data-refinement=v03] .ledger-week-day{display:grid;grid-template-rows:88px auto auto;justify-items:center;align-items:end;gap:var(--space-1);min-width:0;padding:var(--space-1);border-radius:var(--control-radius);border:1px solid transparent;color:var(--muted);font-size:var(--type-caption);line-height:1.35}
+html[data-refinement=v03] .ledger-week-day[aria-pressed=true]{border-color:var(--line);background:var(--tint);color:var(--ink)}
+html[data-refinement=v03] .ledger-week-track{display:flex;align-items:end;justify-content:center;width:100%;height:100%;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),var(--line) calc(25% - 1px),var(--line) 25%)}
+html[data-refinement=v03] .ledger-week-stack{display:flex;flex-direction:column-reverse;width:min(28px,75%);overflow:hidden;border-radius:4px 4px 0 0;transition:height 220ms var(--v02-motion)}
+html[data-refinement=v03] .ledger-week-stack>span{min-height:0}
+html[data-refinement=v03] .ledger-week-date{font-size:var(--type-label);font-weight:600;color:var(--ink)}
+html[data-refinement=v03] .ledger-week-detail{border-top:1px solid var(--line);padding-top:var(--space-3);display:grid;gap:var(--space-2)}
+html[data-refinement=v03] .ledger-value-row{display:flex;justify-content:space-between;gap:var(--space-2);font-size:var(--type-control)}
+html[data-refinement=v03] .ledger-value-row span:first-child{min-width:0;overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-value-row span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .payroll-page .payroll-body{padding:var(--space-4) 0 0}
+html[data-refinement=v03] .ledger-report-summary,html[data-refinement=v03] .ledger-analytic-section{background:var(--sheet)!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;padding:var(--space-4)!important;box-shadow:none!important;min-width:0}
+html[data-refinement=v03] .ledger-report-summary p,html[data-refinement=v03] .ledger-analytic-section h3{color:var(--ink)}
+html[data-refinement=v03] .ledger-report-summary .text-mint-green{color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section .ledger-metric-icon{background:transparent!important;padding:0!important;color:var(--muted)}
+html[data-refinement=v03] .analytics-page .ledger-metric-icon svg{color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section [class*="bg-gradient-to-"]{background-image:none!important;background-color:var(--tint)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section [class*="from-mint-green"]:not([class*="from-mint-green/"]){background-color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .analytics-period,html[data-refinement=v03] .analytics-page .analytics-tabs{padding:var(--space-2) 0!important;border-color:var(--line)}
+html[data-refinement=v03] .analytics-page .analytics-period button,html[data-refinement=v03] .analytics-page .analytics-tabs button,html[data-refinement=v03] .payroll-page .payroll-filters button{border-radius:var(--control-radius)!important;min-height:var(--control-height);background:var(--sheet)!important;color:var(--muted)!important;border:1px solid var(--line)!important;box-shadow:none!important;padding:var(--space-2) var(--space-3)!important;margin:0!important}
+html[data-refinement=v03] .analytics-page .analytics-period button[aria-pressed=true],html[data-refinement=v03] .analytics-page .analytics-tabs button[aria-pressed=true],html[data-refinement=v03] .payroll-page .payroll-filters button[aria-pressed=true]{background:var(--tint)!important;border-color:var(--accent)!important;color:var(--accent)!important;font-weight:650}
+html[data-refinement=v03] .analytics-page .analytics-page-content{padding:var(--space-4) 0!important}
+html[data-refinement=v03] .analytics-page .analytics-footer button{border-radius:var(--control-radius);min-height:var(--control-height)}
+html[data-refinement=v03] .rights-article-page .rights-breadcrumb{gap:var(--space-2);margin-bottom:var(--space-2)}
+html[data-refinement=v03] .rights-article-page>.ledger-page-title{padding-bottom:var(--space-3);border-bottom:1px solid var(--line);margin-bottom:var(--space-3)}
+html[data-refinement=v03] .rights-article-page article{max-width:720px;min-width:0}
+html[data-refinement=v03] .rights-article-page article h1{margin:var(--space-3) 0 var(--space-5)}
+html[data-refinement=v03] .rights-search{max-width:720px}
+html[data-refinement=v03] .rights-article-index{max-width:720px}
+html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-3)!important;overscroll-behavior:contain}
+html[data-refinement=v03] .ledger-dialog-panel{max-height:calc(100dvh - 2 * var(--space-3))!important;min-width:0;max-width:min(100%, 560px);margin:0!important;color:var(--ink);border-radius:var(--radius)!important}
+html[data-refinement=v03] .ledger-dialog-panel:not(:has(>.flex-1.overflow-y-auto)){padding:var(--space-4)!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-heading{align-items:center;gap:var(--space-2);border-bottom:1px solid var(--line);padding-bottom:var(--space-2);margin-bottom:var(--space-4)}
+html[data-refinement=v03] .ledger-dialog-heading h2{font-size:var(--type-section)!important;color:var(--ink)!important;line-height:1.4;min-width:0}
+html[data-refinement=v03] .ledger-dialog-heading>button{display:grid;place-items:center;flex:0 0 var(--control-height);min-height:var(--control-height);color:var(--muted)!important}
+html[data-refinement=v03] .ledger-dialog-panel :is(input,select,textarea){min-width:0;max-width:100%;border-color:var(--line);color:var(--ink);font-size:var(--type-body);box-shadow:none}
+html[data-refinement=v03] .ledger-dialog-panel button:not(.sigub-clock-line button){min-height:36px}
+html[data-refinement=v03] .ledger-dialog-panel :is(button.bg-mint-green,button.bg-mint-green-dark),html[data-refinement=v03] .analytics-page .analytics-footer button.bg-mint-green{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:var(--control-radius)!important}
+html[data-refinement=v03] .ledger-dialog-panel :is(.shadow,.shadow-sm,.shadow-lg,.shadow-md){box-shadow:none}
+html[data-refinement=v03] .ledger-dialog-panel :is(.bg-gray-50,.bg-white):not(button){background:var(--soft)}
+html[data-refinement=v03] .ledger-dialog-panel :is(.text-dark-navy,.text-gray-800){color:var(--ink)}
+html[data-refinement=v03] .ledger-dialog-panel :is(.text-medium-gray,.text-gray-600){color:var(--muted)}
+html[data-refinement=v03] .ledger-loading{color:var(--muted);padding:var(--space-4) 0;font-size:var(--type-body)}
+@media(max-width:700px){
+ html[data-refinement=v03]{--page-title:20px}
+ html[data-refinement=v03] .ledger-section{padding:var(--space-3)}
+ html[data-refinement=v03] .ledger-period-label{font-size:var(--type-label)}
+ html[data-refinement=v03] .ledger-period-today{font-size:var(--type-label)}
+ html[data-refinement=v03] .ledger-week-day{padding:2px;grid-template-rows:76px auto auto}
+ html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-2)!important}
+ html[data-refinement=v03] .ledger-dialog-panel{max-height:calc(100dvh - 2 * var(--space-2))!important}
+ html[data-refinement=v03] .ledger-dialog-panel:not(:has(>.flex-1.overflow-y-auto)){padding:var(--space-3)!important}
+}
+@media(prefers-reduced-motion:reduce){html[data-refinement=v03] .ledger-week-stack{transition:none}}
+html[data-refinement=v03] :is(.ledger-allowance,.ledger-allowance-summary){background:var(--sheet)!important;background-image:none!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;box-shadow:none!important}
+html[data-refinement=v03] .ledger-allowance h3{color:var(--ink)!important}
+html[data-refinement=v03] .ledger-allowance-job{background:var(--soft)!important;border-radius:var(--control-radius);box-shadow:none}
+html[data-refinement=v03] .ledger-confirm-panel{max-width:min(100%,320px)}
+html[data-refinement=v03] .ledger-guide-panel{min-height:0!important;padding:0!important}
+html[data-refinement=v03] .ledger-guide-panel>div:first-child{background:var(--sheet)!important;background-image:none!important;color:var(--ink)!important;border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .ledger-guide-panel>div:first-child>.absolute{display:none}
+html[data-refinement=v03] .ledger-guide-panel>div:first-child p{color:var(--muted)}
+html[data-refinement=v03] .ledger-guide-panel button[class*="bg-gradient-to-"]{background:var(--accent)!important;color:var(--accent-ink)!important}
+/* Same left/title baseline for each top-level page. Secondary breadcrumb is
+   subordinate, not a full additional title band. */
+html[data-refinement=v03] .analytics-page :is(.analytics-period,.analytics-tabs){background:transparent!important}
+html[data-refinement=v03] .analytics-page .ledger-metric-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-2)}
+html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:var(--space-3)!important;grid-column:auto;min-width:0}
+html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section>div{display:block;text-align:left}
+html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section>div>div{margin:0;text-align:left}
+html[data-refinement=v03] .analytics-page .ledger-metric-group .ledger-metric-icon{display:none}
+html[data-refinement=v03] .analytics-page .ledger-metric-group .ledger-analytic-section p:last-child{font-size:var(--type-section);color:var(--ink);word-break:normal;overflow-wrap:anywhere;line-height:1.45}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section h3 svg{color:var(--accent)!important}
+html[data-refinement=v03] .analytics-page .ledger-analytic-section [class*="bg-gray-200"]{background:var(--soft)!important}
+html[data-refinement=v03] .rights-article-page>.ledger-page-title{margin:0 0 var(--space-2);padding:0 0 var(--space-3)}
+html[data-refinement=v03] .rights-article-page>.rights-breadcrumb{margin:0 0 var(--space-2)}
+html[data-refinement=v03] .rights-article-page>.rights-breadcrumb :is(button,a){min-height:36px}
+html[data-refinement=v03] .payroll-page .ledger-report-summary{background:var(--sheet)!important}
+html[data-refinement=v03] .payroll-page .payroll-filters>div{display:flex;gap:var(--space-2)}
+html[data-refinement=v03] .payroll-page .payroll-filters button{flex:0 1 auto}
+html[data-refinement=v03] .ledger-week-day:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(min-width:1000px){
+ html[data-refinement=v03] .analytics-page .ledger-metric-group{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-refinement=v03] .analytics-page .ledger-metric-group-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-refinement=v03] .analytics-page .ledger-metric-group>.ledger-analytic-section+div{border-left:1px solid var(--line)!important}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .analytics-page .ledger-metric-group .ledger-analytic-section p:last-child{font-size:var(--type-body)}
+ html[data-refinement=v03] .payroll-page .payroll-filters>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-refinement=v03] .payroll-page .payroll-filters button{text-align:center;min-width:0}
+}
+
+/* Account menu: task groups, not an arbitrary flat list. Sign-out is not destructive deletion. */
+html[data-refinement=v03] .sigub-profile-group{padding-block:var(--space-1)}
+html[data-refinement=v03] .sigub-profile-group+.sigub-profile-group{border-top:1px solid var(--line)}
+html[data-refinement=v03] .sigub-profile-group button>svg{flex-shrink:0}
+html[data-refinement=v03] .sigub-profile-group button>span{min-width:0;overflow-wrap:anywhere}
+
+/* Full carousel title: all slides share one grid track, hidden slides reserve the
+   longest title's natural height. No ellipsis, no marquee or automatic timer. */
+html[data-refinement=v03] .rights-note-compact{min-height:36px;padding-block:2px}
+html[data-refinement=v03] .rights-note-compact .rights-link{min-height:32px;line-height:1.4;text-align:left;gap:var(--space-1)}
+html[data-refinement=v03] .rights-note-compact .rights-title-track{display:grid;flex:1;min-width:0;overflow:visible;white-space:normal;text-overflow:clip}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide{grid-area:1/1;visibility:hidden;white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{visibility:visible;animation:rights-in 180ms var(--v02-motion)}
+@media(max-width:700px){html[data-refinement=v03] .rights-note-compact .rights-label{display:none}html[data-refinement=v03] .rights-note-compact .rights-link{font-size:var(--type-caption)}html[data-refinement=v03] .rights-note-compact .rights-pager button{min-height:36px}}

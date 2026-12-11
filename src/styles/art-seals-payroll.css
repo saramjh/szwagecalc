@@ -1,0 +1,115 @@
+/* A seal is the same artwork in the archive, profile and notification. */
+html[data-refinement=v03]{--seal-gold:#b69d67;--seal-on-forest:#f1dfb5}
+html[data-refinement=v03] .achievement-seal.is-compact{width:32px;height:36px;flex:0 0 auto}
+html[data-refinement=v03] .achievement-seal.is-compact>span{font-size:.75rem;letter-spacing:-.045em;transform:translateY(-2px)}
+html[data-refinement=v03] .achievement-seal.is-compact>span>svg{width:14px;height:14px}
+html[data-refinement=v03] .sigub-profile-trigger{position:relative}
+html[data-refinement=v03] .achievement-entry{display:flex;align-items:center;gap:var(--space-3);text-align:left;width:100%;min-height:var(--space-16);padding:var(--space-3) 0;border-block:1px solid var(--line);color:var(--ink)}
+html[data-refinement=v03] .achievement-entry>svg{flex-shrink:0;color:var(--accent)}
+html[data-refinement=v03] .achievement-entry-info{display:grid;gap:var(--space-1);flex:1;min-width:0}
+html[data-refinement=v03] .achievement-entry-info strong{font-size:var(--type-label);font-weight:650}
+html[data-refinement=v03] .achievement-entry-info small{font-size:var(--type-caption);color:var(--muted);overflow-wrap:anywhere}
+html[data-refinement=v03] .achievement-entry-track{display:block;height:3px;background:var(--line);max-width:160px;overflow:hidden}
+html[data-refinement=v03] .achievement-entry-track i{display:block;height:100%;background:var(--accent)}
+html[data-refinement=v03] .achievement-unread-label{font-size:var(--type-caption);color:var(--accent);font-weight:650;white-space:nowrap}
+html[data-refinement=v03] .achievement-equip{font-size:var(--type-caption);min-height:var(--control-height);padding-inline:var(--space-2);text-align:left;color:var(--accent);font-weight:600}
+html[data-refinement=v03] .achievement-equip[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+html[data-refinement=v03] .ledger-toast.achievement-toast{display:flex;align-items:center;gap:var(--space-2);transform:translateX(-50%);width:min(440px,calc(100vw - 2 * var(--site-gutter)));max-width:calc(100vw - 2 * var(--site-gutter));background:var(--brand-forest);color:var(--brand-on-forest);border:1px solid var(--brand-forest-rule);border-radius:var(--radius-panel);padding:var(--space-3);text-align:left}
+html[data-refinement=v03] .achievement-toast-content{display:flex;align-items:center;gap:var(--space-3);flex:1;min-width:0}
+html[data-refinement=v03] .achievement-toast-content>.achievement-seal{width:40px;height:44px;color:var(--seal-on-forest)}
+html[data-refinement=v03] .achievement-toast-content>div{display:grid;gap:var(--space-1);min-width:0}
+html[data-refinement=v03] .achievement-toast-content small{font-size:var(--type-caption);color:var(--seal-on-forest)}
+html[data-refinement=v03] .achievement-toast-content strong{font-size:var(--type-body);font-weight:700;color:var(--brand-on-forest)}
+html[data-refinement=v03] .achievement-toast-content>div>span{font-size:var(--type-caption);color:var(--brand-on-forest-muted);overflow-wrap:anywhere}
+html[data-refinement=v03] .achievement-toast :is(.achievement-toast-open,.achievement-toast-close){display:grid;place-items:center;width:var(--control-height);height:var(--control-height);flex:0 0 var(--control-height);color:var(--brand-on-forest)}
+@media(max-width:360px){html[data-refinement=v03] .achievement-toast{gap:var(--space-1)}html[data-refinement=v03] .achievement-toast-content{gap:var(--space-2)}html[data-refinement=v03] .job-index-row{gap:var(--space-2)}}
+
+@media(max-width:700px){html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(var(--workspace-nav-count,5),minmax(0,1fr))!important}}
+
+/* Contextual help uses the ledger rule and existing control tokens. */
+html[data-refinement=v03] .ledger-context-hint{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);padding-block:var(--space-3);border-top:1px solid var(--line);font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .ledger-context-hint button{display:inline-flex;align-items:center;gap:var(--space-1);flex-shrink:0}
+
+/* Payroll filter geometry remains identical when selection changes.
+   The whole job name remains the accessible name and native hover title. */
+html[data-refinement=v03] .payroll-page .payroll-job-filter-grid{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));min-width:0;
+}
+html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button{
+ display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:44px;height:44px;
+ font-weight:550;white-space:nowrap;overflow:hidden;
+}
+html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button.job-identity-choice{justify-content:flex-start}
+html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button.job-identity-choice>span{
+ flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;text-align:left;
+}
+html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button.job-identity-choice[aria-pressed=true]::after{content:none}
+html[data-refinement=v03] .statement-cover-top>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-refinement=v03] .statement-cover-top>span:last-child{flex-shrink:0;white-space:nowrap}
+@media(max-width:700px){
+ html[data-refinement=v03] .payroll-page .payroll-job-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button{padding-inline:8px!important;font-size:var(--type-caption);gap:4px}
+}
+
+/* R81 analytics: secondary export, a compact period selector and
+   theme-specific chart marks. Scoped to analytics; payroll is unchanged. */
+html[data-refinement=v03] .analytics-page{
+ color-scheme:light;
+ --analytics-bar:#357962;
+ --analytics-bar-active:#105940;
+}
+html.dark[data-refinement=v03] .analytics-page{
+ color-scheme:dark;
+ --analytics-bar:#65ad90;
+ --analytics-bar-active:#a5e3c7;
+}
+html[data-refinement=v03] .analytics-page .ledger-analytics-heading{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;justify-content:stretch;gap:12px;width:100%;
+ overflow:visible;
+}
+html[data-refinement=v03] .analytics-page .analytics-export{
+ justify-self:end;min-height:44px;min-width:64px;
+ background:transparent!important;color:var(--muted)!important;
+ border:1px solid var(--line);border-radius:var(--radius-control);
+ font-size:var(--type-label);font-weight:500;padding:4px 10px;
+}
+html[data-refinement=v03] .analytics-page .analytics-export:not(:disabled):hover{
+ background:var(--soft)!important;color:var(--ink)!important;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.55fr);
+ gap:3px;width:100%;padding:3px;box-sizing:border-box;
+ border:1px solid var(--line);border-radius:var(--radius-control);background:transparent;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button{
+ background:transparent!important;border:1px solid transparent!important;
+ color:var(--muted)!important;white-space:nowrap;min-height:44px;min-width:0;
+ padding:4px!important;justify-content:center;font-weight:500;
+ border-radius:calc(var(--radius-control) - 2px)!important;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button:is([aria-pressed=true],[aria-expanded=true]){
+ background:var(--tint)!important;border-color:var(--accent)!important;
+ color:var(--accent)!important;font-weight:650;
+}
+html[data-refinement=v03] .analytics-page .analytics-period .analytics-custom-toggle{gap:4px}
+html[data-refinement=v03] .analytics-page .analytics-custom-toggle svg{flex:none;width:14px;height:14px}
+html[data-refinement=v03] .analytics-page .visual-metrics>div{align-content:start}
+html[data-refinement=v03] .analytics-page .visual-metrics dt{
+ word-break:keep-all;overflow-wrap:break-word;line-height:1.4;
+}
+html[data-refinement=v03] .analytics-page .visual-metrics dd{
+ word-break:keep-all;overflow-wrap:break-word;line-height:1.35;
+ font-variant-numeric:tabular-nums;
+}
+html[data-refinement=v03] .analytics-page .chart-column .chart-column-track i{
+ background:var(--analytics-bar)!important;opacity:1;
+}
+html[data-refinement=v03] .analytics-page .chart-column[aria-pressed=true] .chart-column-track i{
+ background:var(--analytics-bar-active)!important;opacity:1;
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options{gap:2px;padding:2px}
+ html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button{font-size:12px;padding-inline:2px!important}
+ html[data-refinement=v03] .analytics-page .visual-metrics dd{font-size:var(--type-label)}
+}

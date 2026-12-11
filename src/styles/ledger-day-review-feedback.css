@@ -1,0 +1,118 @@
+
+/* R33: shared paper/ink/forest dialog language. Existing functional owners. */
+html[data-refinement=v03] .ledger-dialog-panel{--dialog-inset:var(--space-panel);background:var(--sheet)!important;color:var(--ink)!important;border:1px solid var(--line);font-family:var(--ledger-font)}
+html[data-refinement=v03] .ledger-dialog-panel:is(.ledger-record-list,.ledger-rate-editor,.ledger-job-editor,.shift-editor){display:flex;flex-direction:column;width:min(100%,520px);padding:0!important;overflow:hidden;scrollbar-gutter:auto}
+html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading,.shift-header){flex-shrink:0;margin:0!important;padding:var(--space-3) var(--dialog-inset)!important;min-height:var(--control-height);border-bottom:2px solid var(--ink);background:var(--sheet);gap:var(--space-3)}
+html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading,.shift-header) h2{color:var(--ink)!important;font-size:var(--type-section)!important;line-height:var(--leading-title);font-weight:700;letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading>button,.shift-close){width:var(--control-height);height:var(--control-height);flex:0 0 var(--control-height);border:0!important;border-radius:var(--radius-control);background:var(--soft)!important;color:var(--ink)!important;box-shadow:none;font-size:24px;line-height:1}
+html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-body,.shift-body){min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--space-4) var(--dialog-inset)!important;scrollbar-gutter:stable both-edges;scrollbar-width:thin;scroll-padding-block:var(--space-3)}
+html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-footer,.shift-footer){flex-shrink:0;background:var(--sheet);border-top:1px solid var(--line);padding:var(--space-3) var(--dialog-inset)!important}
+html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-body,.shift-body) label:not(.job-identity-choice){color:var(--muted)!important;font-weight:550}
+html[data-refinement=v03] .ledger-dialog-panel :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea){font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .ledger-dialog-panel input[type=checkbox]{accent-color:var(--accent)}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action{display:grid;place-items:center;width:var(--control-height);height:var(--control-height);padding:0;flex:0 0 var(--control-height);color:var(--muted)!important;background:transparent!important;border-radius:var(--radius-control);box-shadow:none}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action:hover:not(:disabled){background:var(--soft)!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action.ledger-danger:not(:disabled){color:var(--notice-error)!important}
+html.dark[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action.ledger-danger:not(:disabled){color:#e6a49a!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions{gap:var(--space-2);margin:0!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions>button+button{margin:0!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions>button:disabled{opacity:.45;cursor:not-allowed}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions>button.ledger-destructive-action{background:var(--notice-error)!important;color:white!important;border:1px solid var(--notice-error)!important}
+html[data-refinement=v03] .ledger-confirm-title{font-size:var(--type-section);font-weight:700;letter-spacing:-.025em;margin:0 0 var(--space-2);color:var(--ink)}
+html[data-refinement=v03] .ledger-confirm-panel .ledger-confirm-message{font-size:var(--type-label);line-height:var(--leading-body);color:var(--muted)!important;margin:0 0 var(--space-4)}
+/* Day review: primary record and wage precede supporting policy details. */
+html[data-refinement=v03] .day-dialog-body{display:flex;flex-direction:column;gap:var(--space-5)}
+html[data-refinement=v03] .day-dialog-body>*{margin:0!important;min-width:0;flex-shrink:0}
+html[data-refinement=v03] .ledger-day-pay-summary{background:var(--brand-forest)!important;color:var(--brand-on-forest)!important;border:0!important;border-radius:var(--radius-control)!important;padding:var(--space-4)!important;font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .ledger-day-pay-summary :is(h3,span){color:var(--brand-on-forest-muted)!important}
+html[data-refinement=v03] .ledger-day-pay-summary span:last-child{color:var(--brand-on-forest)!important;font-weight:650;text-align:right}
+html[data-refinement=v03] .ledger-day-pay-summary h3{font-size:var(--type-label);margin:0 0 var(--space-2)}
+html[data-refinement=v03] .ledger-day-pay-summary .border-t{border-color:var(--brand-forest-rule)!important}
+html[data-refinement=v03] .day-record-rows{display:grid;gap:0}
+html[data-refinement=v03] .day-record-row{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:var(--space-3) 0!important;box-shadow:none!important;margin:0!important}
+html[data-refinement=v03] .day-record-row:first-child{padding-top:0!important}
+html[data-refinement=v03] .day-record-row .day-record-amount{color:var(--ink)!important;font-size:var(--type-number);letter-spacing:-.035em;font-variant-numeric:tabular-nums;font-weight:700;margin:var(--space-2) 0}
+html[data-refinement=v03] .day-record-row p,html[data-refinement=v03] .day-record-row p span{color:var(--muted)!important;overflow-wrap:anywhere}
+html[data-refinement=v03] .day-policy-section h3{font-size:var(--type-section);color:var(--ink)!important;font-weight:650;margin-bottom:var(--space-2)}
+html[data-refinement=v03] .day-policy-list{gap:0!important;border-top:1px solid var(--line)}
+html[data-refinement=v03] .day-policy-row{padding:var(--space-2) 0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+html[data-refinement=v03] .day-policy-row>div{gap:var(--space-2);margin:0!important;min-width:0}
+html[data-refinement=v03] .day-policy-row label{min-height:var(--control-height);gap:var(--space-2);display:flex;align-items:center}
+html[data-refinement=v03] .day-policy-row label input{width:16px;height:16px}
+html[data-refinement=v03] .day-status{background:none!important;border:0!important;color:var(--muted)!important;padding:0!important;border-radius:0!important}
+html[data-refinement=v03] .day-status-negative{color:var(--notice-error)!important}
+html.dark[data-refinement=v03] .day-status-negative{color:#e6a49a!important}
+html[data-refinement=v03] .rate-job-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+html[data-refinement=v03] .rate-dialog-body>div{display:grid;gap:var(--space-2);margin-top:var(--space-4)}
+html[data-refinement=v03] .rate-dialog-body>div:first-child{margin-top:0}
+html[data-refinement=v03] .job-payday-icon{color:var(--muted)!important}
+html[data-refinement=v03] .job-policy-label{background:none!important;color:var(--muted)!important;border:0!important;border-radius:0!important;padding:0!important;gap:var(--space-1)}
+html[data-refinement=v03] .job-policy-label svg{color:var(--muted)!important}
+html[data-refinement=v03] .job-add-action{min-height:var(--control-height);border-radius:var(--radius-control)!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-switch{display:inline-flex;align-items:center;flex:0 0 var(--space-11);width:var(--space-11);height:var(--space-6);min-height:var(--space-6);border-radius:100px;border:1px solid var(--line);background:var(--soft)!important;position:relative}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-switch::before{content:"";position:absolute;inset:-10px 0}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-switch[aria-checked=true]{background:var(--accent)!important;border-color:var(--accent)}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-switch>span{background:var(--sheet)!important;width:var(--space-4);height:var(--space-4);border:1px solid var(--line);transform:translateX(var(--space-1));transition:transform var(--motion-state) var(--ease-state)}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-switch[aria-checked=true]>span{background:var(--accent-ink)!important;border-color:transparent;transform:translateX(var(--space-5))}
+html[data-refinement=v03] .ledger-policy-toggle{background:transparent!important;border-radius:0!important;padding:var(--space-2) 0!important;gap:var(--space-3);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .ledger-policy-panel{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:var(--radius-control)!important;padding:var(--space-3)!important}
+html[data-refinement=v03] .ledger-policy-panel :is(label,h4,h5,p,ul){color:var(--muted)!important}
+html[data-refinement=v03] .ledger-policy-explanation{background:transparent!important;border:0!important;border-left:2px solid var(--line)!important;border-radius:0!important;padding:var(--space-2)!important}
+html[data-refinement=v03] .ledger-policy-explanation :is(h5,p,ul){color:var(--muted)!important}
+html[data-refinement=v03] .ledger-policy-rules{max-height:none!important;overflow:visible!important}
+@media(max-height:480px){html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading,.shift-header,.ledger-dialog-footer,.shift-footer){padding-block:var(--space-2)!important}}
+
+/* Read-only version metadata, kept outside the actionable menu groups. */
+html[data-refinement=v03] .sigub-profile-menu .sigub-app-version{border-top:1px solid var(--line);margin:0;padding:var(--space-related) var(--space-group);text-align:right;font-size:var(--type-caption);color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Export is a compact secondary action; the surrounding section gives its scope. */
+html[data-refinement=v03] .ledger-export-action{flex:none;min-height:44px;min-width:44px;padding:6px 10px;gap:4px}
+html[data-refinement=v03] .ledger-export-action svg{flex:none}
+html[data-refinement=v03] .ledger-record-export-heading{flex-wrap:nowrap}
+html[data-refinement=v03] .ledger-analytics-heading{gap:8px;min-width:0}
+html[data-refinement=v03] .ledger-analytics-heading>div{min-width:0}
+@media(max-width:360px){
+ html[data-refinement=v03] .ledger-export-action{padding-inline:8px}
+}
+
+/* R62 — live editorial strip: fixed geometry, direction and timed progress. */
+html[data-refinement=v03] .rights-note-compact{position:relative;min-height:44px;overflow:hidden}
+html[data-refinement=v03] .rights-note-compact .rights-title-track{overflow:hidden;white-space:nowrap}
+html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation-duration:320ms}
+html[data-refinement=v03] .rights-note-compact .rights-pager button{min-height:44px}
+html[data-refinement=v03] .rights-note-compact .rights-rotation{color:var(--accent)}
+html[data-refinement=v03] .rights-rotation-progress{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform-origin:left;pointer-events:none;animation:rights-rotation-progress var(--rights-rotation-ms) linear both}
+@keyframes rights-rotation-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:360px){
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{width:30px;min-width:30px}
+ html[data-refinement=v03] .rights-note-compact .rights-label{letter-spacing:-.04em}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-refinement=v03] .rights-rotation-progress{animation:none;display:none}
+}
+
+/* Feedback composition and release information use existing dialog/control tokens. */
+html[data-refinement=v03] .feedback-dialog{border:0;background:var(--paper);color:var(--ink);margin:auto;max-height:calc(100dvh - 32px);width:min(520px,calc(100vw - 24px));overflow:auto}
+.feedback-dialog::backdrop{background:rgba(0,0,0,.48)}
+.feedback-dialog :is(label,textarea,select){display:block;width:100%;box-sizing:border-box}
+.feedback-dialog label{font-weight:650;margin:var(--space-group) 0 var(--space-item)}
+.feedback-dialog :is(textarea,select){font:inherit;padding:var(--space-related);border:1px solid var(--line);background:var(--sheet);color:var(--ink);min-height:var(--control-height)}
+.feedback-dialog textarea{resize:vertical;min-height:100px}
+.feedback-dialog small,.feedback-dialog .feedback-address{font-size:var(--type-caption);color:var(--muted);overflow-wrap:anywhere}
+.feedback-dialog .feedback-address{margin:var(--space-group) 0}
+.feedback-dialog .feedback-actions{display:flex;gap:var(--space-related);flex-wrap:wrap}
+.feedback-dialog .feedback-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:var(--space-item)}
+.feedback-dialog .feedback-actions button:disabled{opacity:.45}
+.feedback-dialog [role=status]:empty{display:none}
+html[data-refinement=v03] .sigub-app-version p{padding:0;margin:0}
+html[data-refinement=v03] .sigub-app-version .version-check{min-height:32px;padding:4px 0;margin:0;font-size:var(--type-caption);color:var(--accent)}
+html[data-refinement=v03] .sigub-app-version [role=status]:empty{display:none}
+
+/* Center native top-layer dialogs on the visual viewport independently of document scrolling and scrollbar width. */
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog{
+ position:fixed;inset:auto;top:50dvh;left:50vw;transform:translate(-50%,-50%)!important;margin:0!important;width:min(520px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 24px)!important;max-width:calc(100vw - 24px)!important;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog:not([open]){display:none}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog[open]{display:block}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog>.ledger-dialog-heading{padding-inline:0!important}
+html[data-refinement=v03] dialog.ledger-dialog-panel.feedback-dialog .calculator-rate-picker{padding-block:var(--space-3)}

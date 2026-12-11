@@ -1,6 +1,6 @@
 import React from "react"
 import "@testing-library/jest-dom"
-import {fireEvent,render,screen} from "@testing-library/react"
+import {fireEvent,render,screen,within} from "@testing-library/react"
 import PublicIntro from "./PublicIntro"
 
 jest.mock("../../app/runtime",()=>({DEMO_ENABLED:true,RIGHTS_PUBLIC_ENABLED:true,RIGHTS_ENABLED:true,COMMUNITY_ENABLED:true,SERVER_COMMUNITY_ENABLED:true}))
@@ -18,9 +18,9 @@ test("both first-screen SSO entry points share the official icon, Korean CTA and
  const main=screen.getByRole("button",{name:"Google 계정으로 계속하기"})
  const header=screen.getByRole("button",{name:"Google 로그인"})
  for(const button of [main,header]){
-  expect(button.querySelector("img")).toHaveAttribute("src","/assets/google/google-g-icon.png")
-  expect(button.querySelector("img")).toHaveAttribute("alt","")
-  expect(button.querySelector("img")).toHaveAttribute("aria-hidden","true")
+  expect(within(button).getByAltText("")).toHaveAttribute("src","/assets/google/google-g-icon.png")
+  expect(within(button).getByAltText("")).toHaveAttribute("alt","")
+  expect(within(button).getByAltText("")).toHaveAttribute("aria-hidden","true")
   expect(button).toHaveAttribute("type","button")
   fireEvent.click(button)
  }
@@ -28,15 +28,15 @@ test("both first-screen SSO entry points share the official icon, Korean CTA and
  expect(header).toHaveClass("google-sso-button--icon-only")
  expect(header).not.toHaveTextContent("Google 로그인")
  expect(header).toHaveAttribute("aria-label","Google 로그인")
- expect(header.querySelector("img")).toHaveAttribute("width","28")
+ expect(within(header).getByAltText("")).toHaveAttribute("width","28")
  expect(main).toHaveClass("google-sso-button--primary")
  expect(screen.getByRole("link",{name:"시급 계산기"})).toHaveAttribute("href","/hourly-pay/")
 })
 
 test("landing preserves simulation and reuses rights carousel before it; guest opens full guide without OAuth",()=>{
  const onLogin=jest.fn()
- const {container}=render(<PublicIntro onLogin={onLogin}/>)
- const carousel=container.querySelector(".public-discovery .rights-vertical-feed")
+ render(<PublicIntro onLogin={onLogin}/>)
+ const carousel=within(screen.getByRole("region",{name:"일하는 나의 권리"})).getByRole("region",{name:"권리 가이드 순환 목록"})
  const demo=screen.getByLabelText("실제 화면 사용 시연")
  expect(carousel).toBeTruthy()
  expect(carousel.compareDocumentPosition(demo)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -64,8 +64,8 @@ test.each(["#/payroll","#/analytics","#/community/moderation","#/community/new"]
 test("guest community uses the shared workspace, active navigation, and login gate without private data",()=>{
  window.history.replaceState(null,"","/#/community")
  const onLogin=jest.fn()
- const {container}=render(<PublicIntro onLogin={onLogin}/>)
- expect(container.querySelector(".v02-workspace .v02-sidebar .v02-nav")).toBeTruthy()
+ render(<PublicIntro onLogin={onLogin}/>)
+ expect(screen.getByRole("navigation",{name:"주 메뉴"})).toBeTruthy()
  expect(screen.getByRole("link",{name:"커뮤니티"})).toHaveAttribute("aria-current","page")
  expect(screen.getByRole("link",{name:"권리 가이드"})).not.toHaveAttribute("aria-current")
  expect(screen.queryByTestId("authenticated-discussion")).not.toBeInTheDocument()

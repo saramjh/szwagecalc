@@ -1,4 +1,5 @@
 import React from "react"
+import "@testing-library/jest-dom"
 import {render,screen,fireEvent} from "@testing-library/react"
 import UpdateDialog from "./UpdateDialog"
 
@@ -10,11 +11,11 @@ test("update prompt is an accessible confirmation using shared controls",()=>{
  expect(dialog.classList.contains("ledger-confirm-panel")).toBe(true)
  expect(later.classList.contains("sigub-secondary")).toBe(true)
  expect(now.classList.contains("sigub-primary")).toBe(true)
- expect(document.activeElement).toBe(later)
+ expect(later).toHaveFocus()
  fireEvent.keyDown(later,{key:"Tab",shiftKey:true})
- expect(document.activeElement).toBe(now)
+ expect(now).toHaveFocus()
  fireEvent.keyDown(now,{key:"Tab"})
- expect(document.activeElement).toBe(later)
+ expect(later).toHaveFocus()
  fireEvent.keyDown(later,{key:"Escape"})
  expect(onLater).toHaveBeenCalledTimes(1)
  expect(onUpdate).not.toHaveBeenCalled()

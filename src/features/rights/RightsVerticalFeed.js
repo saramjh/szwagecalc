@@ -56,8 +56,8 @@ export default function RightsVerticalFeed({onOpenArticle}){
    <button type="button" aria-label="이전 권리 가이드" onClick={()=>manual(-1)}><ChevronUp size={18}/></button>
    <button type="button" aria-label="다음 권리 가이드" onClick={()=>manual(1)}><ChevronDown size={18}/></button>
   </div></div>
-  <div className="rights-feed-viewport" ref={viewport} onTouchStart={e=>{touchStart.current=e.touches[0].clientY;setPaused(true)}} onTouchEnd={e=>{if(touchStart.current===null)return;const distance=touchStart.current-e.changedTouches[0].clientY;touchStart.current=null;if(Math.abs(distance)>30)manual(distance>0?1:-1)}} onTouchCancel={()=>{touchStart.current=null}}>
-   <div className="rights-feed-track" data-direction={direction} data-moving={direction!==0?"true":"false"} aria-live="off">
+  <div data-testid="rights-feed-viewport" className="rights-feed-viewport" ref={viewport} onTouchStart={e=>{touchStart.current=e.touches[0].clientY;setPaused(true)}} onTouchEnd={e=>{if(touchStart.current===null)return;const distance=touchStart.current-e.changedTouches[0].clientY;touchStart.current=null;if(Math.abs(distance)>30)manual(distance>0?1:-1)}} onTouchCancel={()=>{touchStart.current=null}}>
+   <div data-testid="rights-feed-track" className="rights-feed-track" data-direction={direction} data-moving={direction!==0?"true":"false"} aria-live="off">
     {items.map((tip,i)=>{const visibleRow=i>=1&&i<=count;return <a key={tip.id} href={"#/rights/"+tip.id} className="rights-feed-entry" data-guide-id={tip.id} aria-hidden={!visibleRow||undefined} tabIndex={visibleRow?0:-1} title={tip.headline} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPaused(true);onOpenArticle(tip.id)}}>
       <span className="rights-feed-copy"><span className="rights-feed-category">{tip.category}</span><strong>{tip.headline}</strong></span><ArrowUpRight size={17} aria-hidden="true"/>
      </a>})}

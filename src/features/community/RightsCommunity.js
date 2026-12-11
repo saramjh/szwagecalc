@@ -33,7 +33,7 @@ export function CommunityComposer({kind,onSubmit,onCancel,initialTopic="",server
   catch(e){setError(e?.code==="BLOCKWORD"?"등록할 수 없는 표현이 포함되어 있습니다. 내용을 수정해 주세요.":"저장 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도하면 중복 저장을 방지합니다.")}
   finally{submitting.current=false;setBusy(false)}
  }
- return <form className="rights-compose ledger-section" onSubmit={submit}>
+ return <form className="rights-compose ledger-section" aria-label="커뮤니티 글 작성" onSubmit={submit}>
   <h2>{replyTo?replyTo+"에게 답글 작성":question?"익명 질문 작성":kind==="answer"?"익명 답변 작성":"익명 댓글 작성"}</h2>
   <p className="rights-community-meta">{server?(qa?"로컬 검증 · 가상 계정 데이터만 저장합니다. 즉시 표시됩니다.":"등록하면 커뮤니티에 즉시 게시됩니다. 다른 이용자에게는 익명으로 표시되며, 신고·안전 관리를 위해 운영자가 작성 계정을 확인할 수 있습니다."):"가상 미리보기 · 입력 내용은 현재 장부 세션의 메모리에만 남으며, 새로고침하면 사라집니다. 실제 게시되지 않습니다."}</p>
   {question&&<><label>주제<select disabled={busy} value={topic} onChange={e=>{setTopic(e.target.value);setConfirmed(false);setError("")}}>{topics.map(t=><option key={t}>{t}</option>)}</select></label><label>제목<input disabled={busy} value={title} onChange={e=>{setTitle(e.target.value);setConfirmed(false);setError("")}} required maxLength={100} placeholder="어떤 점이 궁금한가요?"/></label></>}

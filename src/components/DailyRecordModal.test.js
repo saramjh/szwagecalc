@@ -54,7 +54,7 @@ test('shift across midnight is identified as next day and records start date',as
   fireEvent.change(start,{target:{value:'23:00'}})
   fireEvent.change(end,{target:{value:'02:00'}})
   expect(await screen.findByText('퇴근 시간은 다음 날입니다.')).toBeTruthy()
-  await waitFor(()=>expect(screen.getByDisplayValue('10,320원')).toBeTruthy())
+   expect(await screen.findByDisplayValue('10,320원')).toBeTruthy()
   fireEvent.click(screen.getByText('저장'))
   await waitFor(()=>expect(mockInsert).toHaveBeenCalledTimes(1))
   const saved=mockInsert.mock.calls[0][0][0]

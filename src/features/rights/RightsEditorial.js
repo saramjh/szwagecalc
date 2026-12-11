@@ -60,7 +60,7 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
  const ordered=showFeature?slice.filter(t=>t.id!==daily?.id):slice
  const unfiltered=category==="전체"&&!caseOnly&&!query.trim()
  const renderStory=(t,featured=false)=>{
-  return <EditorialRouteLink key={t.id} publicLinks={publicLinks} navigate={navigate} route={"rights/"+t.id} data-article-id={t.id} className={featured?"editorial-story editorial-feature":"editorial-story"}>
+  return <EditorialRouteLink key={t.id} publicLinks={publicLinks} navigate={navigate} route={"rights/"+t.id} data-article-id={t.id} data-testid="rights-story" className={featured?"editorial-story editorial-feature":"editorial-story"}>
        <div className="editorial-index-copy">
         <small><span className="editorial-category">{t.category}</span>{t.category!==t.topic&&<span aria-hidden="true"> / </span>}<span className="editorial-topic" hidden={t.category===t.topic}>{t.topic}</span>{t.case&&<span className="editorial-case-type"> · {t.case.type||(t.case.reference.startsWith("대법원")?"판례":"공식 사례")}</span>}</small>
         <strong>{t.headline}</strong><p>{featured?t.detail.split(/(?<=\.)\s/)[0]:t.detail}</p>
@@ -83,7 +83,7 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
    {showFeature&&daily&&<section className="editorial-headline" aria-labelledby="rights-headline-heading"><h2 id="rights-headline-heading">{category==="전체"?"전체 헤드라인":category+" 헤드라인"}</h2><div className="editorial-shelf editorial-shelf-featured">{renderStory(daily,true)}</div></section>}
    {(publicLinks||guest)&&<AcquisitionCta profile={indexProfile} placement="guide-index" onStart={onStart} currentPath="/rights/"/>}
    {results.length>0&&<h2 className="editorial-list-heading">{query.trim()?"검색 결과":"아티클"}</h2>}
-   <div className="rights-article-index editorial-shelf">{ordered.map(t=>renderStory(t))}
+   <div className="rights-article-index editorial-shelf" data-testid="rights-article-list">{ordered.map(t=>renderStory(t))}
    {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);resetPage();searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div><RightsPagination page={currentPage} total={totalPages} publicLinks={publicLinks&&unfiltered} onChange={changePage}/></section>
 }
 

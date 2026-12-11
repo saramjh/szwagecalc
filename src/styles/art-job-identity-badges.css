@@ -1,0 +1,128 @@
+
+/* R29: visual identity without false affordances. Passive labels have no
+   button border, elevation, hover or press behavior. The chosen job color
+   belongs to the mark; neutral text keeps its contrast in both themes. */
+html[data-refinement=v03] .job-identity-label{
+ display:inline-flex;align-items:center;gap:var(--space-2);max-width:100%;min-width:0;
+ background:color-mix(in srgb,var(--job-identity-color) 8%,var(--sheet));
+ color:var(--ink);padding:var(--space-1) var(--space-2);
+ border:0;border-radius:var(--radius-inset);font-size:var(--type-label);
+ font-weight:550;line-height:1.5;vertical-align:middle;cursor:inherit;
+}
+html[data-refinement=v03] .job-identity-label>span{min-width:0;overflow-wrap:anywhere}
+html[data-refinement=v03] .job-identity-mark{
+ display:block;flex:0 0 4px;width:4px;height:16px;
+ background:var(--job-identity-color);border-radius:2px;
+ outline:1px solid color-mix(in srgb,var(--ink) 18%,transparent);outline-offset:-1px;
+}
+html[data-refinement=v03] .statement-entry-job{min-width:0}
+html[data-refinement=v03] .ledger-record-list .job-identity-label{margin-bottom:var(--space-2)}
+html[data-refinement=v03] button.job-identity-choice{
+ display:inline-flex;align-items:center;justify-content:flex-start;gap:var(--space-2);
+ min-height:44px;max-width:100%;padding:var(--space-2) var(--space-3)!important;
+ border:1px solid var(--line)!important;border-radius:var(--radius-control)!important;
+ background:var(--sheet)!important;color:var(--ink)!important;box-shadow:none!important;
+ font-size:var(--type-label);font-weight:550;text-align:left;overflow-wrap:anywhere;
+}
+html[data-refinement=v03] button.job-identity-choice[aria-pressed=true]{
+ border-color:var(--accent)!important;background:var(--tint)!important;color:var(--ink)!important;font-weight:650;
+}
+html[data-refinement=v03] button.job-identity-choice[aria-pressed=true]::after{
+ content:"✓";color:var(--accent);margin-left:auto;font-size:var(--type-label);
+}
+html[data-refinement=v03] .guide-quick .guide-start{gap:var(--space-3);padding:var(--space-4) 0}
+html[data-refinement=v03] .guide-start-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+html[data-refinement=v03] .guide-start-heading h3{margin:0}
+html[data-refinement=v03] .guide-demo-toggle{display:flex;gap:var(--space-2);align-items:center}
+html[data-refinement=v03] .guide-quick .guide-topic{padding:var(--space-4) 0;gap:var(--space-3)}
+html[data-refinement=v03] .guide-quick .guide-topic h3{margin:0 0 var(--space-2);font-size:var(--type-section)}
+html[data-refinement=v03] .guide-steps{display:grid;gap:var(--space-1);list-style:disc;padding-left:1.1em;margin:0;font-size:var(--type-label);line-height:1.6;color:var(--ink)}
+html[data-refinement=v03] .guide-steps li::marker{color:var(--accent)}
+html[data-refinement=v03] .guide-quick .guide-note{font-size:var(--type-caption);line-height:1.6;color:var(--muted);margin:var(--space-2) 0 0}
+html[data-refinement=v03] .guide-topic-detail{margin-top:var(--space-1);max-width:100%;color:var(--muted)}
+html[data-refinement=v03] .guide-topic-detail summary{min-height:32px;display:flex;align-items:center;gap:var(--space-1);font-size:var(--type-label);cursor:pointer;color:var(--accent);font-weight:550}
+html[data-refinement=v03] .guide-topic-detail summary::after{content:"+"}
+html[data-refinement=v03] .guide-topic-detail[open] summary::after{content:"−"}
+html[data-refinement=v03] .guide-quick .guide-topic-detail p{font-size:var(--type-label);line-height:1.65}
+html[data-refinement=v03] .guide-quick .guide-actions{padding-top:0;margin-top:var(--space-3);gap:var(--space-2)}
+html[data-refinement=v03] .guide-quick .guide-actions button{min-height:44px;padding:var(--space-2) var(--space-3);font-size:var(--type-label)}
+@media(max-width:700px){html[data-refinement=v03] .guide-quick .guide-topic{gap:var(--space-2)}}
+
+/* Shared job identity roles, including the analytical and weekly views. */
+html[data-refinement=v03] .job-identity-plain{background:none;padding:0;border:0}
+html[data-refinement=v03] .job-chart-row>div:first-child{grid-template-columns:minmax(0,1fr) auto auto}
+html[data-refinement=v03] .job-chart-row .job-identity-label>span{font-size:var(--type-label);color:var(--ink);font-weight:600}
+html[data-refinement=v03] .job-chart-row .job-identity-mark{width:4px;height:16px;outline-offset:-1px}
+html[data-refinement=v03] .shift-job-options .job-identity-choice{width:100%;min-height:44px}
+html[data-refinement=v03] .shift-total .job-identity-label{color:var(--brand-on-forest-muted);font-size:var(--type-caption)}
+html[data-refinement=v03] .shift-total .job-identity-mark{height:12px}
+html[data-refinement=v03] .job-ledger-entry .job-identity-label{font-size:var(--type-body)}
+/* Achievement collection: restrained commemorative seals, not a scoreboard. */
+html[data-refinement=v03] .achievements-page{min-width:0;display:grid;gap:var(--space-5)}
+html[data-refinement=v03] .achievement-back{display:inline-flex;align-items:center;justify-self:start;gap:6px;color:var(--accent);font-size:var(--type-label);min-height:36px}
+html[data-refinement=v03] .achievement-masthead{padding-bottom:var(--space-4);border-bottom:2px solid var(--ink)}
+html[data-refinement=v03] .achievement-masthead>div>span{color:var(--accent);font-size:var(--type-meta);font-weight:650}
+html[data-refinement=v03] .achievement-masthead h1{font-size:clamp(1.875rem,3.4vw,3rem);line-height:1.2;letter-spacing:-.055em;font-weight:750;margin:8px 0}
+html[data-refinement=v03] .achievement-masthead h1 span{color:var(--accent)}
+html[data-refinement=v03] .achievement-masthead p{font-size:var(--type-label);line-height:1.5;color:var(--muted)}
+html[data-refinement=v03] .achievement-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:end;gap:24px;background:var(--brand-forest);color:var(--brand-on-forest);border-radius:var(--radius-panel);padding:var(--space-panel)}
+html[data-refinement=v03] .achievement-overview>div:first-child{display:grid;gap:8px}
+html[data-refinement=v03] .achievement-overview span,html[data-refinement=v03] .achievement-overview p{font-size:var(--type-label);color:var(--brand-on-forest-muted)}
+html[data-refinement=v03] .achievement-overview strong{font-size:clamp(2.25rem,5vw,3.5rem);line-height:1;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+html[data-refinement=v03] .achievement-overview strong small{font-size:var(--type-section);font-weight:500;color:var(--brand-on-forest-muted)}
+html[data-refinement=v03] .achievement-track,html[data-refinement=v03] .achievement-small-track{height:4px;background:var(--brand-forest-rule);border-radius:2px;overflow:hidden}
+html[data-refinement=v03] .achievement-track i,html[data-refinement=v03] .achievement-small-track i{display:block;height:100%;background:var(--brand-on-forest);transition:width var(--motion-release) var(--ease-settle)}
+html[data-refinement=v03] .achievement-overview p{margin:8px 0 0;line-height:1.5}
+html[data-refinement=v03] .achievement-filter{display:flex;gap:20px;border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .achievement-filter button{min-height:40px;color:var(--muted);font-size:var(--type-label);border-bottom:2px solid transparent}
+html[data-refinement=v03] .achievement-filter button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:700}
+html[data-refinement=v03] .achievement-group h2{font-size:var(--type-section);letter-spacing:-.025em;font-weight:700;margin:0 0 12px}
+html[data-refinement=v03] .achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+html[data-refinement=v03] .achievement-item{min-width:0;display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:16px;border-top:1px solid var(--line);padding:16px 0}
+html[data-refinement=v03] .achievement-seal{position:relative;display:grid;place-items:center;width:68px;height:76px;color:var(--muted)}
+html[data-refinement=v03] .achievement-seal>svg{position:absolute;inset:0;width:100%;height:100%}
+html[data-refinement=v03] .achievement-seal>span{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.045em;transform:translateY(-4px)}
+html[data-refinement=v03] .achievement-seal.is-earned{color:var(--accent)}
+html[data-refinement=v03] .achievement-seal>i{position:absolute;right:0;bottom:6px;border:2px solid var(--paper);background:var(--accent);color:var(--accent-ink);border-radius:50%;display:grid;place-items:center;width:20px;height:20px}
+html[data-refinement=v03] .achievement-item h3{font-size:var(--type-body);font-weight:700;letter-spacing:-.02em;line-height:1.4}
+html[data-refinement=v03] .achievement-item p{font-size:var(--type-caption);line-height:1.5;color:var(--muted);margin:4px 0}
+html[data-refinement=v03] .achievement-meta{display:flex;align-items:center;gap:4px;font-size:var(--type-meta);color:var(--muted);font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .achievement-item[data-earned=true] .achievement-meta{color:var(--accent);font-weight:650}
+html[data-refinement=v03] .achievement-small-track{margin-top:6px;background:var(--line);max-width:120px}
+html[data-refinement=v03] .achievement-small-track i{background:var(--accent)}
+html[data-refinement=v03] .achievement-footnote{border-top:1px solid var(--line);padding-top:var(--space-4);display:grid;gap:12px}
+html[data-refinement=v03] .achievement-footnote p{font-size:var(--type-caption);line-height:1.6;color:var(--muted)}
+html[data-refinement=v03] .achievement-footnote button{display:flex;align-items:center;gap:6px;color:var(--accent);justify-self:start;min-height:40px;font-weight:650;font-size:var(--type-label)}
+@media(max-width:700px){html[data-refinement=v03] .achievement-grid{grid-template-columns:1fr}html[data-refinement=v03] .achievement-overview{grid-template-columns:minmax(0,1fr);gap:16px}html[data-refinement=v03] .achievement-item{grid-template-columns:56px minmax(0,1fr);gap:12px;padding:12px 0}html[data-refinement=v03] .achievement-seal{width:56px;height:64px}}
+@media(prefers-reduced-motion:reduce){html[data-refinement=v03] :is(.achievement-track,.achievement-small-track) i{transition:none}}
+
+/* R34: role-specific management and achievement surfaces. */
+html[data-refinement=v03] .ledger-job-editor[data-job-view=list] .ledger-dialog-body{padding-block:var(--space-2)!important}
+html[data-refinement=v03] .job-management-index .job-index-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);min-height:var(--space-14);width:100%;padding:var(--space-3) 0;text-align:left;color:var(--ink)}
+html[data-refinement=v03] .job-index-row:hover{background:var(--soft)}
+html[data-refinement=v03] .job-index-row .job-identity-label{font-size:var(--type-body);font-weight:650;min-width:0;overflow-wrap:anywhere;white-space:normal}
+html[data-refinement=v03] .job-index-meta{font-size:var(--type-label);color:var(--muted);text-align:right;display:grid;gap:var(--space-1)}
+html[data-refinement=v03] .job-index-row>svg{color:var(--muted);flex-shrink:0}
+html[data-refinement=v03] .job-index-footer .job-add-action{display:flex;align-items:center;justify-content:center;gap:var(--space-2);width:100%;min-height:var(--control-height);background:var(--accent);color:var(--accent-ink)}
+html[data-refinement=v03] .job-delete-section{border-top:1px solid var(--line);padding-top:var(--space-3)}
+html[data-refinement=v03] .job-delete-action{display:flex;align-items:center;gap:var(--space-2);color:var(--notice-error);min-height:var(--control-height);font-size:var(--type-label)}
+html.dark[data-refinement=v03] .job-delete-action{color:#e6a49a}
+html[data-refinement=v03] .job-delete-action:disabled{opacity:.5}
+html[data-refinement=v03] .job-delete-section p{font-size:var(--type-caption);color:var(--muted)}
+html[data-refinement=v03] .rate-sheet-body{display:grid;gap:var(--space-4)}
+html[data-refinement=v03] .rate-job-context{display:grid;gap:var(--space-2)}
+html[data-refinement=v03] .rate-job-context>label,.rate-date-row>label{font-size:var(--type-label)}
+html[data-refinement=v03] .rate-job-select{position:relative;display:flex;align-items:center}
+html[data-refinement=v03] .rate-job-select .job-identity-mark{position:absolute;left:var(--space-3);pointer-events:none}
+html[data-refinement=v03] .rate-job-select select{min-height:var(--control-height);width:100%;padding-left:var(--space-8)!important;background:var(--sheet)!important;border:1px solid var(--line);color:var(--ink);font-weight:600}
+html[data-refinement=v03] .rate-amount-editor{display:grid;justify-items:center;gap:var(--space-1);padding:var(--space-5) var(--space-3);background:var(--soft);border-radius:var(--radius-control);min-width:0}
+html[data-refinement=v03] .rate-amount-editor>label,.rate-unit{font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rate-amount-line{display:flex;align-items:baseline;justify-content:center;gap:var(--space-1);width:100%;min-width:0}
+html[data-refinement=v03] .ledger-rate-editor .rate-amount-line input{width:calc(var(--rate-amount-length,6)*.6em + .25em);max-width:calc(100% - 2rem);min-width:0;box-sizing:content-box;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;color:var(--ink)!important;text-align:right;font-size:clamp(1.75rem,6vw,2.5rem)!important;letter-spacing:-.055em;line-height:1.3;font-weight:750;padding:var(--space-1) 0!important;outline-offset:2px;font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .rate-amount-line input:focus{border-bottom-color:var(--accent)!important}
+html[data-refinement=v03] .rate-amount-line>span{font-weight:650;font-size:var(--type-section)}
+html[data-refinement=v03] .rate-amount-editor p{font-size:var(--type-caption);color:var(--muted);text-align:center}
+html[data-refinement=v03] .rate-date-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-width:0}
+html[data-refinement=v03] .rate-date-row input{width:auto;max-width:65%;min-width:0;min-height:var(--control-height);font-size:var(--type-control);background:var(--sheet)!important;border:1px solid var(--line)}
+html[data-refinement=v03] .rate-minimum{font-size:var(--type-caption);line-height:var(--leading-label);color:var(--muted);margin:0}
+html[data-refinement=v03] .rate-minimum-warning{border-left:3px solid var(--notice-error);padding-left:var(--space-2);color:var(--ink)}

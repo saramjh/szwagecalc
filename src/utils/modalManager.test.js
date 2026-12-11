@@ -1,5 +1,5 @@
 import React from "react"
-import {render,fireEvent} from "@testing-library/react"
+import {render,fireEvent,screen} from "@testing-library/react"
 import {modalManager,useModalManager} from "./modalManager"
 function Probe({id}){
  const {openModal,closeModal}=useModalManager()
@@ -7,13 +7,13 @@ function Probe({id}){
 }
 beforeEach(()=>modalManager.resetAllModals())
 test("duplicate open, unopened close, and nested modal ownership",()=>{
- const {getByText,unmount}=render(<><Probe id="a"/><Probe id="b"/></>)
- fireEvent.click(getByText("a open"));fireEvent.click(getByText("a open"))
- fireEvent.click(getByText("b close"))
+ const {unmount}=render(<><Probe id="a"/><Probe id="b"/></>)
+ fireEvent.click(screen.getByText("a open"));fireEvent.click(screen.getByText("a open"))
+ fireEvent.click(screen.getByText("b close"))
  expect(modalManager.getActiveModals()).toBe(1)
  expect(document.body.classList.contains("modal-open")).toBe(true)
- fireEvent.click(getByText("b open"));expect(modalManager.getActiveModals()).toBe(2)
- fireEvent.click(getByText("a close"));expect(modalManager.getActiveModals()).toBe(1)
+ fireEvent.click(screen.getByText("b open"));expect(modalManager.getActiveModals()).toBe(2)
+ fireEvent.click(screen.getByText("a close"));expect(modalManager.getActiveModals()).toBe(1)
  unmount();expect(modalManager.getActiveModals()).toBe(0)
  expect(document.body.classList.contains("modal-open")).toBe(false)
 })

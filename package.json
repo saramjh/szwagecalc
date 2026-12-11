@@ -27,6 +27,7 @@
 		"start": "BROWSER=none craco start",
 		"build": "craco build",
 		"test": "craco test",
+		"lint": "eslint src --ext .js,.jsx --max-warnings 0",
 		"eject": "react-scripts eject",
 		"tailwind:init": "npx tailwindcss init -p",
 		"build:prod": "PUBLIC_URL=/ npm run build",

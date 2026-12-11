@@ -1,0 +1,89 @@
+
+/* Exact-minute keyboard input and optional native picker. */
+html[data-refinement=v03] .sigub-clock-input{min-width:0;display:grid;gap:var(--space-1);margin-top:var(--space-1)}
+html[data-refinement=v03] .sigub-clock-line{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--sheet);min-width:0}
+html[data-refinement=v03] .sigub-clock-line:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+html[data-refinement=v03] .sigub-clock-line input{min-width:0;width:100%;min-height:44px;border:0!important;box-shadow:none!important;outline:none;padding:6px var(--space-2);font-size:var(--type-body);letter-spacing:.03em;font-variant-numeric:tabular-nums;background:transparent!important}
+html[data-refinement=v03] .sigub-clock-line button{display:grid;place-items:center;min-height:44px;color:var(--muted)}
+html[data-refinement=v03] .sigub-clock-picker{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1)}
+html[data-refinement=v03] .sigub-clock-picker input{min-width:0;max-width:100%;min-height:44px;font-size:var(--type-body)}
+html[data-refinement=v03] .sigub-clock-picker button{min-height:44px;padding:var(--space-1) var(--space-2)}
+html[data-refinement=v03] .sigub-clock-input small{font-size:var(--type-caption);color:#a64b42}
+html.dark[data-refinement=v03] .sigub-clock-input small{color:#e6a49a}
+
+/* Reports are document-flow pages, not overlays. Shared domain components
+   retain their calculations, filtering and export actions. */
+html[data-refinement=v03] .v03-route-content{min-width:0}
+html[data-refinement=v03] .v03-route-content[hidden]{display:none}
+html[data-refinement=v03] .v03-route-page{min-width:0;color:var(--ink);animation:rights-in 180ms var(--v02-motion)}
+html[data-refinement=v03] .payroll-page .payroll-panel{width:100%;max-width:none!important;max-height:none!important;overflow:visible!important;border:0;background:transparent;box-shadow:none;margin:0}
+html[data-refinement=v03] .payroll-page .payroll-body{overflow:visible;flex:initial;padding:var(--space-3) 0}
+html[data-refinement=v03] .payroll-page .payroll-header{padding:6px 0 var(--space-3)}
+html[data-refinement=v03] .payroll-page .payroll-header h2{font-size:clamp(19px,5vw,26px)}
+html[data-refinement=v03] .analytics-page-panel{min-width:0}
+html[data-refinement=v03] .analytics-page .analytics-header{padding:6px 0 var(--space-3);overflow:hidden}
+html[data-refinement=v03] .analytics-page .analytics-header h2{color:var(--ink)}
+html[data-refinement=v03] .analytics-page .analytics-header>div:first-child{display:none}
+html[data-refinement=v03] .analytics-page .analytics-header>div:nth-child(2){color:var(--ink)}
+html[data-refinement=v03] .analytics-page .analytics-period,html[data-refinement=v03] .analytics-page .analytics-tabs{background:transparent;padding-inline:0}
+html[data-refinement=v03] .analytics-page .analytics-period>div,html[data-refinement=v03] .analytics-page .analytics-tabs>div{flex-wrap:wrap;overflow:visible;gap:var(--space-1)}
+html[data-refinement=v03] .analytics-page .analytics-page-content{padding-inline:0;min-width:0}
+html[data-refinement=v03] .analytics-page .analytics-footer{padding-inline:0;background:transparent}
+html[data-refinement=v03] .rights-article-page{max-width:720px;margin:0 auto;padding:var(--space-2) 0 var(--space-6)}
+html[data-refinement=v03] .rights-breadcrumb{display:flex;align-items:center;gap:var(--space-2);font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rights-breadcrumb :is(button,a){display:flex;align-items:center;gap:3px;min-height:44px}
+html[data-refinement=v03] .rights-article-page h1{font-size:clamp(23px,5vw,32px);line-height:1.35;letter-spacing:-.035em;font-weight:700;margin:var(--space-3) 0 var(--space-5)}
+html[data-refinement=v03] .rights-article-page h2{font-size:var(--type-section);line-height:1.4;font-weight:650;margin:26px 0 var(--space-2)}
+html[data-refinement=v03] .rights-article-page p{font-size:var(--type-body);line-height:1.8;overflow-wrap:anywhere;word-break:keep-all}
+html[data-refinement=v03] .rights-article-page .rights-editorial-note,html[data-refinement=v03] .rights-article-page small{font-size:var(--type-label);color:var(--muted)}
+html[data-refinement=v03] .rights-article-sources{display:grid;gap:var(--space-1);margin-bottom:var(--space-4)}
+html[data-refinement=v03] .rights-article-sources a{display:flex;align-items:center;gap:5px;min-height:36px;color:var(--accent);font-size:var(--type-body);overflow-wrap:anywhere}
+html[data-refinement=v03] .rights-discussion-placeholder{border-top:1px solid var(--line);margin-top:var(--space-7)}
+html[data-refinement=v03] .rights-article-next{display:flex;justify-content:space-between;gap:var(--space-2);border-top:1px solid var(--line);margin-top:var(--space-6)}
+html[data-refinement=v03] .rights-article-next :is(button,a){display:flex;align-items:center;gap:var(--space-1);min-height:44px;font-size:var(--type-control);color:var(--accent)}
+html[data-refinement=v03] .rights-article-index{display:grid;margin-top:var(--space-4)}
+html[data-refinement=v03] .rights-article-index :is(button,a){display:grid;grid-template-columns:1fr auto;text-align:left;gap:var(--space-1);border-bottom:1px solid var(--line);padding:14px 0}
+html[data-refinement=v03] .rights-article-index :is(button,a) small{grid-column:1/-1}
+
+/* Keep the established top-right management entry. No redundant fourth tab. */
+html[data-refinement=v03] .sigub-preview-account{display:flex;align-items:center;gap:10px;min-width:0}
+html[data-refinement=v03] .sigub-profile{position:relative;flex-shrink:0}
+html[data-refinement=v03] .sigub-profile-trigger{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);transition:transform 240ms var(--v02-motion)}
+html[data-refinement=v03] .sigub-profile-trigger:active{transform:scale(.94)}
+html[data-refinement=v03] .sigub-avatar{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--tint);color:var(--accent);overflow:hidden}
+html[data-refinement=v03] .sigub-avatar img{width:100%;height:100%;object-fit:cover}
+html[data-refinement=v03] .sigub-profile-menu{position:absolute;top:calc(100% + 4px);right:0;width:min(248px,calc(100vw - 24px));max-height:calc(100dvh - 66px);overflow:auto;overscroll-behavior:contain;z-index:60;padding:var(--space-1);background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 36px #0002;animation:rights-in 180ms var(--v02-motion)}
+html[data-refinement=v03] .sigub-profile-identity{display:grid;gap:var(--space-1);padding:var(--space-3);border-bottom:1px solid var(--line);margin-bottom:0}
+html[data-refinement=v03] .sigub-profile-identity strong{font-size:var(--type-body);overflow-wrap:anywhere}
+html[data-refinement=v03] .sigub-profile-identity small{font-size:var(--type-caption);color:var(--muted)}
+html[data-refinement=v03] .sigub-profile-menu button{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);min-height:var(--control-height);width:100%;font-size:var(--type-control);text-align:left;border-radius:var(--control-radius)}
+html[data-refinement=v03] .sigub-profile-menu button:hover{background:var(--soft)}
+html[data-refinement=v03] .sigub-profile-menu button:focus-visible,html[data-refinement=v03] .sigub-profile-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-refinement=v03] .sigub-profile-menu p{font-size:var(--type-caption);color:var(--muted);padding:var(--space-2)}
+html[data-refinement=v03] .sigub-profile-logout{color:var(--muted)}
+html.dark[data-refinement=v03] .sigub-profile-logout{color:var(--muted)}
+html[data-refinement=v03] .v02-nav :is(button,a):last-child{margin-top:0}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-refinement=v03] .sigub-header-inner{padding-block:var(--space-1)}
+ html[data-refinement=v03] .sigub-preview-account{gap:2px}
+}
+html[data-refinement=v03] .rights-case{border-left:2px solid var(--accent);padding:var(--space-1) 0 var(--space-1) var(--space-3);display:grid;gap:6px}
+html[data-refinement=v03] .rights-case h3{font-size:var(--type-body);font-weight:650}
+html[data-refinement=v03] .rights-case a{display:flex;gap:var(--space-1);align-items:center;color:var(--accent);min-height:44px;font-size:var(--type-control)}
+
+/* Rights search lives only in the secondary editorial index, never on the ledger. */
+html[data-refinement=v03] .rights-search{margin-top:18px;display:grid;gap:var(--space-2);min-width:0}
+html[data-refinement=v03] .rights-search label{font-size:var(--type-control);font-weight:600;color:var(--ink)}
+html[data-refinement=v03] .rights-search-field{display:flex;align-items:center;gap:var(--space-2);min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:0 0 0 var(--space-3);color:var(--muted)}
+html[data-refinement=v03] .rights-search-field:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+html[data-refinement=v03] .rights-search-field>svg{flex:none}
+html[data-refinement=v03] .rights-search-field input{flex:1;min-width:0;width:100%;min-height:46px;font-size:var(--type-body);background:transparent;border:0;outline:none;box-shadow:none;color:var(--ink);padding:6px var(--space-2) 6px 0}
+html[data-refinement=v03] .rights-search-field input::-webkit-search-cancel-button{display:none}
+html[data-refinement=v03] .rights-search-field button{display:grid;place-items:center;width:44px;min-height:44px;flex:none}
+html[data-refinement=v03] .rights-search .rights-search-count{font-size:var(--type-label);color:var(--muted);line-height:1.4}
+html[data-refinement=v03] .rights-search+.rights-article-index{margin-top:var(--space-1)}
+html[data-refinement=v03] .rights-article-index :is(button,a) span{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+html[data-refinement=v03] .rights-search-empty{padding:22px 0}
+html[data-refinement=v03] .rights-search-empty p{font-size:var(--type-control);color:var(--muted);margin-top:6px}
+html[data-refinement=v03] .rights-search-empty button{display:inline-flex;min-height:44px;align-items:center;color:var(--accent);border:0;padding:var(--space-1) 0}

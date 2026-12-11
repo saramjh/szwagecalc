@@ -1,0 +1,71 @@
+
+/* R87: private badge families; shapes distinguish even unearned seals. */
+html[data-refinement=v03] .achievement-group h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+html[data-refinement=v03] .achievement-group-count{font-size:var(--type-meta);font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-refinement=v03] .achievement-meta small{font:inherit;white-space:nowrap}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=record]{color:#396d80}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=journey]{color:#497567}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=long],html[data-refinement=v03] .achievement-seal.is-earned[data-family=care]{color:#856923}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=habit]{color:#6f5794}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=return]{color:#9b5d47}
+html[data-refinement=v03] .achievement-seal.is-earned[data-family=clock]{color:var(--accent)}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=record]{color:#91c5d5}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=journey]{color:#a0d0b8}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=long],html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=care]{color:#d7bc79}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=habit]{color:#c4b0e5}
+html.dark[data-refinement=v03] .achievement-seal.is-earned[data-family=return]{color:#e3ad97}
+html[data-refinement=v03] .achievement-toast-content>.achievement-seal.is-earned{color:var(--seal-on-forest)}
+
+/* Public tool discovery: accessible real links, never a keyword-only block. */
+html[data-refinement=v03] .public-seo-links{grid-column:1/-1;border-top:1px solid var(--line);padding:20px 0 4px;min-width:0}
+html[data-refinement=v03] .public-seo-links h2{font-size:var(--type-section);font-weight:700;margin-bottom:10px}
+html[data-refinement=v03] .public-seo-links>div{display:flex;gap:8px 12px;flex-wrap:wrap}
+html[data-refinement=v03] .public-seo-links a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--accent);font-size:var(--type-label);font-weight:600;text-decoration:none}
+html[data-refinement=v03] .public-seo-links a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* R102: share is a header action, and expanded exact values retain the chart's quantitative scale. */
+html[data-refinement=v03] .analytics-page .analytics-header>.analytics-header-actions{display:flex;align-items:center;gap:var(--space-2);flex-shrink:0}
+html[data-refinement=v03] .analytics-page .chart-data .chart-data-bars{display:grid;gap:var(--space-3);margin:0;padding:var(--space-2) 0 var(--space-3)}
+html[data-refinement=v03] .analytics-page .chart-data .chart-data-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px var(--space-2);align-items:center;padding:0}
+html[data-refinement=v03] .analytics-page .chart-data-row dt{min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+html[data-refinement=v03] .analytics-page .chart-data-row dd{font-variant-numeric:tabular-nums;font-weight:650;text-align:right;max-width:100%;overflow-wrap:anywhere}
+html[data-refinement=v03] .analytics-page .chart-data-track{grid-column:1/-1;height:8px;border-radius:var(--radius-control);background:var(--soft);overflow:hidden}
+html[data-refinement=v03] .analytics-page .chart-data-track>span{display:block;height:100%;background:var(--accent);border-radius:inherit}
+html[data-refinement=v03] dialog.ledger-dialog-panel.work-share-dialog{width:min(760px,calc(100vw - 24px))}
+html[data-refinement=v03] .work-share-content{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);align-items:start;gap:var(--space-5);padding-top:var(--space-4)}
+html[data-refinement=v03] .work-share-content canvas{width:100%;height:auto;display:block;border-radius:var(--radius-control);border:1px solid var(--line)}
+html[data-refinement=v03] .work-share-controls{display:grid;gap:var(--space-3);justify-items:start;min-width:0}
+html[data-refinement=v03] .work-share-controls h3{font-size:var(--type-section);font-weight:650;color:var(--ink);margin:0}
+html[data-refinement=v03] .work-share-controls :is(p,small){font-size:var(--type-caption);color:var(--muted);line-height:1.6;margin:0}
+html[data-refinement=v03] .work-share-controls button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-item)}
+html[data-refinement=v03] .work-share-controls button:disabled{opacity:.45}
+@media(max-width:700px){html[data-refinement=v03] .work-share-content{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}html[data-refinement=v03] .work-share-content canvas{max-width:280px;justify-self:center}html[data-refinement=v03] .work-share-controls button{width:100%}}
+
+/* Paired charts share grid rows, not independently sized cards. The mode switch is part of the heading. */
+html[data-refinement=v03] .analytics-visuals .chart-caption-title{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-width:0;flex-wrap:wrap}
+html[data-refinement=v03] .analytics-visuals .chart-caption-title h3{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+html[data-refinement=v03] .analytics-visuals .chart-caption-title .chart-mode{margin:0;flex-shrink:0}
+html[data-refinement=v03] .analytics-visuals .chart-caption-title .chart-mode button{min-height:32px;white-space:nowrap;padding:4px 8px}
+html[data-refinement=v03] .analytics-visuals .chart-reading small{min-height:1.45em;line-height:1.45}
+@media(min-width:901px){
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto auto;gap:0 var(--space-section);align-items:stretch}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair>.visual-chart{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;min-width:0}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-caption-title{min-height:40px}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-caption p{margin-bottom:var(--space-3)}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-reading{align-content:start;min-height:76px}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-field{align-self:start}
+ html[data-refinement=v03] .analytics-visuals .visual-chart-pair .chart-data{align-self:start}
+ @supports not (grid-template-rows:subgrid){html[data-refinement=v03] .analytics-visuals .visual-chart-pair>.visual-chart{grid-row:auto;grid-template-rows:minmax(80px,auto) minmax(100px,auto) auto auto}}
+}
+@media(max-width:900px){html[data-refinement=v03] .analytics-visuals .visual-chart-pair{grid-template-columns:minmax(0,1fr)}}
+
+/* Account-only secondary destinations move to the existing mobile profile menu. */
+html[data-refinement=v03] .sigub-profile-menu .profile-mobile-tools,html[data-refinement=v03] .profile-mobile-unread{display:none}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-nav{grid-template-columns:repeat(var(--workspace-mobile-nav-count,var(--workspace-nav-count,5)),minmax(0,1fr))!important}
+ html[data-refinement=v03] .v02-nav>[data-mobile-profile=true]{display:none!important}
+ html[data-refinement=v03] .sigub-profile-menu .profile-mobile-tools{display:block}
+ html[data-refinement=v03] .sigub-profile-menu .profile-mobile-tools button[aria-current=page]{color:var(--accent);background:var(--tint);font-weight:650}
+ html[data-refinement=v03] .profile-mobile-unread{display:grid;place-items:center;position:absolute;right:-1px;top:-1px;min-width:17px;height:17px;padding:0 3px;border:1px solid var(--sheet);border-radius:20px;background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:700;line-height:1}
+ html[data-refinement=v03] .profile-tool-unread{margin-left:auto;color:var(--accent);font-weight:650;font-variant-numeric:tabular-nums}
+}

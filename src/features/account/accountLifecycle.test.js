@@ -22,7 +22,7 @@ test("initialization finishes before first job list",async()=>{
  await waitFor(()=>expect(mockInit).toHaveBeenCalled())
  expect(mockJobs).not.toHaveBeenCalled()
  await act(async()=>init.resolve())
- await waitFor(()=>expect(screen.getByText("A|default")).toBeTruthy())
+  expect(await screen.findByText("A|default")).toBeTruthy()
 })
 test("account switch ignores old profile and job responses",async()=>{
  const profile=deferred(),jobs=deferred()
@@ -32,7 +32,7 @@ test("account switch ignores old profile and job responses",async()=>{
  const {rerender}=render(<Workspace session={A}/>)
  await waitFor(()=>expect(mockJobs).toHaveBeenCalledWith(expect.anything(),"a"))
  rerender(<Workspace session={B}/>)
- await waitFor(()=>expect(screen.getByText("B|b-job")).toBeTruthy())
+  expect(await screen.findByText("B|b-job")).toBeTruthy()
  await act(async()=>{profile.resolve("A");jobs.resolve([{id:"a-job"}])})
  expect(screen.getByText("B|b-job")).toBeTruthy()
 })
@@ -132,7 +132,7 @@ test("OAuth connecting state prevents duplicate requests and recovers from failu
  mockGetSession.mockResolvedValue({data:{session:null},error:null})
  const request=deferred();mockGoogleOAuth.mockReturnValueOnce(request.promise).mockResolvedValueOnce({data:{url:"https://provider.invalid"},error:null})
  function Harness(){const {oauthPending,handleGoogleLogin}=useAuthSession(toast);return <><output>{oauthPending?"connecting":"idle"}</output><button onClick={handleGoogleLogin}>Google 로그인</button></>}
- render(<Harness/>);await act(async()=>{})
+ render(<Harness/>);await screen.findByText("idle")
  act(()=>screen.getByRole("button",{name:"Google 로그인"}).click())
  expect(screen.getByText("connecting")).toBeTruthy()
  act(()=>screen.getByRole("button",{name:"Google 로그인"}).click());expect(mockGoogleOAuth).toHaveBeenCalledTimes(1)

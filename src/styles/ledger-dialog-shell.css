@@ -1,0 +1,76 @@
+/* Dialog shell: same horizontal title/field/action edges and action hierarchy.
+   Long form bodies scroll naturally; job editor's existing bounded body stays. */
+html[data-refinement=v03] .ledger-dialog-panel{--dialog-inset:var(--space-panel);--dialog-gap:var(--space-4);width:min(100%,520px);max-width:100%!important;padding:var(--dialog-inset)!important;overflow-y:auto;scroll-padding-block:var(--dialog-gap)}
+html[data-refinement=v03] .ledger-dialog-panel.ledger-confirm-panel{width:min(100%,360px);text-align:left}
+html[data-refinement=v03] .ledger-dialog-panel.ledger-job-editor{padding:0!important;overflow:hidden}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-related);margin:0 0 var(--dialog-gap)!important;padding:0 0 var(--space-related)!important;min-height:var(--control-height);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] .ledger-dialog-panel.ledger-job-editor .ledger-dialog-heading{padding:var(--dialog-inset) var(--dialog-inset) var(--space-related)!important;margin:0!important}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-heading h2{font-size:var(--type-section)!important;font-weight:650;line-height:1.4;letter-spacing:-.015em}
+html[data-refinement=v03] .ledger-dialog-heading>button{width:var(--control-height);height:var(--control-height);flex:0 0 var(--control-height);display:grid;place-items:center;border:1px solid var(--line);background:var(--sheet);border-radius:var(--radius-control)!important;padding:0}
+html[data-refinement=v03] .ledger-close-mark{font-size:1.5rem;font-weight:400;line-height:1}
+html[data-refinement=v03] .ledger-dialog-body{min-height:0;padding:var(--dialog-gap) var(--dialog-inset)!important;overscroll-behavior:contain}
+html[data-refinement=v03] .ledger-dialog-footer{padding:var(--space-group) var(--dialog-inset)!important;border-color:var(--line)}
+html[data-refinement=v03] .ledger-dialog-panel :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.rate-amount-input),select,textarea){background:var(--sheet)!important;border:1px solid var(--line);min-height:var(--control-height);padding:var(--space-related) var(--space-group);color:var(--ink);box-shadow:none!important}
+html[data-refinement=v03] .ledger-dialog-panel .sigub-clock-line input{border:0;padding:var(--space-related)}
+html[data-refinement=v03] .ledger-dialog-panel input:focus-visible,html[data-refinement=v03] .ledger-dialog-panel textarea:focus-visible,html[data-refinement=v03] .ledger-dialog-panel select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-actions,.v02-record-action-group){display:flex;gap:var(--space-related);align-items:stretch;justify-content:flex-end;flex-wrap:wrap}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions{border-top:1px solid var(--line);padding-top:var(--space-group);margin-top:var(--space-4)}
+html[data-refinement=v03] .ledger-dialog-footer .ledger-dialog-actions{border:0;margin:0;padding:0}
+html[data-refinement=v03] .ledger-dialog-actions>button,html[data-refinement=v03] .v02-record-action-group>button{flex:1 1 0;min-width:0;min-height:var(--control-height)!important;width:auto!important;max-width:100%;margin:0!important;padding:var(--space-related) var(--space-group)!important;line-height:1.4;font-size:var(--type-control);font-weight:550;border-radius:var(--radius-control)!important}
+html[data-refinement=v03] .ledger-dialog-actions :is(button.bg-medium-gray,button.bg-gray-400,button.bg-gray-200){background:var(--sheet)!important;color:var(--ink)!important;border:1px solid var(--line)}
+html[data-refinement=v03] .ledger-dialog-actions button.bg-coral-pink{background:transparent!important;color:var(--notice-error)!important;border:1px solid var(--line);flex:0 0 auto}
+html.dark[data-refinement=v03] .ledger-dialog-actions button.bg-coral-pink{color:#e6a49a!important}
+html[data-refinement=v03] .ledger-dialog-actions.v02-record-actions{flex-direction:column-reverse}
+html[data-refinement=v03] .ledger-dialog-actions.v02-record-actions .v02-record-action-group{flex-direction:row}
+html[data-refinement=v03] .ledger-dialog-actions.ledger-list-actions{flex-direction:row-reverse}
+html[data-refinement=v03] .ledger-dialog-panel .ledger-day-pay-summary{border-radius:var(--radius-panel)!important;padding:var(--space-group)}
+@media(max-width:700px){
+ html[data-refinement=v03] .ledger-dialog-panel{--dialog-inset:var(--space-4)}
+ html[data-refinement=v03] .ledger-export-action{padding-inline:var(--space-related)}
+ html[data-refinement=v03] .rights-note-compact{padding-inline:var(--space-related) var(--space-item);gap:var(--space-related)}
+ html[data-refinement=v03] .rights-note-compact .rights-link{padding-right:var(--space-item)}
+}
+@media(max-width:360px){
+ html[data-refinement=v03] .rights-note-compact{padding-inline:var(--space-related) var(--space-item);gap:var(--space-item)}
+ html[data-refinement=v03] .rights-note-compact .rights-pager{padding-left:0}
+ html[data-refinement=v03] .rights-note-compact .rights-pager button{min-width:28px;width:28px}
+}
+/* Balanced scroll gutters are part of the panel inset, not a one-sided offset. */
+html[data-refinement=v03] .ledger-dialog-panel:is(.ledger-record-editor,.ledger-record-list,.ledger-rate-editor){padding:var(--dialog-inset)!important;scrollbar-gutter:stable both-edges;scrollbar-width:thin}
+html[data-refinement=v03] .ledger-dialog-panel.ledger-job-editor .ledger-dialog-body{scrollbar-gutter:stable both-edges;scrollbar-width:thin}
+html[data-refinement=v03] .ledger-dialog-panel.ledger-job-editor .ledger-dialog-heading,html[data-refinement=v03] .ledger-dialog-panel.ledger-job-editor .ledger-dialog-footer{padding-inline:calc(var(--dialog-inset) + 4px)!important}
+@media(max-width:700px){html[data-refinement=v03] .ledger-dialog-panel{--dialog-inset:var(--space-group)}}
+
+@media(max-width:700px){html[data-refinement=v03] .ledger-dialog-panel.ledger-job-editor .ledger-dialog-heading,html[data-refinement=v03] .ledger-dialog-panel.ledger-job-editor .ledger-dialog-footer{padding-inline:var(--dialog-inset)!important}}
+
+/* Job identity is a compact equal-segment strip, not an extra line of text
+   or a representation of hours. Names are available in date labels and detail. */
+html[data-refinement=v03] .calendar-job-colors{display:flex;gap:2px;height:5px;align-items:stretch;overflow:hidden;border-radius:2px}
+html[data-refinement=v03] .calendar-job-colors i{display:block;flex:1;min-width:0;background:var(--job-color);outline:1px solid color-mix(in srgb,var(--ink) 22%,transparent);outline-offset:-1px}
+html[data-refinement=v03] .calendar-job-names{display:none}
+html[data-refinement=v03][data-job-display=text] .calendar-job-colors{display:none}
+html[data-refinement=v03][data-job-display=text] .calendar-job-names{display:flex;align-items:center;justify-content:center;gap:3px;color:var(--ink);min-width:0;max-width:100%;line-height:1.35}
+html[data-refinement=v03][data-job-display=text] .calendar-job-names span{font-size:var(--type-meta);line-height:1.35;color:var(--ink)}
+html[data-refinement=v03] .calendar-job-first{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html[data-refinement=v03] .calendar-job-extra{flex:none;font-weight:650}
+html[data-refinement=v03] .job-display-state{margin-left:auto;color:var(--muted);font-size:var(--type-meta)}
+@media(min-width:901px){
+ html[data-refinement=v03] .v02-grid .calendar-cell{min-height:84px}
+ html[data-refinement=v03] .v02-grid .calendar-day{top:24px;bottom:auto;padding:0;min-height:22px}
+ html[data-refinement=v03] .v02-grid .calendar-job-details{bottom:8px;left:8px;right:8px;gap:4px;display:grid;grid-template-columns:minmax(0,1fr)}
+ /* Keep the amount and name on distinct aligned lines. A 12px name line
+    needs a little more room than a 5px color stripe, not a 120px cell. */
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell{min-height:92px}
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-job-details{bottom:6px;gap:2px}
+}
+@media(max-width:900px){
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell{min-height:64px}
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-job-details{display:grid!important;bottom:4px;left:3px;right:3px;gap:0;grid-template-columns:minmax(0,1fr)}
+ html[data-refinement=v03][data-job-display=text] .calendar-job-details strong{display:none}
+ html[data-refinement=v03][data-job-display=text] .calendar-job-names span{font-size:11px}
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-day{top:22px;bottom:20px;padding:0;align-items:center}
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:80px}
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:38px;bottom:20px;padding:0}
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell:has(.fitted-day-badge[data-wrapped=true]){min-height:104px}
+ html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-wrapped=true]) .calendar-day{top:60px;bottom:20px}
+}

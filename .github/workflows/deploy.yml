@@ -40,6 +40,11 @@ jobs:
       - name: Install dependencies
         run: npm ci # 의존성 설치 (npm ci는 package-lock.json에 따라 정확히 설치)
 
+      - name: Validate source and regression tests
+        run: |
+          npm run lint
+          CI=true npm test -- --watchAll=false --runInBand
+
       - name: Build React app
         run: npm run build
         env:
