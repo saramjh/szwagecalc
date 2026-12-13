@@ -3,9 +3,9 @@ import {useDialogPresence} from "./hooks/useDialogPresence"
 import React from "react"
 import {JobChoice,JobMark} from "./JobIdentity"
 
-const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jobs }) => {
+const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jobs, prefill }) => {
  const {showModal,animateModal}=useDialogPresence(isOpen)
- const {hourlyRate,setHourlyRate,saving,rateLoading,setRateLoading,rateError,rateFocused,setRateFocused,selectedJobId,setSelectedJobId,effectiveDate,setEffectiveDate,handleSave,minimum}=useRateEditor({isOpen,onClose,onSaveHourlyRate,session,jobs})
+ const {hourlyRate,setHourlyRate,saving,rateLoading,setRateLoading,rateError,rateFocused,setRateFocused,selectedJobId,setSelectedJobId,effectiveDate,setEffectiveDate,handleSave,minimum,suggested}=useRateEditor({isOpen,onClose,onSaveHourlyRate,session,jobs,prefill})
 
 	const refined=document.documentElement.dataset.refinement==="v03"
     const selectedJob=jobs.find(j=>j.id===selectedJobId)
@@ -26,7 +26,7 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
                     <div className="rate-amount-editor">
                       <label htmlFor="hourlyRate">설정 시급</label>
                       <div className="rate-amount-line"><input id="hourlyRate" className="rate-amount-input" style={{"--rate-amount-length":Math.max(2,Math.min(18,String(rateFocused?hourlyRate||"":hourlyRate?Number(hourlyRate).toLocaleString("ko-KR",{maximumFractionDigits:20}):"").length))}} type="text" inputMode="decimal" autoComplete="off" disabled={rateLoading||saving||rateError||!selectedJob} value={rateFocused?String(hourlyRate||""):hourlyRate?Number(hourlyRate).toLocaleString("ko-KR",{maximumFractionDigits:20}):""} placeholder="0" onFocus={()=>setRateFocused(true)} onBlur={()=>setRateFocused(false)} onChange={e=>{const v=e.target.value.replace(/,/g,"");if(/^\d*(?:\.\d*)?$/.test(v)&&Number.isFinite(Number(v)))setHourlyRate(v)}}/><span>원</span></div>
-                      <span className="rate-unit">시간당</span>
+                      <span className="rate-unit">시간당</span>{suggested&&<p className="shift-hint">계산기에서 가져온 시급입니다. 적용 시작일과 금액을 확인한 후 저장하세요.</p>}
                       {rateLoading&&<p role="status">시급 이력 확인 중</p>}{rateError&&<p role="alert">시급 이력을 불러오지 못했습니다. 창을 다시 열어 주세요.</p>}
                     </div>
                     <div className="rate-date-row"><label htmlFor="effectiveDate">적용 시작일</label><input id="effectiveDate" type="date" disabled={saving||rateLoading} value={effectiveDate} onChange={e=>setEffectiveDate(e.target.value)}/></div>

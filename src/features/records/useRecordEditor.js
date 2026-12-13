@@ -1,4 +1,4 @@
-import {observeNewRecordSaved} from '../public/acquisitionMeasurement'
+import {observeNewRecordSaved,shouldObserveLedgerState} from '../public/acquisitionMeasurement'
 import {validClock} from "../../utils/clockDraft"
 import {useState,useEffect,useCallback,useMemo,useRef} from "react"
 import dayjs from "dayjs"
@@ -9,7 +9,7 @@ import {savedContextReview} from "../payroll/priorWorkContext"
 import {defaultMeal,paymentsForRecord,paymentTotals,normalizeAdditionalPayments,extraBeyondMeal,recurringPaymentDrafts} from "../payroll/additionalPayments"
 import {premiumPersistenceEnabled,premiumBreakdown} from "../payroll/premiumSnapshot"
 import {previewRecord,buildRecord} from "./recordModel"
-import {saveRecord,deleteRecord} from "./recordRepository"
+import {saveRecord,deleteRecord,observeLedgerPresence} from "./recordRepository"
 import {useRecordRate} from "./useRecordRate"
 import {storedWage,hasUnchangedWageInputs,minimumWageForDate,recordedCalculation} from "../../utils/payroll"
 import {parseHHmm,getShiftDurationMinutes} from "../../utils/time"
@@ -110,6 +110,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 					if (prefill.start) setStartTime(prefill.start)
 					if (prefill.end) setEndTime(prefill.end)
 					if (prefill.wageType) setWageType(prefill.wageType)
+                    if(prefill.calculatorDraft?.version===1&&!premiumPersistenceEnabled)setRestOverride(String(prefill.calculatorDraft.breakMinutes))
 				}
 			}
  },[isOpen,scopeKey,recordToEdit,prefill,jobs,resetForm])
@@ -157,7 +158,8 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const restValue=restOverride===""?null:Number(restOverride)
  const shiftLength=getShiftDurationMinutes(startTime,endTime)
  const restInvalid=restValue!==null&&(!Number.isSafeInteger(restValue)||restValue<0||restValue>=shiftLength)
- const calculationJob=useMemo(()=>restValue===null||restInvalid?baseJob:{...baseJob,break_time_enabled:true,break_time_policies:[{minHours:0,maxHours:24,breakMinutes:restValue}]},[baseJob,restValue,restInvalid])
+ const importedRest=!!prefill?.calculatorDraft&&!premiumPersistenceEnabled&&restValue!==null&&wageType==="hourly"
+ const calculationJob=useMemo(()=>restValue===null||restInvalid||(!premiumPersistenceEnabled&&!importedRest)?baseJob:{...baseJob,break_time_enabled:true,...(importedRest?{break_time_paid:false}:{}),break_time_policies:[{minHours:0,maxHours:24,breakMinutes:restValue}]},[baseJob,restValue,restInvalid,importedRest])
  const inspection=usePriorWorkContext({userId:session?.user?.id,jobId:selectedJobId,date:recordDate,start:startTime,end:endTime,history:currentJob?.premium_policy_history,defaults,editingId:recordId,holidayFact,agreedMinutes,enabled:isOpen&&premiumPersistenceEnabled&&!incomeOnly})
 	const effectiveStart = recordToEdit && (recordToEdit.start_time || "").slice(0,5)===startTime ? recordToEdit.start_time:startTime
 	const effectiveEnd = recordToEdit && (recordToEdit.end_time || "").slice(0,5)===endTime ? recordToEdit.end_time:endTime
@@ -181,7 +183,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const checkingPrior=!!(premiumPersistenceEnabled&&defaults&&!incomeOnly&&!preserveWage&&shiftLength>0&&!inspection)
  const needsPremiumReview=recordToEdit?.calculation_snapshot?.version===2&&!preserveWage&&!premiumInputs
  const premiumReview=preserveWage?recordToEdit?.premium_review??null:auto?.status==="pending"?{reason:auto.reason}:null
- useEffect(()=>setImportConfirmed(false),[imported,startTime,endTime,selectedJobId,wageType,appliedRate,dailyWage])
+ useEffect(()=>setImportConfirmed(false),[imported,startTime,endTime,selectedJobId,wageType,appliedRate,dailyWage,restOverride])
 
 	const saving = useRef(false)
  const [isSaving,setIsSaving]=useState(false)
@@ -191,6 +193,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
         if(overlappingShift){showToast("같은 직업의 다른 근무시간과 겹쳐요. 시간을 확인하세요.","error");return}
         if(needsPremiumReview){showToast("기존 수당을 잃지 않도록 근로조건과 실제 근무 정보를 확인해 주세요.","error");return}
         if(premiumPersistenceEnabled&&(!normalizedPayments||(restInvalid&&!incomeOnly))){showToast("추가 지급 금액, 받은 날짜 또는 휴게시간을 확인하세요.","error");return}
+        if(importedRest&&restInvalid){showToast("무급 휴게시간이 근무시간보다 짧아야 합니다.","error");return}
         if(imported&&!importConfirmed){showToast("계산기 입력값과 장부 계산값을 확인해 주세요.","error");return}
         if(!incomeOnly&&strictClock&&(!validClock(startTime)||!validClock(endTime))){
             showToast("출근·퇴근 시간을 HH:mm 형식으로 입력해주세요.","error");return
@@ -249,13 +252,14 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
         const result=buildRecord({userId:session.user.id,selectedJobId,recordDate,mealAllowance:effectiveMeal,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs,...(premiumPersistenceEnabled?{additionalPayments:normalizedPayments,incomeOnly,premiumReview}:{})})
         if(result.error){showToast(result.error,"error");return}
         const newRecord=result.record
-        if(newRecord.calculation_snapshot&&restValue!==null)newRecord.calculation_snapshot.observed_break_minutes=restValue
+        if(newRecord.calculation_snapshot&&restValue!==null&&premiumPersistenceEnabled)newRecord.calculation_snapshot.observed_break_minutes=restValue
 
 		saving.current=true
         setIsSaving(true)
 		try {
+            const ledgerState=!recordId&&shouldObserveLedgerState()?await observeLedgerPresence(supabase,session.user.id):null
             await saveRecord(supabase,session.user.id,recordId,newRecord)
-            if(!recordId)observeNewRecordSaved()
+            if(!recordId)observeNewRecordSaved({ledgerState,imported:!!imported})
             showToast(recordId?"수정했어요":"저장했어요","success")
 
             // Broadcast change for screens not subscribed or throttled

@@ -5,9 +5,10 @@ import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import dayjs from "../../utils/dayjsUtils"
 import {CalendarDays,ReceiptText,ChartNoAxesCombined,ChevronLeft,ChevronRight,BookOpen,MessagesSquare,Award,Calculator} from "lucide-react"
-export default function CalendarWorkspace({date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,achievementEntry,contextualAction,communityUnread,badgeUnread=0}){
+export default function CalendarWorkspace({date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,importFeedback,onImportRefresh,achievementEntry,contextualAction,communityUnread,badgeUnread=0}){
  const month=dayjs(date).format("YYYY-MM")
  const rows=records.filter(r=>r.date?.startsWith(month))
+ const summaryUnavailable=importFeedback==="pending"||importFeedback==="failed"
  const grid=useRef(null), workspace=useRef(null)
  const weeks=calendar.length/7
  const hasImport=Boolean(importPanel)
@@ -47,7 +48,7 @@ export default function CalendarWorkspace({date,summary,records,calendar,weekly,
  return <WorkspaceFrame ref={workspace} sidebar={sidebar}>
    {importPanel}
    {route==="calendar"&&<>
-    <div className="v02-summary"><div className="v02-total"><span>이달 기록 임금</span><strong>{(summary.totalIncome||0).toLocaleString("ko-KR")}<small>원</small></strong></div><dl className="v02-month-meta"><div><dt>근무기록</dt><dd>{rows.length}건</dd></div><div><dt>출퇴근 시간</dt><dd>{formatDurationMinutes(Math.round((summary.totalHours||0)*60))}</dd></div><div><dt>다음 급여일</dt><dd>{summary.nextPaydayText||"—"}</dd></div></dl></div>
+    <div className="v02-summary"><div className="v02-total"><span>이달 기록 임금</span>{importFeedback&&<span role="status" className="shift-hint">{importFeedback==="ready"?"근무기록 저장 완료":importFeedback==="failed"?"저장 완료 · 합계를 불러오지 못했습니다":"근무기록 저장 완료 · 합계 갱신 중"}</span>}{importFeedback==="failed"&&<button type="button" className="ledger-control" onClick={onImportRefresh}>합계 다시 불러오기</button>}<strong>{summaryUnavailable?"—":(summary.totalIncome||0).toLocaleString("ko-KR")}{!summaryUnavailable&&<small>원</small>}</strong></div><dl className="v02-month-meta"><div><dt>근무기록</dt><dd>{summaryUnavailable?"—":rows.length+"건"}</dd></div><div><dt>출퇴근 시간</dt><dd>{summaryUnavailable?"—":formatDurationMinutes(Math.round((summary.totalHours||0)*60))}</dd></div><div><dt>다음 급여일</dt><dd>{summary.nextPaydayText||"—"}</dd></div></dl></div>
     {RIGHTS_ENABLED && <RightsNote compact onOpenArticle={id=>navigate("rights/"+id)}/>}
     <section className="v02-calendar" aria-label="월간 근무 캘린더">
      <div className="v02-month-controls"><h1>{dayjs(date).format("YYYY년 M월")}</h1><div><button onClick={onPrev} aria-label="이전 달"><ChevronLeft/></button><button onClick={onToday}>오늘</button><button onClick={onNext} aria-label="다음 달"><ChevronRight/></button></div></div>

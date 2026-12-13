@@ -35,6 +35,18 @@ export function recordedCalculation(record, jobId, date) {
   const snap=record?.calculation_snapshot
   return record?.job_id===jobId && record?.date===date && [1,2].includes(snap?.version) && snap?.basis_date===date ? snap : null
 }
+export function recordedBreakBasis(record) {
+  const s=recordedCalculation(record,record?.job_id,record?.date)
+  const span=getShiftDurationMinutes(record?.start_time,record?.end_time)
+  if(record?.income_only||!s||!span||s.clock_minutes!==span||s.wage_type!==record.wage_type||
+     (s.basis_job_id!=null&&s.basis_job_id!==record.job_id)||
+     !Number.isFinite(s.estimated_break_minutes)||s.estimated_break_minutes<0||
+     s.estimated_break_minutes>span||typeof s.policy?.break_time_paid!=="boolean")return null
+  const breakMinutes=s.estimated_break_minutes,isPaid=s.policy.break_time_paid
+  const rate=record.wage_type==="hourly"?s.hourly_rate:null
+  if(record.wage_type==="hourly"&&(!Number.isFinite(rate)||rate<0||s.payable_minutes!==span-(isPaid?0:breakMinutes)))return null
+  return {snapshot:s,span,breakMinutes,isPaid,rate}
+}
 export function makeCalculationSnapshot({date,start,end,job,rate,rateId,wageType,baseWage}) {
   const duration=getShiftDurationMinutes(start,end)
   if(duration==null||duration<=0||!Number.isFinite(baseWage)||baseWage<0)return null

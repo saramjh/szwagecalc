@@ -10,6 +10,7 @@ export function useCalendarRecords(session,date){
  const currentKey=useRef(key);currentKey.current=key
  const current=useRef(null)
  const [snapshot,setSnapshot]=useState(null)
+ const [refreshFailure,setRefreshFailure]=useState(null)
  const fetchWorkRecords=useCallback(()=>current.current?.invalidate(),[])
  useEffect(()=>{
   if(!userId)return
@@ -23,10 +24,11 @@ export function useCalendarRecords(session,date){
   async function read(){
    if(!valid()||inFlight)return
    clear();pending=false;inFlight=true
+   const requestedAt=Date.now()
    try{
     const records=await queryCalendarRecords(supabase,userId,month+"-01")
-    if(valid()&&!pending){lastSuccess=Date.now();setSnapshot({userId,month,records})}
-   }catch(error){if(valid()&&!pending)console.error("Error fetching work records:",error)}
+    if(valid()&&!pending){lastSuccess=Date.now();setSnapshot({userId,month,records,requestedAt});setRefreshFailure(null)}
+   }catch(error){if(valid()&&!pending){setRefreshFailure({key,requestedAt});console.error("Error fetching work records:",error)}}
    finally{inFlight=false;schedule()}
   }
   const scope={userId,invalidate:()=>{if(valid()){pending=true;schedule()}},resume:()=>{
@@ -60,5 +62,5 @@ export function useCalendarRecords(session,date){
   }
  },[userId])
  const own=snapshot?.userId===userId
- return {workRecords:own?snapshot?.records||EMPTY:EMPTY,loadedMonth:own?snapshot?.month||null:null,fetchWorkRecords}
+ return {workRecords:own?snapshot?.records||EMPTY:EMPTY,loadedMonth:own?snapshot?.month||null:null,loadedAt:own?snapshot?.requestedAt??null:null,refreshFailedAt:refreshFailure?.key===key?refreshFailure.requestedAt:null,fetchWorkRecords}
 }

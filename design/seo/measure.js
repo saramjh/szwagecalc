@@ -57,23 +57,28 @@
  if(panel)onceVisible(panel,'public_context_cta_view',{tool:path,placement:panel.getAttribute('data-acquisition-panel')});
  onceVisible(story,'public_rights_story_view',{tool:path,variant:'rights_v1'});
  const mark=placement=>{try{sessionStorage.setItem('sigub-acquisition-v1',JSON.stringify({path,placement,createdAt:Date.now()}))}catch{}};
+ // The controller dispatches only after a valid draft has been stored.
+ // A carried default result is a genuine calculator use without an edit.
+ document.addEventListener('sigub-calculator-carried',e=>{
+  const placement=e.detail?.placement
+  if(path!=='/hourly-pay/'||!['result','story'].includes(placement)||result?.dataset.invalid!=='false')return
+  used()
+  gtag('event','public_ledger_open',{tool:path})
+  gtag('event','public_context_cta_click',{tool:path,placement})
+  if(story)gtag('event','public_rights_cta_click',{tool:path,variant:'rights_v1',placement})
+  mark(placement)
+ })
  document.addEventListener('click',e=>{
   const a=e.target.closest('a,button');
   if(!a||a.disabled||e.defaultPrevented)return;
-  const carry=a.id==='carry'||a.id==='story-carry';
-  const context=a.getAttribute('data-acquisition-cta');
+   const context=a.getAttribute('data-acquisition-cta');
   const sameTab=!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&(!a.getAttribute('target')||a.getAttribute('target')==='_self');
   if(context&&a.getAttribute('href')==='/'){
    gtag('event','public_context_cta_click',{tool:path,placement:context});
    gtag('event','public_ledger_open',{tool:path});
    if(sameTab)mark(context);
-  }else if(carry||(a.classList.contains('seo-primary')&&a.getAttribute('href')==='/')){
+  }else if(a.classList.contains('seo-primary')&&a.getAttribute('href')==='/'){
    gtag('event','public_ledger_open',{tool:path});
-   if(story&&carry){
-    const placement=a.id==='story-carry'?'story':'result';
-    gtag('event','public_rights_cta_click',{tool:path,variant:'rights_v1',placement});
-    if(sameTab)mark(placement);
-   }
   }
  });
 })();

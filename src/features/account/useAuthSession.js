@@ -22,14 +22,14 @@ export function useAuthSession(showToast){
       if(event==="INITIAL_SESSION"&&!next)return
       eventSeen=true
       if(retryTimer!==null)clearTimeout(retryTimer)
-      setSession(next);setAuthReady(true);setAuthFailed(false);if(next)observeAuthCompleted();else if(event==='SIGNED_OUT')clearAcquisitionAttribution()
+      setSession(next);setAuthReady(true);setAuthFailed(false);if(next)observeAuthCompleted(next.user);else if(event==='SIGNED_OUT')clearAcquisitionAttribution()
     })
     async function readInitial(retry=true){
       try{
         const {data,error}=await supabase.auth.getSession()
         if(!current())return
         if(error)throw error
-        setSession(data?.session||null);setAuthReady(true);setAuthFailed(false);if(data?.session)observeAuthCompleted()
+        setSession(data?.session||null);setAuthReady(true);setAuthFailed(false);if(data?.session)observeAuthCompleted(data.session.user)
       }catch{
         if(!current())return
         if(retry){retryTimer=setTimeout(()=>{retryTimer=null;readInitial(false)},1500);return}

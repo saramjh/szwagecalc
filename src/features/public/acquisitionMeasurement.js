@@ -17,13 +17,33 @@ export function beginGuestAuth(placement,path='/'){
  if(!existing)emit('public_context_cta_click',a)
  if(!a.authStarted){emit('public_auth_started',a);store({...a,authStarted:true})}
 }
-export function observeAuthCompleted(){
- const a=read();if(a?.authStarted&&!a.authCompleted){emit('public_auth_completed',a);store({...a,authCompleted:true})}
+export function observeCalculatorEntry(){
+ if(enabled())emit('public_calculator_entry',{path:'/hourly-pay/',placement:'home'})
+}
+export function observeAuthCompleted(user){
+ const a=read();if(a?.authStarted&&!a.authCompleted){
+  emit('public_auth_completed',a)
+  // A creation timestamp within the acquisition window is an observed new
+  // account, not proof that the current OAuth operation created the account.
+  const created=Date.parse(user?.created_at)
+  if(Number.isFinite(created)&&created>=a.createdAt&&created<=Date.now())emit('public_new_account_observed',a)
+  store({...a,authCompleted:true})
+ }
+}
+export function shouldObserveLedgerState(){
+ const a=read()
+ return !!(a&&!a.recordSaved&&(!a.authStarted||a.authCompleted))
 }
 // This is the first newly inserted record observed in the attributed session,
 // not a claim of first lifetime use. Do not query or send account information.
-export function observeNewRecordSaved(){
- const a=read();if(a&&!a.recordSaved&&(!a.authStarted||a.authCompleted)){emit('public_record_saved',a);store({...a,recordSaved:true})}
+export function observeNewRecordSaved({ledgerState,imported=false}={}){
+ const a=read();if(a&&!a.recordSaved&&(!a.authStarted||a.authCompleted)){
+  emit('public_record_saved',a)
+  if(imported)emit('public_draft_saved',a)
+  if(ledgerState==='empty')emit('public_empty_ledger_saved',a)
+  else if(ledgerState==='existing')emit('public_existing_ledger_saved',a)
+  store({...a,recordSaved:true})
+ }
 }
 
 export function clearAcquisitionAttribution(){

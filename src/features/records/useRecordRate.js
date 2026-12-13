@@ -2,8 +2,8 @@ import {useEffect,useState} from "react"
 import {supabase} from "../../supabaseClient"
 import {queryEffectiveRate} from "../jobs/jobRepository"
 
-export function useRecordRate(userId,jobId,date,isOpen){
-  const key=[userId,jobId,date].join("|")
+export function useRecordRate(userId,jobId,date,isOpen,revision=0){
+  const key=[userId,jobId,date,revision].join("|")
   const [result,setResult]=useState(null)
   useEffect(()=>{
     if(!isOpen||!userId||!jobId||!date)return
@@ -16,6 +16,6 @@ export function useRecordRate(userId,jobId,date,isOpen){
     })
     return()=>{active=false}
   },[userId,jobId,date,isOpen,key])
-  const rateStatus=result?.key===key?result:{key,status:"loading",rateId:null,rate:0}
+  const rateStatus=isOpen&&result?.key===key?result:{key,status:"loading",rateId:null,rate:0}
   return {rateKey:key,rateStatus,hourlyRateForDate:rateStatus.rate}
 }

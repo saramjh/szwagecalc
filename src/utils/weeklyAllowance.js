@@ -2,6 +2,7 @@ import dayjs from "./dayjsUtils"
 import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import {premiumBreakdown} from "../features/payroll/premiumSnapshot"
 import { calculateWorkAndBreakTime } from "./breakTime"
+import {recordedBreakBasis} from "./payroll"
 
 /**
  * 주휴수당 계산 로직
@@ -43,17 +44,11 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
     
     if (!record.start_time || !record.end_time) continue
     
-    // 실제 근무시간 계산 (휴게시간 제외)
-    const workAndBreakTime = calculateWorkAndBreakTime(
-      record.start_time, 
-      record.end_time, 
-      record.jobs || job
-    )
-    
     const premium=premiumBreakdown(record)
-    // Do not let a malformed v2 or a premium component inflate the old base-wage estimator.
+    // Never substitute today's job policy for verified historical evidence.
     if(record.calculation_snapshot?.version===2&&!premium)return {...evidence,eligible:false,totalWorkHours:0,averageHourlyRate:0,allowanceAmount:0,workDays:0,reason:"저장된 가산 계산 근거 확인 필요"}
-    totalWorkHours += premium?premium.workMinutes/60:workAndBreakTime.workHours
+    const basis=recordedBreakBasis(record)
+    totalWorkHours += premium?premium.workMinutes/60:basis?.snapshot.version===1?(basis.span-basis.breakMinutes)/60:calculateWorkAndBreakTime(record.start_time,record.end_time,{...job,...record.jobs}).workHours
     totalWage += premium?premium.inputs.rate*premium.workMinutes/60:Number(record.daily_wage||0)-Number(record.meal_allowance||0)-extraBeyondMeal(record) // 식대 및 가산분 제외
     workDaysSet.add(record.date) // 중복 날짜 제거
   }

@@ -24,12 +24,18 @@ const AppContent = () => {
  useEffect(()=>{clearCache()},[userId,clearCache])
  const [workspaceStatus,setWorkspaceStatus]=useState(null)
  const [modal,setModal]=useState(null)
+ const [rateRevision,setRateRevision]=useState(0)
  useEffect(()=>{setModal(null)},[userId])
  const isHourlyRateModalOpen=modal?.userId===userId&&modal?.name==="rate"
  const isJobManagementModalOpen=modal?.userId===userId&&modal?.name==="jobs"
- const setIsHourlyRateModalOpen=useCallback(open=>setModal(open?{userId,name:"rate"}:null),[userId])
+ const setIsHourlyRateModalOpen=useCallback(open=>setModal(open?{userId,name:"rate",prefill:typeof open==="object"?open:null}:null),[userId])
  const setIsJobManagementModalOpen=useCallback(open=>setModal(open?{userId,name:"jobs"}:null),[userId])
  const {username,jobs,historyJobs,historyJobsReady,fetchJobs,saveHourlyRate}=useAccountWorkspace(session,showToast)
+ const saveRate=async(...args)=>{
+  const saved=await saveHourlyRate(...args)
+  if(saved)setRateRevision(n=>n+1)
+  return saved
+ }
  const {deferredPrompt,handleInstallPWA}=usePwaInstall()
  useWorkRecordExport(session,showToast)
 
@@ -48,14 +54,15 @@ const AppContent = () => {
     {(!authReady||oauthPending)?<AuthPending oauthPending={oauthPending}/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
 
 					<>
-                        <CalendarView onWorkspaceStatus={setWorkspaceStatus} key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={() => setIsHourlyRateModalOpen(true)} session={session} jobs={jobs} historyJobs={historyJobs} historyJobsReady={historyJobsReady} />
+                        <CalendarView onWorkspaceStatus={setWorkspaceStatus} key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={(prefill) => setIsHourlyRateModalOpen(prefill||true)} rateRevision={rateRevision} session={session} jobs={jobs} historyJobs={historyJobs} historyJobsReady={historyJobsReady} />
                         <Suspense fallback={null}>
                         <HourlyRateSettingModal key={session.user.id}
 							isOpen={isHourlyRateModalOpen}
 							onClose={() => {
 								setIsHourlyRateModalOpen(false)
 							}}
-							onSaveHourlyRate={saveHourlyRate}
+							onSaveHourlyRate={saveRate}
+                            prefill={isHourlyRateModalOpen?modal?.prefill:null}
 							session={session}
 							jobs={jobs}
 							fetchJobs={fetchJobs}

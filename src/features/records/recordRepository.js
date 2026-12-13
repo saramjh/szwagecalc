@@ -35,3 +35,20 @@ export async function setJobAbsence(client,userId,jobId,date,jobName,checked){
     :client.from("work_records").delete().eq("user_id",userId).eq("job_id",jobId).eq("date",date).eq("is_unexcused_absence",true))
   if(error)throw error
 }
+
+// Optional attribution only. Never fetch wages, dates or identifiers into GA;
+// a currently empty ledger is not proof of the user's lifetime first record.
+export async function queryLedgerPresence(client,userId){
+ requireOwner(userId)
+ const {data,error}=await client.from("work_records").select("id").eq("user_id",userId).limit(1)
+ if(error||!Array.isArray(data))return null
+ return data.length?"existing":"empty"
+}
+
+
+export async function observeLedgerPresence(client,userId,timeoutMs=1000){
+ let timer
+ try{
+  return await Promise.race([queryLedgerPresence(client,userId).catch(()=>null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),timeoutMs)})])
+ }finally{clearTimeout(timer)}
+}

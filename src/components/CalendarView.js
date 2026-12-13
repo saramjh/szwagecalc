@@ -26,7 +26,7 @@ const WeeklyAllowanceCard = lazy(() => import("./WeeklyAllowanceCard"))
 const WeeklySummaryBar = lazy(() => import("./WeeklySummaryBar"))
 const AnalyticsModal = lazy(() => import("./AnalyticsModal"))
 
-const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, jobs, historyJobs=jobs, historyJobsReady=true, onWorkspaceStatus }) => {
+const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, jobs, historyJobs=jobs, historyJobsReady=true, rateRevision=0, onWorkspaceStatus }) => {
 	const [date, setDate] = useState(new Date())
  const {route,navigate}=useWorkspaceRoute()
  const communityUnread=useCommunityUnread(session?.user?.id,route)
@@ -36,7 +36,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
  const badgeUnread=badgeCollection.active?badgeCollection.receipt?.unseen?.length||0:0
  useEffect(()=>{onWorkspaceStatus?.({userId:session?.user?.id,route,badgeUnread})},[onWorkspaceStatus,session?.user?.id,route,badgeUnread])
  const [rightsStore,setRightsStore]=useState({questions:[],comments:{}})
- const {workRecords,loadedMonth}=useCalendarRecords(session,date)
+ const {workRecords,loadedMonth,loadedAt,refreshFailedAt,fetchWorkRecords}=useCalendarRecords(session,date)
 	const [isDailyRecordListModalOpen, setIsDailyRecordListModalOpen] = useState(false)
 	const [selectedDateForDailyModal, setSelectedDateForDailyModal] = useState(null)
 	const [selectedMonthForMonthlyModal, setSelectedMonthForMonthlyModal] = useState(new Date())
@@ -61,9 +61,12 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
 	}, [hasSetHourlyRate])
    const [isQuickModalOpen, setIsQuickModalOpen] = useState(false)
   const [quickPrefill, setQuickPrefill] = useState(null)
+ const [savedImport,setSavedImport]=useState(null)
  const [calculatorDraft,setCalculatorDraft]=useState(()=>readCalculatorDraft())
  const receiveCalculatorDraft=draft=>{if(calculatorDraft)return false;const valid=validateCalculatorDraft(draft);if(!valid)return false;setCalculatorDraft(valid);navigate("calendar");return true}
  const discardCalculatorDraft=()=>{clearCalculatorDraft();setCalculatorDraft(null)}
+ const importSaved=()=>{setDate(selectedDateForDailyModal);setSavedImport({month:dayjs(selectedDateForDailyModal).format("YYYY-MM"),at:Date.now()});discardCalculatorDraft();window.scrollTo({top:0,behavior:"auto"})}
+ const importFeedback=savedImport?.month===dayjs(date).format("YYYY-MM")?(loadedMonth===savedImport.month&&loadedAt>=savedImport.at?"ready":refreshFailedAt>=savedImport.at?"failed":"pending"):null
  const openCalculatorDraft=(day,jobId)=>{setSelectedDateForDailyModal(day);setQuickPrefill({jobId,start:calculatorDraft.start,end:calculatorDraft.end,wageType:"hourly",calculatorDraft});setIsQuickModalOpen(true)}
 
 
@@ -268,10 +271,10 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
 
     return (
         <div className="sigub-main p-4 relative z-0 w-full">
-      <CalendarWorkspace date={date} summary={computedSummary} records={workRecords} calendar={generateCalendarCells()}
+      <CalendarWorkspace date={date} summary={computedSummary} importFeedback={importFeedback} onImportRefresh={fetchWorkRecords} records={workRecords} calendar={generateCalendarCells()}
         onPrev={handlePrevMonth} onNext={handleNextMonth} onToday={()=>setDate(new Date())}
         onReport={handleMonthlyModalOpen} onAnalytics={()=>navigate("analytics")}
-        route={route} navigate={navigate} communityUnread={communityUnread} badgeUnread={badgeUnread} contextualAction={contextualAction} achievementEntry={<AchievementEntry collection={badgeCollection} onOpen={()=>navigate("badges")}/>} importPanel={calculatorDraft&&route==="calendar"?<CalculatorImport draft={calculatorDraft} jobs={jobs} onOpen={openCalculatorDraft} onDiscard={discardCalculatorDraft} onJobs={onOpenJobManagement}/>:null} pageContent={<Suspense fallback={<p role="status">불러오는 중…</p>}><MonthlyReportModal onMonthChange={setSelectedMonthForMonthlyModal} selectedMonth={selectedMonthForMonthlyModal} isOpen={route==="payroll"} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/><AnalyticsModal isOpen={route==="analytics"} onClose={()=>navigate("calendar")} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/>{(route==="tools"||route.startsWith("tools/"))&&<CalculatorTools route={route} navigate={navigate} jobs={jobs} userId={session?.user?.id} onCarry={receiveCalculatorDraft}/>} {route==="badges"&&<BadgeCollection collection={badgeCollection} navigate={navigate}/>} {route==="guide"&&<LedgerGuide onTour={startTour} progress={guideProgress} navigate={navigate} onJobs={onOpenJobManagement} onRates={handleOpenHourlyRateModal} onReport={handleMonthlyModalOpen}/>}{route.startsWith("community")&&<RightsCommunity unread={communityUnread} userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}{route.startsWith("rights")&&<RightsArticlePage userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}</Suspense>}
+        route={route} navigate={navigate} communityUnread={communityUnread} badgeUnread={badgeUnread} contextualAction={contextualAction} achievementEntry={<AchievementEntry collection={badgeCollection} onOpen={()=>navigate("badges")}/>} importPanel={calculatorDraft&&route==="calendar"?<CalculatorImport draft={calculatorDraft} jobs={jobs} userId={session?.user?.id} historyJobsReady={historyJobsReady} rateRevision={rateRevision} onRates={onOpenHourlyRateModal} onOpen={openCalculatorDraft} onDiscard={discardCalculatorDraft} onJobs={onOpenJobManagement}/>:null} pageContent={<Suspense fallback={<p role="status">불러오는 중…</p>}><MonthlyReportModal onMonthChange={setSelectedMonthForMonthlyModal} selectedMonth={selectedMonthForMonthlyModal} isOpen={route==="payroll"} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/><AnalyticsModal isOpen={route==="analytics"} onClose={()=>navigate("calendar")} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/>{(route==="tools"||route.startsWith("tools/"))&&<CalculatorTools route={route} navigate={navigate} jobs={jobs} userId={session?.user?.id} onCarry={receiveCalculatorDraft}/>} {route==="badges"&&<BadgeCollection collection={badgeCollection} navigate={navigate}/>} {route==="guide"&&<LedgerGuide onTour={startTour} progress={guideProgress} navigate={navigate} onJobs={onOpenJobManagement} onRates={handleOpenHourlyRateModal} onReport={handleMonthlyModalOpen}/>}{route.startsWith("community")&&<RightsCommunity unread={communityUnread} userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}{route.startsWith("rights")&&<RightsArticlePage userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}</Suspense>}
         weekly={<><WeeklyIncome month={date} records={workRecords} jobs={jobs}/><Suspense fallback={null}><WeeklyAllowanceCard workRecords={workRecords} jobs={jobs} selectedDate={date}/><WeeklySummaryBar selectedDate={date} workRecords={workRecords} jobs={jobs}/></Suspense></>}
       />
             <Suspense fallback={null}>
@@ -286,7 +289,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                   session={session}
                   jobs={jobs}
                   prefill={quickPrefill}
-                  onSaved={quickPrefill?.calculatorDraft?()=>{setDate(selectedDateForDailyModal);discardCalculatorDraft()}:undefined}
+                  onSaved={quickPrefill?.calculatorDraft?importSaved:undefined}
                 />
               )}
             </Suspense>

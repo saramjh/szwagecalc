@@ -19,6 +19,7 @@ function harness({origin='https://sigub.kr',tool='/hourly-pay/',story=true,basic
  return {
   events:()=>JSON.parse(JSON.stringify(Array.from(window.dataLayer||[],x=>Array.from(x)))).filter(x=>x[0]==='event'),
   result,click:(id,disabled=false,attrs={},event={})=>callbacks.click({target:{closest:()=>({id,disabled,classList:{contains:()=>false},getAttribute:n=>attrs[n]||null})},...event}),
+  carry:placement=>callbacks["sigub-calculator-carried"]({detail:{placement}}),
   input:()=>formCallbacks.input?.(),change:()=>formCallbacks.change?.(),
   advancedInput:()=>advancedCallbacks.input?.({target:{matches:()=>true}}),
   ready:value=>{ready=value},mutate:()=>mutation?.(),flush:()=>{while(timers.length)timers.shift()()},
@@ -31,13 +32,15 @@ test('rights story tracks valid result and story CTA once per click without priv
  x.observe([{isIntersecting:true,intersectionRatio:.1}]);assert.equal(count(x,'public_rights_story_view'),0);
  x.observe([{isIntersecting:true,intersectionRatio:.5}]);assert.equal(x.disconnects(),1);
  x.result.dataset.invalid='true';x.input();x.click('carry',true);x.click('story-carry',true);
- x.result.dataset.invalid='false';x.input();x.change();x.click('carry');x.click('story-carry');
+ x.result.dataset.invalid='false';x.input();x.change();x.carry('result');x.carry('story');
  assert.deepEqual(x.events().slice(1),[
  ['event','public_rights_story_view',{tool:'/hourly-pay/',variant:'rights_v1'}],
  ['event','public_calculator_used',{tool:'/hourly-pay/'}],
  ['event','public_ledger_open',{tool:'/hourly-pay/'}],
+ ['event','public_context_cta_click',{tool:'/hourly-pay/',placement:'result'}],
  ['event','public_rights_cta_click',{tool:'/hourly-pay/',variant:'rights_v1',placement:'result'}],
  ['event','public_ledger_open',{tool:'/hourly-pay/'}],
+ ['event','public_context_cta_click',{tool:'/hourly-pay/',placement:'story'}],
  ['event','public_rights_cta_click',{tool:'/hourly-pay/',variant:'rights_v1',placement:'story'}]
  ]);
  assert.equal(JSON.parse(x.storage.get('sigub-acquisition-v1')).placement,'story');
@@ -61,4 +64,12 @@ test('modified click does not replace same-tab attribution; prevented click is n
  x.click('',false,attrs,{ctrlKey:true});assert.equal(count(x,'public_context_cta_click'),1);assert.equal(x.storage.size,0);
  x.click('',false,attrs,{defaultPrevented:true});assert.equal(count(x,'public_context_cta_click'),1);
  x.click('',false,attrs);assert.equal(count(x,'public_context_cta_click'),2);assert.equal(JSON.parse(x.storage.get('sigub-acquisition-v1')).path,'/net-pay/');
+});
+
+test('only successful valid draft carry measures default result and handoff',()=>{
+ const x=harness();x.click('carry');assert.equal(count(x,'public_ledger_open'),0);
+ x.result.dataset.invalid='true';x.carry('result');assert.equal(count(x,'public_calculator_used'),0);
+ x.result.dataset.invalid='false';x.carry('result');assert.equal(count(x,'public_calculator_used'),1);assert.equal(count(x,'public_context_cta_click'),1);
+ x.carry('story');assert.equal(count(x,'public_calculator_used'),1);
+ assert.equal(JSON.parse(x.storage.get('sigub-acquisition-v1')).placement,'story');
 });

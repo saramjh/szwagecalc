@@ -1,5 +1,5 @@
 import {buildRecord,previewRecord} from "./recordModel"
-import {saveRecord,deleteRecord,setJobAbsence} from "./recordRepository"
+import {saveRecord,deleteRecord,setJobAbsence,queryLedgerPresence,observeLedgerPresence} from "./recordRepository"
 import {queryEffectiveRate,archiveJob} from "../jobs/jobRepository"
 const job={id:"j",break_time_enabled:false}
 const input={userId:"u",selectedJobId:"j",recordDate:"2026-12-05",wageType:"hourly",startTime:"22:00",endTime:"06:00",effectiveStart:"22:00",effectiveEnd:"06:00",calculationJob:job,appliedRate:12000,appliedRateId:"r",mealAllowance:2000,notes:"memo",preserveWage:false,fixedDailyWage:0}
@@ -50,4 +50,34 @@ test("rate ambiguity is never treated as effective and job archive is not physic
  expect(q.update).toHaveBeenCalledWith({is_deleted:true})
  expect(q.eq.mock.calls).toEqual([["id","j"],["user_id","u"]])
  expect(q.delete).not.toHaveBeenCalled()
+})
+
+test("ledger presence is owner-scoped and requests only one ID",async()=>{
+ const {client,q}=database([{id:"existing"}])
+ expect(await queryLedgerPresence(client,"u")).toBe("existing")
+ expect(q.select).toHaveBeenCalledWith("id")
+ expect(q.eq).toHaveBeenCalledWith("user_id","u")
+ expect(q.limit).toHaveBeenCalledWith(1)
+ expect(await queryLedgerPresence(database().client,"u")).toBe("empty")
+ await expect(queryLedgerPresence(client,null)).rejects.toThrow("Authentication")
+})
+test("record-specific unpaid break creates a v1 snapshot without altering the job",()=>{
+ const job={id:"j",break_time_enabled:false,break_time_paid:true}
+ const configured={...job,break_time_enabled:true,break_time_paid:false,break_time_policies:[{minHours:0,maxHours:24,breakMinutes:60}]}
+ const {record}=buildRecord({...input,calculationJob:configured,mealAllowance:0})
+ expect(record.daily_wage).toBe(84000)
+ expect(record.calculation_snapshot).toMatchObject({version:1,break_basis:"configured_policy_not_observed",estimated_break_minutes:60,payable_minutes:420})
+ expect(job).toEqual({id:"j",break_time_enabled:false,break_time_paid:true})
+})
+
+test("optional ledger observation fails open on error or slow response",async()=>{
+ const broken={from(){throw Error("offline")}}
+ expect(await observeLedgerPresence(broken,"u")).toBeNull()
+ const q={select(){return q},eq(){return q},limit(){return new Promise(()=>{})}}
+ jest.useFakeTimers()
+ try{
+  const pending=observeLedgerPresence({from:()=>q},"u",100)
+  jest.advanceTimersByTime(100)
+  expect(await pending).toBeNull()
+ }finally{jest.useRealTimers()}
 })

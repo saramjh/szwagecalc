@@ -1,4 +1,4 @@
-import {storedWage,recordedCalculation} from "../../utils/payroll"
+import {storedWage,recordedBreakBasis} from "../../utils/payroll"
 import {getShiftDurationMinutes} from "../../utils/time"
 import {premiumBreakdown} from "../payroll/premiumSnapshot"
 
@@ -24,16 +24,9 @@ export const formatTotalHours = (totalHours) => {
 // Historical reporting is a read of saved evidence, never a recalculation under
 // today's job policy or rate history. Null means no reliable recorded basis.
 export function recordBreakSummary(record){
- const s=recordedCalculation(record,record.job_id,record.date)
- const span=getShiftDurationMinutes(record.start_time,record.end_time)
- if(record.income_only||!s||!span||s.clock_minutes!==span||s.wage_type!==record.wage_type||
-    (s.basis_job_id!=null&&s.basis_job_id!==record.job_id)||
-    !Number.isFinite(s.estimated_break_minutes)||s.estimated_break_minutes<0||
-    s.estimated_break_minutes>span||typeof s.policy?.break_time_paid!=="boolean"||
-    (s.version===2&&!premiumBreakdown(record)))return null
- const breakMinutes=s.estimated_break_minutes,isPaid=s.policy.break_time_paid
- const rate=record.wage_type==="hourly"?s.hourly_rate:null
- if(record.wage_type==="hourly"&&(!Number.isFinite(rate)||rate<0||s.payable_minutes!==span-(isPaid?0:breakMinutes)))return null
+ const basis=recordedBreakBasis(record)
+ if(!basis||(basis.snapshot.version===2&&!premiumBreakdown(record)))return null
+ const {breakMinutes,isPaid,rate}=basis
  const breakWage=rate===null?null:Math.round(breakMinutes*rate/60)
  return {breakMinutes,isPaid,rate,breakTimePaid:isPaid?breakWage:0,wageDifference:isPaid?0:breakWage}
 }

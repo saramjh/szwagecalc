@@ -10,16 +10,20 @@
 
 | 구분 | 버전 | 상태 |
 | --- | --- | --- |
-| 운영 서비스 | 0.2.3 | 모바일 입력 안정화 · [릴리스 기록](docs/releases/v0.2.3.md) |
-| 직전 정식 버전 | 0.2.2 | [반응형 UI 개선](docs/releases/v0.2.2.md) |
+| 운영 릴리스 | 0.2.8 | 계산기 → 근로장부 전환 · [릴리스 기록](docs/releases/v0.2.8.md) |
+| 직전 정식 버전 | 0.2.7 | [월급 보고서 직업 필터](docs/releases/v0.2.7.md) |
 | 정식 전환 기준 | 0.2.0 | [근무장부 개선](docs/releases/v0.2.0.md) |
 | 이전 버전 | 0.1.0 계열 | 이전 운영 버전 |
 
 아래 화면은 **2026년 12월 9일 v0.2.2 운영 사이트**에서 캡처했습니다. 로그인 화면은 격리된 가상 계정(`/demo/`)의 근무기록을 사용하며 개인 정보는 포함하지 않습니다. 공개 권리 가이드와 소개 화면은 실제 공개 페이지입니다.
 
-[최신 릴리스](https://github.com/saramjh/szwagecalc/releases/tag/v0.2.3) · [운영 배포 검증](https://github.com/saramjh/szwagecalc/actions/runs/48285067281) · [현재 버전](https://sigub.kr/version.json)
+[최신 릴리스 기록](docs/releases/v0.2.8.md) · [운영 배포 이력](https://github.com/saramjh/szwagecalc/actions/workflows/deploy.yml) · [현재 버전](https://sigub.kr/version.json)
 
 ## 최신 변경사항
+
+- **v0.2.8 (2026-12-13)**: 계산기 입력값 전달, 신규 직업 시급 제안, 기록별 휴게시간 적용, 저장 후 월간 기록 임금 확인 및 전환 계측 개선. [릴리스 기록](docs/releases/v0.2.8.md).
+
+- **v0.2.7 (2026-12-13)**: 월급 보고서에서 관련 기록이 없는 종료 직업을 숨깁니다. [릴리스 기록](docs/releases/v0.2.7.md).
 
 - **v0.2.3 (2026-12-09)**: 작은 모바일 화면에서 근무일·직업 선택을 세로 배치하고 날짜/시간/선택 컨트롤의 공통 크기 제한을 적용했습니다. [릴리스 기록](docs/releases/v0.2.3.md).
 

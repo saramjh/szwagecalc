@@ -12,8 +12,8 @@ function Day({userId,date}){
  const {dailyRecords,hourlyRatesMap}=useDailyRecords(userId,date,true)
  return <output>{dailyRecords.map(r=>r.id+":"+(hourlyRatesMap.get(r.id)||0)).join(",")||"empty"}</output>
 }
-function Rate({userId,jobId,date}){
- const {rateStatus}=useRecordRate(userId,jobId,date,true)
+function Rate({userId,jobId,date,revision=0,open=true}){
+ const {rateStatus}=useRecordRate(userId,jobId,date,open,revision)
  return <output>{rateStatus.status+":"+rateStatus.rate}</output>
 }
 beforeEach(()=>{for(const m of [mockRecords,mockRates,mockEffective])m.mockReset()})
@@ -57,4 +57,16 @@ test("open daily list refreshes after successful mutation event",async()=>{
  await act(async()=>window.dispatchEvent(new Event("work-records-changed")))
  expect(screen.getByText("after:0")).toBeTruthy()
  expect(mockRecords).toHaveBeenCalledTimes(2)
+})
+
+test("rate retry and disabled scope cannot display a stale ready rate",async()=>{
+ mockEffective.mockResolvedValueOnce({status:"ready",rate:12000,rateId:"old"}).mockResolvedValueOnce({status:"ready",rate:13000,rateId:"new"})
+ const props={userId:"u",jobId:"j",date:"2026-12-05"}
+ const {rerender}=render(<Rate {...props}/>)
+ expect(await screen.findByText("ready:12000")).toBeTruthy()
+ rerender(<Rate {...props} open={false}/>)
+ expect(screen.getByText("loading:0")).toBeTruthy()
+ rerender(<Rate {...props} revision={1}/>)
+ expect(await screen.findByText("ready:13000")).toBeTruthy()
+ expect(mockEffective).toHaveBeenCalledTimes(2)
 })

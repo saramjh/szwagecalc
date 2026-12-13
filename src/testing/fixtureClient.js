@@ -13,6 +13,7 @@ let fixtureSequence=0
 const id=()=>"fixture-"+(++fixtureSequence)
 const options={payment_estimates_revision:0,wage_receipts:{},wage_receipts_revision:0,break_time_enabled:false,break_time_paid:false,break_time_policies:[],weekly_allowance_enabled:false,weekly_allowance_min_hours:15,is_deleted:false}
 export function makeFixture(scenario="normal"){
+ if(scenario==="signed-out-new")return {jobs:[],hourly_rate_history:[],work_records:[],profiles:[]}
  const jobs=[{...options,id:"job-cafe",user_id:uid,job_name:"카페",description:"가상 직업",payday:10,color:"#087D61",created_at:day(60)},{...options,id:"job-shop",user_id:uid,job_name:"매장",description:"가상 직업",payday:25,color:"#64748b",created_at:day(45)}]
  if(scenario==="allowance"){jobs[0].weekly_allowance_enabled=true;jobs[0].break_time_enabled=true;jobs[0].break_time_policies=[{minHours:4,maxHours:8,breakMinutes:30},{minHours:8,maxHours:24,breakMinutes:60}]}
  const boundary=day(8),priorEnd=day(9)
@@ -83,7 +84,7 @@ export function makeFixture(scenario="normal"){
  return {jobs,hourly_rate_history:rates,work_records:scenario==="empty"?[]:rows,profiles:[{id:uid,user_id:uid,username:"가상 사용자"}]}
 }
 export function createFixtureClient(scenario="normal"){
- let data=makeFixture(scenario),signedIn=scenario!=="signed-out"
+ let data=makeFixture(scenario),signedIn=!["signed-out","signed-out-new"].includes(scenario)
  const authKey="sigub-fixture-session:"+scenario
  try{const stored=sessionStorage.getItem(authKey);if(!["demo","payroll-sample","payroll-auto"].includes(scenario)&&stored!==null)signedIn=stored==="1"}catch{}
  const saveAuth=()=>{if(["demo","payroll-sample","payroll-auto"].includes(scenario))return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
