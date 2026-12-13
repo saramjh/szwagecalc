@@ -55,3 +55,42 @@ test("late export is discarded after account switch",async()=>{
  await waitFor(()=>expect(mockDownload).toHaveBeenCalledTimes(1))
  expect(mockDownload.mock.calls[0][0][1][5]).toBe("20000")
 })
+
+function ScopedReport({session,month:displayMonth,scopeJobs,ready=true}){
+ const r=useMonthlyReport({isOpen:true,selectedMonth:displayMonth,session,jobs:scopeJobs,historyJobsReady:ready})
+ return <><output aria-label="report state">{r.loadedKey===r.reportKey&&ready?r.selectedJobFilterId+"|"+r.totalGrossIncome:"loading"}</output>
+ <button onClick={()=>r.setSelectedJobFilterId("all")}>all jobs</button>
+ {r.visibleJobs.map(j=><button key={j.id} onClick={()=>r.setSelectedJobFilterId(j.id)}>{j.id}</button>)}</>
+}
+const scopedJobs=[{id:"j",job_name:"현재"},{id:"archived",job_name:"종료",is_deleted:true},{id:"unused",job_name:"기본 직업",is_deleted:true}]
+test("monthly choices use all records, local selection performs no requery, and absent selection resets after month load",async()=>{
+ const december=[record("r",10000),{...record("a",30000),job_id:"archived"}]
+ const pending=deferred()
+ mockMonthly.mockImplementation((_,id,m)=>m==="2026-12-01"?Promise.resolve({data:december,error:null}):pending.promise)
+ mockRate.mockResolvedValue(new Map())
+ const {rerender}=render(<ScopedReport session={A} month={month} scopeJobs={scopedJobs}/>)
+ expect(await screen.findByText("all|40000")).toBeTruthy()
+ expect(screen.queryByRole("button",{name:"unused"})).toBeNull()
+ await act(async()=>screen.getByRole("button",{name:"archived"}).click())
+ expect(screen.getByText("archived|30000")).toBeTruthy()
+ expect(screen.getByRole("button",{name:"j"})).toBeTruthy()
+ expect(mockMonthly).toHaveBeenCalledTimes(1)
+ expect(mockMonthly).toHaveBeenCalledWith(expect.anything(),"a","2026-12-01","all")
+ rerender(<ScopedReport session={A} month={new Date(2027,0,1)} scopeJobs={scopedJobs}/>)
+ expect(screen.getByText("loading")).toBeTruthy()
+ await act(async()=>pending.resolve({data:[{...record("jan",20000),date:"2027-01-02"}],error:null}))
+ expect(await screen.findByText("all|20000")).toBeTruthy()
+ expect(screen.queryByRole("button",{name:"archived"})).toBeNull()
+ expect(mockMonthly).toHaveBeenCalledTimes(2)
+})
+test("a selected archived job remains selected when the next loaded month has its records",async()=>{
+ mockMonthly.mockImplementation(async(_,id,m)=>({data:[{...record("r",10000),date:m,job_id:"archived"}],error:null}))
+ mockRate.mockResolvedValue(new Map())
+ const {rerender}=render(<ScopedReport session={A} month={month} scopeJobs={scopedJobs}/>)
+ expect(await screen.findByText("all|10000")).toBeTruthy()
+ await act(async()=>screen.getByRole("button",{name:"archived"}).click())
+ expect(screen.getByText("archived|10000")).toBeTruthy()
+ rerender(<ScopedReport session={A} month={new Date(2027,0,1)} scopeJobs={scopedJobs}/>)
+ expect(await screen.findByText("archived|10000")).toBeTruthy()
+ expect(mockMonthly).toHaveBeenCalledTimes(2)
+})

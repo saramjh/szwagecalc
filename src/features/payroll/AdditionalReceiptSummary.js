@@ -7,11 +7,12 @@ const money=n=>Number(n).toLocaleString('ko-KR')+'원'
 export default function AdditionalReceiptSummary(props){
  return premiumPersistenceEnabled?<Summary {...props}/>:null
 }
-function Summary({userId,bounds,jobId='all',records=[],jobs=[],compact=false}){
+function Summary({userId,bounds,jobId='all',records=[],jobs=[],compact=false,receiptResult}){
  const [basis,setBasis]=useState('earned')
- const result=useAdditionalReceipts({userId,...bounds,jobId,enabled:true})
+ const ownResult=useAdditionalReceipts({userId,...bounds,jobId,enabled:!receiptResult})
+ const result=receiptResult||ownResult
  const earned=records.filter(r=>(jobId==='all'||r.job_id===jobId)&&r.date>=bounds.start&&r.date<=bounds.end).flatMap(r=>paymentsForRecord(r).map(p=>({...p,earnedDate:r.date,jobId:r.job_id,recordId:r.id})))
- const rows=basis==='earned'?earned:result.rows||[]
+ const rows=basis==='earned'?earned:(result.rows||[]).filter(row=>jobId==='all'||row.jobId===jobId)
  const groups=new Map()
  for(const p of rows){const date=basis==='earned'?p.earnedDate:p.receivedDate,month=compact?date:date.slice(0,7);groups.set(month,(groups.get(month)||0)+p.amount)}
  const total=rows.reduce((s,p)=>s+p.amount,0),max=Math.max(1,...groups.values())

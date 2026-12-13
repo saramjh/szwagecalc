@@ -69,3 +69,19 @@ export function summarizeBreakDeductions(records){
  }
  return [...groups.values()]
 }
+
+// Archived identities are retained in storage; only the report's choices are
+// projected from the selected month's complete, owner-scoped evidence.
+export function monthlyReportJobs(jobs,month,monthRecords,weeklySummary,receiptResult,fixturePayments=false){
+ const relevant=new Set(monthRecords.map(r=>r.job_id))
+ for(const allowance of weeklySummary.jobAllowances)if(allowance.totalAmount>0)relevant.add(allowance.jobId)
+ if(fixturePayments){
+  for(const row of receiptResult?.rows||[])relevant.add(row.jobId)
+  for(const job of jobs){
+   if(Object.hasOwn(job.payment_estimates||{},month)||Object.hasOwn(job.wage_receipts||{},month))relevant.add(job.id)
+  }
+  // On incomplete receipt reads, do not make potentially saved history inaccessible.
+  if(receiptResult?.status==='error')return jobs
+ }
+ return jobs.filter(job=>!job.is_deleted||relevant.has(job.id))
+}

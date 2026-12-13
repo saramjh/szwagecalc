@@ -195,6 +195,7 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
 
         if (!jobAllowances.has(job.id)) {
           jobAllowances.set(job.id, {
+            jobId: job.id,
             jobName: job.job_name,
             jobColor: job.color,
             totalAmount: 0,
@@ -208,6 +209,7 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
         // Populate weekJobAllowances for eligibleWeekDetails
         if (!weekJobAllowances.has(job.id)) {
           weekJobAllowances.set(job.id, {
+            jobId: job.id,
             jobName: job.job_name,
             jobColor: job.color,
             allowanceAmount: 0,

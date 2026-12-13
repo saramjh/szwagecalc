@@ -5,13 +5,15 @@ import {useReportCache} from "../../contexts/ReportCacheContext"
 import {fetchHourlyRateMap} from "../../utils/rateLookup"
 import {calculateMonthlyWeeklyAllowance} from "../../utils/weeklyAllowance"
 import {queryMonthlyReport} from "./reportRepository"
-import {summarizeMonthlyRecords,summarizeBreakDeductions} from "./monthlyReportModel"
+import {summarizeMonthlyRecords,summarizeBreakDeductions,monthlyReportJobs} from "./monthlyReportModel"
 import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
+import {wageReceiptsEnabled} from "../payroll/wageReceiptModel"
+import useAdditionalReceipts from "../payroll/useAdditionalReceipts"
 import {reviewSavedContexts} from "../payroll/priorWorkContext"
 
 const EMPTY_RATES=new Map()
 
-export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
+export function useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsReady=true}){
 	const [monthlyRecords, setMonthlyRecords] = useState([])
  const requestSequence=useRef(0)
  const invalidateReportRequest=useCallback(()=>{requestSequence.current++},[])
@@ -22,51 +24,50 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
 	const [rates,setRates]=useState(null)
  const hourlyRatesMap=rates&&rates.userId===session?.user?.id&&rates.records===monthlyRecords?rates.map:EMPTY_RATES
 	
-	const [selectedJobFilterId, setSelectedJobFilterId] = useState(()=>process.env.REACT_APP_SIGUB_FIXTURE==="1"&&new URLSearchParams(window.location.search).get("payroll")==="sample"?(new URLSearchParams(window.location.search).get("job")||"all"):"all") // 선택된 직업 필터 ID 상태 ('all' 또는 job.id)
+	const [requestedJobFilterId, setSelectedJobFilterId] = useState(()=>process.env.REACT_APP_SIGUB_FIXTURE==="1"&&new URLSearchParams(window.location.search).get("payroll")==="sample"?(new URLSearchParams(window.location.search).get("job")||"all"):"all") // 선택된 직업 필터 ID 상태 ('all' 또는 job.id)
 
   const {getCachedReport,setCachedReport,revision,getRevision}=useReportCache()
   const userId=session?.user?.id
   const month=dayjs(selectedMonth).format("YYYY-MM")
 
-	// 직업 ID로 빠른 조회를 위한 Map 생성 (메모이제이션)
-	const jobsMap = useMemo(() => {
-		const map = new Map()
-		jobs.forEach(job => map.set(job.id, job))
-		return map
-	}, [jobs])
+  // One owner-scoped month query (including boundary weeks). Selection must not
+  // change the available-job evidence or trigger another database read.
+  const reportKey=JSON.stringify([userId,month,revision,refresh])
+  const ready=!!userId&&loadedKey===reportKey&&historyJobsReady
+  const allMonthRecords=useMemo(()=>ready?monthlyRecords.filter(record=>record.date.slice(0,7)===month):[],[ready,monthlyRecords,month])
+  const allWeeklyAllowance=useMemo(()=>calculateMonthlyWeeklyAllowance(ready?monthlyRecords:[],jobs,selectedMonth),[ready,monthlyRecords,jobs,selectedMonth])
+  const receiptResult=useAdditionalReceipts({userId,start:month+"-01",end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD"),jobId:"all",enabled:isOpen&&premiumPersistenceEnabled})
+  const visibleJobs=useMemo(()=>monthlyReportJobs(jobs,month,allMonthRecords,allWeeklyAllowance,receiptResult,wageReceiptsEnabled),[jobs,month,allMonthRecords,allWeeklyAllowance,receiptResult])
+  const selectedJobFilterId=visibleJobs.some(j=>j.id===requestedJobFilterId)?requestedJobFilterId:"all"
+  useEffect(()=>{
+    if(ready&&(!premiumPersistenceEnabled||receiptResult.status!=="loading")&&requestedJobFilterId!==selectedJobFilterId)setSelectedJobFilterId(selectedJobFilterId)
+  },[ready,receiptResult.status,requestedJobFilterId,selectedJobFilterId])
+  const selectedRecords=useMemo(()=>selectedJobFilterId==="all"?monthlyRecords:monthlyRecords.filter(r=>r.job_id===selectedJobFilterId),[monthlyRecords,selectedJobFilterId])
+  const recordsForSelectedMonth=useMemo(()=>selectedJobFilterId==="all"?allMonthRecords:allMonthRecords.filter(r=>r.job_id===selectedJobFilterId),[allMonthRecords,selectedJobFilterId])
+  const summary=useMemo(()=>summarizeMonthlyRecords(recordsForSelectedMonth),[recordsForSelectedMonth])
 
-  // 🎯 선택된 월의 기록만 필터링 (메모이제이션)
-  const recordsForSelectedMonth = useMemo(() => {
-    if (!monthlyRecords || !selectedMonth) return [];
-    const targetMonth = dayjs(selectedMonth).format("YYYY-MM");
-    return monthlyRecords.filter(record => dayjs(record.date).format("YYYY-MM") === targetMonth);
-  }, [monthlyRecords, selectedMonth]);
-
- const summary=useMemo(()=>summarizeMonthlyRecords(recordsForSelectedMonth,jobsMap,hourlyRatesMap),[recordsForSelectedMonth,jobsMap,hourlyRatesMap])
-
-  const reportKey=JSON.stringify([userId,month,selectedJobFilterId,revision,refresh])
   const fetchMonthlyRecords = useCallback(async () => {
     if (!userId) return;
     const seq=++requestSequence.current,epoch=getRevision();setFailedKey("");
     const monthStr = userId + ':' + month;
-    const cachedData = getCachedReport(monthStr, selectedJobFilterId);
+    const cachedData = getCachedReport(monthStr, "all");
 
     if (cachedData) {
       setMonthlyRecords(cachedData);setLoadedKey(reportKey);
       return;
     }
 
-    const {data,error}=await queryMonthlyReport(supabase,userId,month+"-01",selectedJobFilterId).catch(error=>({data:null,error}))
+    const {data,error}=await queryMonthlyReport(supabase,userId,month+"-01","all").catch(error=>({data:null,error}))
     if(seq!==requestSequence.current||getRevision()!==epoch)return;
     if (error) {
       console.error("Error fetching monthly work records:", error);
       setMonthlyRecords([]);setFailedKey(reportKey);setLoadedKey("");
     } else {
       const allFetchedRecords = data || [];
-      setCachedReport(monthStr, selectedJobFilterId, allFetchedRecords);
+      setCachedReport(monthStr, "all", allFetchedRecords);
       setMonthlyRecords(allFetchedRecords);setLoadedKey(reportKey);
     }
-  }, [userId,month,selectedJobFilterId,getCachedReport,setCachedReport,reportKey,getRevision]);
+  }, [userId,month,getCachedReport,setCachedReport,reportKey,getRevision]);
 
 	useEffect(() => {
 		if (isOpen && userId) {
@@ -86,9 +87,9 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs}){
     return()=>{active=false}
   },[monthlyRecords,userId,loadedKey,reportKey,isOpen])
 
-  const weeklyAllowanceSummary=useMemo(()=>calculateMonthlyWeeklyAllowance(monthlyRecords,jobs,selectedMonth),[monthlyRecords,jobs,selectedMonth])
+  const weeklyAllowanceSummary=useMemo(()=>selectedJobFilterId==="all"?allWeeklyAllowance:calculateMonthlyWeeklyAllowance(ready?selectedRecords:[],jobs,selectedMonth),[selectedJobFilterId,allWeeklyAllowance,ready,selectedRecords,jobs,selectedMonth])
 
  const jobBreakdowns=useMemo(()=>summarizeBreakDeductions(recordsForSelectedMonth,hourlyRatesMap),[recordsForSelectedMonth,hourlyRatesMap])
- const contextReviews=useMemo(()=>premiumPersistenceEnabled&&loadedKey===reportKey?reviewSavedContexts(recordsForSelectedMonth,monthlyRecords,jobs):new Map(),[recordsForSelectedMonth,monthlyRecords,jobs,loadedKey,reportKey])
- return {...summary,contextReviews,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,hourlyRatesMap,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}
+ const contextReviews=useMemo(()=>premiumPersistenceEnabled&&loadedKey===reportKey?reviewSavedContexts(recordsForSelectedMonth,selectedRecords,jobs):new Map(),[recordsForSelectedMonth,selectedRecords,jobs,loadedKey,reportKey])
+ return {...summary,visibleJobs,receiptResult,contextReviews,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,hourlyRatesMap,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}
 }
