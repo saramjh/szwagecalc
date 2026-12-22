@@ -12,7 +12,12 @@ export function buildAnalyticsExportRows({periodLabel,bounds,overallStats,monthl
      csvData.push([]) // 빈 줄
 
      csvData.push(['=== 전체 요약 ==='])
-     csvData.push(['총 수입', `${overallStats.totalIncome.toLocaleString()}원`])
+     const {totalRecords=0,missingWages=0,missingDurations=0,absences=0,conflictingAbsences=0}=overallStats
+     const includedWages=Math.max(0,totalRecords-missingWages)
+     const incomplete=missingWages>0||conflictingAbsences>0
+     csvData.push([incomplete?"확인 가능한 기록 임금 합계":"총 수입",incomplete&&!includedWages?"":`${overallStats.totalIncome.toLocaleString()}원`])
+     csvData.push(["임금 집계 범위",`${includedWages}/${totalRecords}건`,`임금 누락 ${missingWages}건`,`시간 누락 ${missingDurations}건`])
+     if(absences||conflictingAbsences)csvData.push(["집계 제외",`결근 ${absences}건`,`내용이 충돌하는 결근 ${conflictingAbsences}건`])
      csvData.push(['총 출퇴근 간격', formatDurationMinutes(Math.round(overallStats.totalHours*60))])
      csvData.push(['근무일 평균 수입',formatWon(overallStats.avgDailyIncome)])
      csvData.push(['근무일 중앙값 수입',formatWon(overallStats.medianDailyIncome)])

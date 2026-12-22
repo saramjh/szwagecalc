@@ -1,5 +1,5 @@
 import {extraBeyondMeal} from "../features/payroll/additionalPayments"
-import { calculateWorkAndBreakTime } from "./breakTime"
+import { getShiftBreakForCalculation } from "./breakTime"
 import { getShiftDurationMinutes } from "./time"
 
 export function storedWage(record) {
@@ -8,11 +8,13 @@ export function storedWage(record) {
 }
 
 export function calculateHourlyWage(start, end, job, rate, meal = 0) {
-  const { workHours, totalHours, breakTime } = calculateWorkAndBreakTime(start, end, job)
-  const hours = breakTime.isPaid ? totalHours : workHours
+  const duration = getShiftDurationMinutes(start, end)
+  const breakTime = getShiftBreakForCalculation(duration, job)
+  if (!breakTime) return null
+  const payableMinutes = duration - (breakTime.isPaid ? 0 : breakTime.breakMinutes)
   const amount = Number(rate), allowance = Number(meal ?? 0)
   if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(allowance) || allowance < 0) return null
-  return Math.round(hours * amount) + allowance
+  return Math.round((payableMinutes * amount) / 60) + allowance
 }
 
 const MINIMUM_WAGE = {2025: 10030, 2026: 10320, 2027: 10700}
@@ -50,7 +52,8 @@ export function recordedBreakBasis(record) {
 export function makeCalculationSnapshot({date,start,end,job,rate,rateId,wageType,baseWage}) {
   const duration=getShiftDurationMinutes(start,end)
   if(duration==null||duration<=0||!Number.isFinite(baseWage)||baseWage<0)return null
-  const {breakTime}=calculateWorkAndBreakTime(start,end,job)
+  const breakTime=getShiftBreakForCalculation(duration,job)
+  if(!breakTime)return null
   const policy={
     break_time_enabled:job?.break_time_enabled!==false,
     break_time_paid:job?.break_time_paid===true,

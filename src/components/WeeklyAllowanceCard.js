@@ -6,7 +6,7 @@ import dayjs from "dayjs"
 
 const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) => {
   // 주휴수당이 활성화된 직업들만 필터링
-  const enabledJobs = jobs.filter(job => job.weekly_allowance_enabled)
+  const enabledJobs = jobs
   
   if (enabledJobs.length === 0) {
     return null // 주휴수당 적용 직업이 없으면 숨김
@@ -25,7 +25,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
 
   // 주휴수당 대상인 직업이 하나라도 있는지 확인
   const hasEligibleJobs = weekProgresses.some(({ progress }) => progress.eligible)
-  const hasProgressJobs = weekProgresses.some(({ progress }) => progress.totalWorkHours > 0)
+  const hasProgressJobs = weekProgresses.some(({progress})=>progress.totalWorkHours>0||progress.status==="unknown"||progress.hasUnexcusedAbsence)
 
   if (!hasProgressJobs) {
     return null // 아무 진행도 없으면 숨김
@@ -58,9 +58,10 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
 
       <div className="space-y-3">
         {weekProgresses.map(({ job, progress }) => {
-          if (progress.totalWorkHours === 0) return null
+          if(progress.status==="unknown")return <p key={job.id} className="shift-hint" role="status">{job.job_name}: 주휴 추정 보류. {progress.reason}{progress.legacyReferenceAmount>0&&<><br/>현재 설정 참고액 {progress.legacyReferenceAmount.toLocaleString()}원. 합계에 넣지 않았어요.</>}</p>
+          if (progress.totalWorkHours === 0 && !progress.hasUnexcusedAbsence) return null
 
-          const minHours = job.weekly_allowance_min_hours || 15
+          const minHours = progress.minimumHours
           const progressPercent = Math.min(100, (progress.totalWorkHours / minHours) * 100)
 
           return (
@@ -76,7 +77,9 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
                   )}
                 </div>
                 <div className="text-right">
-                  {progress.hasUnexcusedAbsence ? (
+                  {progress.needsAttendanceReview ? (
+                    <div className="text-xs text-orange-600" role="status">근무와 결근 기록 확인 필요</div>
+                  ) : progress.hasUnexcusedAbsence ? (
                     <div className="text-xs text-red-600 dark:text-red-400 font-semibold">
                       기록상 제외
                     </div>
@@ -92,7 +95,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
                 </div>
               </div>
 
-              <div className="mb-2">
+              {!progress.needsAttendanceReview && <div className="mb-2">
                 <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">
                   <span>{progress.totalWorkHours.toFixed(1)}시간</span>
                   <span>{minHours}시간</span>
@@ -111,7 +114,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
                     style={{ width: `${progress.hasUnexcusedAbsence ? 100 : progressPercent}%` }}
                   ></div>
                 </div>
-              </div>
+              </div>}
 
               <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
                 <span>{progress.workDays}일 근무</span>

@@ -1,3 +1,4 @@
+import {CONDITION_HISTORY_ENABLED} from "./jobConditionHistory"
 import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
 import {validDeductionPolicy} from "../payroll/paymentModel"
 import {appendPremiumPolicy} from "../payroll/jobPremiumPolicy"
@@ -6,7 +7,7 @@ import {supabase} from "../../supabaseClient"
 import {useToast} from "../../contexts/ToastContext"
 import {useConfirm} from "../../contexts/ConfirmContext"
 import {JOB_COLORS,resolveJobColor,jobColorKey,jobColorOwners,firstAvailableJobColor,isValidJobColor} from "../../constants/JobColors"
-import {DEFAULT_BREAK_POLICIES,normalizeBreakPolicies,clearBreakTimeCache} from "../../utils/breakTime"
+import {DEFAULT_BREAK_POLICIES,normalizeBreakPolicies,clearBreakTimeCache,validateBreakPolicies} from "../../utils/breakTime"
 import {queryReservedColors,saveJob,archiveJob} from "./jobRepository"
 export const colorPresets=JOB_COLORS.map(({name,value})=>({name,value}))
 
@@ -88,6 +89,12 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 			return
 		}
 
+        const breakPolicyUnchanged=editingJob && breakTimeEnabled===(editingJob.break_time_enabled!==false) &&
+            breakTimePaid===(editingJob.break_time_paid||false) &&
+            JSON.stringify(breakTimePolicies)===JSON.stringify(normalizeBreakPolicies(editingJob.break_time_policies))
+        if(breakTimeEnabled&&!breakPolicyUnchanged&&!validateBreakPolicies(breakTimePolicies)){
+          showToast("겹치는 휴게시간 규칙이나 근무시간보다 긴 휴게시간을 수정해 주세요.","error");return
+        }
         if(!isValidJobColor(newColor)){
           showToast("사용하지 않는 직업 색상을 선택해 주세요.","error");return
         }
@@ -114,6 +121,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 		}
 
         try{
+          if(CONDITION_HISTORY_ENABLED)for(const field of ["break_time_enabled","break_time_paid","break_time_policies","weekly_allowance_enabled","weekly_allowance_min_hours"])delete jobData[field]
           await saveJob(supabase,session.user.id,editingJob?.id,jobData)
         }catch(error){
           console.error("Error saving job:",error)

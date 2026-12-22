@@ -1,3 +1,5 @@
+import {CONDITION_HISTORY_ENABLED} from "../features/jobs/jobConditionHistory"
+import JobConditionHistoryEditor from "../features/jobs/JobConditionHistoryEditor"
 import {useJobEditor,colorPresets} from "../features/jobs/useJobEditor"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {JobIdentity} from "./JobIdentity"
@@ -230,7 +232,8 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
                             <p className="job-color-help">삭제된 직업의 과거 기록과도 구분되도록 사용한 색상은 예약됩니다.</p>
 						</div>
 						
-						{/* 🎯 이토스 디자인: 휴게시간 정책 설정 */}
+						{CONDITION_HISTORY_ENABLED?(editingJob?<JobConditionHistoryEditor key={session?.user?.id+":"+editingJob.id} userId={session?.user?.id} jobId={editingJob.id}/>:<p className="shift-hint">직업을 먼저 저장한 뒤 적용일별 근로조건을 추가하세요.</p>):<>
+{/* 🎯 이토스 디자인: 휴게시간 정책 설정 */}
 						<div className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
 							<BreakTimePolicyManager
 								policies={breakTimePolicies}
@@ -297,7 +300,8 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 							</div>
 						</div>
 						
-                    {premiumPersistenceEnabled&&<JobPremiumSettings key={editingJob?.id||"new"} history={editingJob?.premium_policy_history||[]} draft={premiumDraft} onChange={setPremiumDraft} today={dayjs().format("YYYY-MM-DD")}/>}
+                    </>}
+{premiumPersistenceEnabled&&<JobPremiumSettings key={editingJob?.id||"new"} history={editingJob?.premium_policy_history||[]} draft={premiumDraft} onChange={setPremiumDraft} today={dayjs().format("YYYY-MM-DD")}/>}
                     {premiumPersistenceEnabled&&<JobDeductionSettings policy={deductionDraft||editingJob?.deduction_policy} onChange={setDeductionDraft}/>}
                     {refined&&viewMode==="edit"&&editingJob&&<div className="job-delete-section">
                       <button type="button" disabled={saving||jobs[0]?.id===editingJob.id} onClick={()=>handleDeleteJob(editingJob.id)} className="job-delete-action"><Trash2Icon size={16}/>직업 삭제</button>

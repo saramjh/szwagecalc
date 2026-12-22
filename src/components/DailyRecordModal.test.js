@@ -16,7 +16,11 @@ jest.mock('../supabaseClient', () => ({
           })
         }
       }
-      if (table === 'work_records') return { insert: (...args) => mockInsert(...args) }
+      if (table === 'work_records') {
+        const query={insert:(...args)=>mockInsert(...args),range:async()=>({data:[],count:0,error:null})}
+        for(const method of ['select','eq','gte','lte','order'])query[method]=()=>query
+        return query
+      }
       throw new Error('Unexpected test table '+table)
     }
   }

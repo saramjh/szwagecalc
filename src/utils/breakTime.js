@@ -32,7 +32,7 @@ const breakTimeCache = new Map()
  */
 export function calculateBreakTime(workHours, job = {}) {
   // 캐시 키 생성 (소수점 2자리까지만 고려)
-  const cacheKey = `${workHours}-${job.id || 'default'}-${job.break_time_enabled}-${job.break_time_paid === true}-${JSON.stringify(job.break_time_policies || [])}`
+  const cacheKey = `${workHours}-${job.id || 'default'}-${job.break_time_enabled}-${job.break_time_policy_explicit===true}-${job.break_time_paid === true}-${JSON.stringify(job.break_time_policies || [])}`
   
   // 캐시에서 확인
   if (breakTimeCache.has(cacheKey)) {
@@ -44,7 +44,7 @@ export function calculateBreakTime(workHours, job = {}) {
   }
 
   // 정책 불러오기 (기본값: 근로기준법)
-  const policies = normalizeBreakPolicies(job.break_time_policies)
+  const policies = job.break_time_policy_explicit===true&&Array.isArray(job.break_time_policies)?job.break_time_policies:normalizeBreakPolicies(job.break_time_policies)
   const isPaid = job.break_time_paid || false
 
   // 적용 가능한 정책 찾기 (근무시간에 맞는 가장 큰 범위)
@@ -139,25 +139,37 @@ export function formatBreakTime(breakMinutes) {
  * @param {Array} policies - 휴게시간 정책 배열
  * @returns {boolean} 유효성 여부
  */
-export function validateBreakPolicies(policies) {
-  if (!Array.isArray(policies) || policies.length === 0) {
-    return false
-  }
+export function validateBreakPolicies(policies, {checkRangeMinimum = true} = {}) {
+  if (!Array.isArray(policies) || policies.length === 0) return false
+  if (policies.some(p => !p || !Number.isFinite(p.minHours) || !Number.isFinite(p.maxHours) ||
+      !Number.isSafeInteger(p.breakMinutes) || p.minHours < 0 || p.maxHours <= p.minHours ||
+      p.maxHours > 24 || p.breakMinutes < 0 ||
+      (checkRangeMinimum && p.breakMinutes > 0 && p.breakMinutes >= Math.round(p.minHours * 60)))) return false
 
-  for (const policy of policies) {
-    if (
-      typeof policy.minHours !== 'number' ||
-      typeof policy.maxHours !== 'number' ||
-      typeof policy.breakMinutes !== 'number' ||
-      policy.minHours < 0 ||
-      policy.maxHours <= policy.minHours ||
-      policy.breakMinutes < 0
-    ) {
-      return false
-    }
-  }
+  const ordered = [...policies].sort((a, b) => a.minHours - b.minHours)
+  return ordered.every((p, i) => i === 0 || ordered[i - 1].maxHours <= p.minHours)
+}
 
-  return true
+// Safe write-time interpretation of existing configured policies. Unlike the
+// report fallback, a new calculation never guesses an overlapping/invalid tier
+// or clips an impossible break to consume all of the shift.
+export function getShiftBreakForCalculation(totalMinutes, job = {}) {
+  if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return null
+  if (job.break_time_enabled === false) return {breakMinutes: 0, isPaid: false}
+  const raw = job.break_time_policies
+  if (raw != null && !Array.isArray(raw)) return null
+  if (Array.isArray(raw) && raw.some(p => !p || ['minHours','maxHours','breakMinutes'].some(
+    k => typeof p[k] !== 'number' && (typeof p[k] !== 'string' || p[k].trim() === '')
+  ))) return null
+  const policies = (job.break_time_policy_explicit===true&&Array.isArray(raw)?raw:normalizeBreakPolicies(raw)).map(p => ({
+    minHours: Number(p.minHours), maxHours: Number(p.maxHours), breakMinutes: Number(p.breakMinutes)
+  }))
+  if (!validateBreakPolicies(policies, {checkRangeMinimum: false})) return null
+  const workHours = totalMinutes / 60
+  const rule = policies.find(p => workHours >= p.minHours && workHours < p.maxHours)
+  const breakMinutes = rule?.breakMinutes ?? 0
+  if (breakMinutes >= totalMinutes) return null
+  return {breakMinutes, isPaid: job.break_time_paid === true}
 }
 
 /**

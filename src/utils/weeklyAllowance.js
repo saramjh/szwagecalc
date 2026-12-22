@@ -1,8 +1,36 @@
 import dayjs from "./dayjsUtils"
 import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import {premiumBreakdown} from "../features/payroll/premiumSnapshot"
-import { calculateWorkAndBreakTime } from "./breakTime"
+import {weeklyEvidence} from "./weeklyPolicyEvidence"
 import {recordedBreakBasis} from "./payroll"
+import {getShiftBreakForCalculation} from "./breakTime"
+import {CONDITION_HISTORY_ENABLED} from "../features/jobs/jobConditionHistory"
+
+// This is only the old estimate under today's settings, never historic evidence.
+function legacyReference(records,job,absenceDates){
+  if(CONDITION_HISTORY_ENABLED||job.weekly_allowance_enabled!==true||absenceDates.size)return null
+  const rows=records.filter(r=>r.job_id===job.id&&r.wage_type==="hourly"&&!r.income_only&&!r.is_unexcused_absence)
+  const minimum=Number(job.weekly_allowance_min_hours??15)
+  if(!rows.length||!(minimum>0&&minimum<=168))return null
+  const dates=new Set(),ranges=[]
+  let hours=0,wage=0
+  const minutes=value=>{
+    const m=/^(\d{2}):(\d{2})(?::\d{2})?$/.exec(value??"")
+    return m&&Number(m[1])<24&&Number(m[2])<60?Number(m[1])*60+Number(m[2]):NaN
+  }
+  for(const row of rows){
+    if(row.calculation_snapshot!=null)return null
+    const start=minutes(row.start_time),end=minutes(row.end_time),amount=Number(row.daily_wage)-Number(row.meal_allowance??0)-extraBeyondMeal(row)
+    const date=dayjs(row.date),span=(end-start+1440)%1440
+    const breakResult=getShiftBreakForCalculation(span,{...job,...row.jobs})
+    if(!date.isValid()||date.format("YYYY-MM-DD")!==row.date||!span||!Number.isFinite(amount)||amount<=0||!breakResult)return null
+    const point=date.startOf("day").valueOf()+start*60000,finish=point+span*60000
+    if(ranges.some(([a,b])=>point<b&&finish>a))return null
+    ranges.push([point,finish]);dates.add(row.date);hours+=(span-breakResult.breakMinutes)/60;wage+=amount
+  }
+  if(hours<minimum)return null
+  return Math.round(hours/dates.size*Math.round(wage/hours))
+}
 
 /**
  * 주휴수당 계산 로직
@@ -10,52 +38,76 @@ import {recordedBreakBasis} from "./payroll"
  * @param {Object} job - 직업 정보
  * @returns {Object} { eligible, totalWorkHours, averageHourlyRate, allowanceAmount, workDays }
  */
-export function calculateWeeklyAllowance(weeklyRecords, job) {
-  const evidence = { estimateOnly: true, eligibilityConfirmed: false }
-  // 주휴수당이 비활성화된 경우
-  if (!job?.weekly_allowance_enabled) {
-    return {
-      ...evidence,
-      eligible: false,
-      totalWorkHours: 0,
-      averageHourlyRate: 0,
-      allowanceAmount: 0,
-      workDays: 0,
-      reason: "주휴수당 적용 안함"
+// An absence is attendance evidence, not a wage type. Do not let conflicting
+// legacy rows turn into a definite exclusion or a definite allowance.
+export function absenceHasWorkEvidence(row) {
+  return !!(row.is_unexcused_absence && (row.start_time || row.end_time || row.income_only ||
+    Number(row.daily_wage ?? 0) !== 0 || Number(row.meal_allowance ?? 0) !== 0 ||
+    row.calculation_snapshot))
+}
+
+export function attendanceForJob(records, jobId) {
+  const workedDates = new Set()
+  const absenceDates = new Set()
+  const conflictDates = new Set()
+  for (const row of records) {
+    if (row.job_id !== jobId) continue
+    if (row.is_unexcused_absence) {
+      absenceDates.add(row.date)
+      if (absenceHasWorkEvidence(row)) conflictDates.add(row.date)
+    } else if (!row.income_only && (row.start_time || row.end_time)) {
+      workedDates.add(row.date)
     }
   }
+  for (const date of absenceDates) if (workedDates.has(date)) conflictDates.add(date)
+  return {absenceDates, conflictDates}
+}
 
-  const minHours = job.weekly_allowance_min_hours ?? 15.0
+export function calculateWeeklyAllowance(weeklyRecords, job) {
+  const base = {estimateOnly:true,eligibilityConfirmed:false}
+  const empty = {...base,eligible:false,totalWorkHours:0,averageHourlyRate:0,allowanceAmount:0,workDays:0}
+  if(!job?.id)return {...empty,status:"empty"}
+  const {absenceDates,conflictDates}=attendanceForJob(weeklyRecords,job.id)
+  if(conflictDates.size){
+    const observed=weeklyRecords.filter(r=>r.job_id===job.id&&!r.is_unexcused_absence&&r.wage_type==="hourly").map(recordedBreakBasis).filter(Boolean)
+    const hours=observed.reduce((n,b)=>n+(b.span-b.breakMinutes)/60,0)
+    return {...empty,status:"unknown",eligible:null,allowanceAmount:null,totalWorkHours:Math.round(hours*100)/100,hasUnexcusedAbsence:false,
+      needsAttendanceReview:true,attendanceConflictDates:[...conflictDates].sort(),reason:"근무와 결근 기록이 충돌해 추정 보류"}
+  }
+  const condition=weeklyEvidence(weeklyRecords,job.id)
+  if(condition.status==="unknown")return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:condition.reason,
+    legacyReferenceAmount:legacyReference(weeklyRecords,job,absenceDates)}
+  if(condition.status==="empty")return {...empty,status:"empty",reason:"해당 직업 근무일 없음"}
+  if(condition.status==="disabled")return {...empty,status:"disabled",reason:"당시 저장된 주휴 추정 설정이 꺼져 있었어요."}
+  const minHours=condition.minimumHours
+  const evidence={...base,status:"estimated",minimumHours:minHours}
   let totalWorkHours = 0
   let totalWage = 0
   let workDays = 0
-  let hasUnexcusedAbsence = false
+  const hasUnexcusedAbsence = absenceDates.size > 0
   const workDaysSet = new Set()
 
   // 주간 근무시간 및 급여 합계 계산 (시급제만)
   for (const record of weeklyRecords) {
     // 해당 직업의 시급제 기록만 처리
-    if (record.job_id !== job.id || record.wage_type !== "hourly") continue
-    
-    // 무단결근 체크
-    if (record.is_unexcused_absence) {
-      hasUnexcusedAbsence = true
-    }
+    if (record.job_id !== job.id || record.is_unexcused_absence || record.income_only ||
+        record.wage_type !== "hourly") continue
     
     if (!record.start_time || !record.end_time) continue
     
     const premium=premiumBreakdown(record)
     // Never substitute today's job policy for verified historical evidence.
-    if(record.calculation_snapshot?.version===2&&!premium)return {...evidence,eligible:false,totalWorkHours:0,averageHourlyRate:0,allowanceAmount:0,workDays:0,reason:"저장된 가산 계산 근거 확인 필요"}
+    if(record.calculation_snapshot?.version===2&&!premium)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"저장된 가산 계산 근거 확인 필요"}
     const basis=recordedBreakBasis(record)
-    totalWorkHours += premium?premium.workMinutes/60:basis?.snapshot.version===1?(basis.span-basis.breakMinutes)/60:calculateWorkAndBreakTime(record.start_time,record.end_time,{...job,...record.jobs}).workHours
+    if(!basis)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"당시 휴게와 시급 근거를 확인할 수 없어요."}
+    totalWorkHours += premium?premium.workMinutes/60:(basis.span-basis.breakMinutes)/60
     totalWage += premium?premium.inputs.rate*premium.workMinutes/60:Number(record.daily_wage||0)-Number(record.meal_allowance||0)-extraBeyondMeal(record) // 식대 및 가산분 제외
     workDaysSet.add(record.date) // 중복 날짜 제거
   }
 
   workDays = workDaysSet.size
 
-  // 무단결근이 있는 경우 주휴수당 지급 불가
+  // A known absence marker is excluded from the app's estimate, not a legal adjudication.
   if (hasUnexcusedAbsence) {
     return {
       ...evidence,
@@ -160,6 +212,10 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
   
   let totalAllowance = 0
   let eligibleWeeks = 0
+  const pendingWeeks=[]
+  const legacyReferenceWeeks=[]
+  let totalWeeks = 0
+  const attendanceReviewWeeks = []
   const jobAllowances = new Map()
   const eligibleWeekDetails = []; // New array to store details of eligible weeks
   
@@ -172,20 +228,22 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
       continue; // Skip if week ends in a different month
     }
 
+    totalWeeks++
     let weekTotalAllowance = 0;
+    const pendingJobs = []
     const weekJobAllowances = new Map();
 
     const weeklyRecords = getWeeklyRecords(records, weekStart)
     
     // 직업별 주휴수당 계산
     for (const job of jobs) {
-      if (!job.weekly_allowance_enabled) continue
-      
       const allowanceResult = calculateWeeklyAllowance(weeklyRecords, job)
+      if(allowanceResult.legacyReferenceAmount>0)legacyReferenceWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),amount:allowanceResult.legacyReferenceAmount})
+      if(allowanceResult.status==="unknown")pendingWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),weekEnd:weekEnd.format("YYYY-MM-DD"),reason:allowanceResult.reason})
       
+      if (allowanceResult.needsAttendanceReview) pendingJobs.push({jobId:job.id, jobName:job.job_name, dates:allowanceResult.attendanceConflictDates})
       if (allowanceResult.eligible && allowanceResult.allowanceAmount > 0) {
         totalAllowance += allowanceResult.allowanceAmount
-        eligibleWeeks++
         weekTotalAllowance += allowanceResult.allowanceAmount; // Add to week's total
 
         if (!jobAllowances.has(job.id)) {
@@ -218,7 +276,9 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
       }
     }
 
+    if (pendingJobs.length) attendanceReviewWeeks.push({weekStart:weekStart.format('YYYY-MM-DD'), jobs:pendingJobs})
     if (weekTotalAllowance > 0) {
+      eligibleWeeks++
       eligibleWeekDetails.push({
         weekStart: weekStart.format('YYYY-MM-DD'),
         weekEnd: weekEnd.format('YYYY-MM-DD'),
@@ -230,8 +290,10 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
   
   return {
     totalAllowance,
+    pendingWeeks,legacyReferenceWeeks,legacyReferenceTotal:legacyReferenceWeeks.reduce((sum,row)=>sum+row.amount,0),
     eligibleWeeks,
-    totalWeeks: weeks.length,
+    totalWeeks,
+    attendanceReviewWeeks,
     jobAllowances: Array.from(jobAllowances.values()),
     eligibleWeekDetails // Remove placeholder
   }
@@ -254,8 +316,8 @@ export function getCurrentWeekProgress(records, job, referenceDate = new Date())
   const daysInWeek = endOfWeek.diff(startOfWeek, 'day') + 1
   const daysPassed = today.diff(startOfWeek, 'day') + 1
   
-  const minHours = job?.weekly_allowance_min_hours || 15.0
-  const progress = Math.min(100, (result.totalWorkHours / minHours) * 100)
+  const minHours = result.minimumHours??null
+  const progress = minHours==null?null:Math.min(100, (result.totalWorkHours / minHours) * 100)
   
   const monthAttributedTo = endOfWeek.month(); // 0-indexed month of the week's end
   return {
@@ -264,8 +326,8 @@ export function getCurrentWeekProgress(records, job, referenceDate = new Date())
     weekEnd: endOfWeek.format('YYYY-MM-DD'),
     daysInWeek,
     daysPassed,
-    progressPercent: Math.round(progress),
-    hoursNeeded: Math.max(0, minHours - result.totalWorkHours),
+    progressPercent: progress==null?null:Math.round(progress),
+    hoursNeeded: minHours==null?null:Math.max(0, minHours - result.totalWorkHours),
     isCurrentWeek: true,
     monthAttributedTo // Add the month index this allowance is attributed to
   }

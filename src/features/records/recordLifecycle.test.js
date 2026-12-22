@@ -9,8 +9,8 @@ jest.mock("../../utils/rateLookup",()=>({fetchHourlyRateMap:(...args)=>mockRates
 jest.mock("../jobs/jobRepository",()=>({queryEffectiveRate:(...args)=>mockEffective(...args)}))
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve}}
 function Day({userId,date}){
- const {dailyRecords,hourlyRatesMap}=useDailyRecords(userId,date,true)
- return <output>{dailyRecords.map(r=>r.id+":"+(hourlyRatesMap.get(r.id)||0)).join(",")||"empty"}</output>
+ const {dailyRecords}=useDailyRecords(userId,date,true)
+ return <output>{dailyRecords.map(r=>r.id+":"+r.daily_wage).join(",")||"empty"}</output>
 }
 function Rate({userId,jobId,date,revision=0,open=true}){
  const {rateStatus}=useRecordRate(userId,jobId,date,open,revision)
@@ -19,25 +19,21 @@ function Rate({userId,jobId,date,revision=0,open=true}){
 beforeEach(()=>{for(const m of [mockRecords,mockRates,mockEffective])m.mockReset()})
 test("late record lookup cannot overwrite current account/date",async()=>{
  const old=deferred()
- mockRecords.mockImplementation((_,u)=>u==="a"?old.promise:Promise.resolve([{id:"b"}]))
+ mockRecords.mockImplementation((_,u)=>u==="a"?old.promise:Promise.resolve([{id:"b",daily_wage:12000}]))
  mockRates.mockResolvedValue(new Map([["b",12000]]))
  const {rerender}=render(<Day userId="a" date="2026-12-04"/>)
  await waitFor(()=>expect(mockRecords).toHaveBeenCalledTimes(1))
  rerender(<Day userId="b" date="2026-12-05"/>)
   expect(await screen.findByText("b:12000")).toBeTruthy()
- await act(async()=>old.resolve([{id:"private-a"}]))
+ await act(async()=>old.resolve([{id:"private-a",daily_wage:13000}]))
  expect(screen.getByText("b:12000")).toBeTruthy()
 })
-test("late estimate cannot replace current record-set rate map",async()=>{
- const old=deferred()
- mockRecords.mockImplementation((_,u,date)=>Promise.resolve([{id:date}]))
- mockRates.mockImplementation((_,u,rows)=>rows[0].id==="2026-12-04"?old.promise:Promise.resolve(new Map([["2026-12-05",12000]])))
- const {rerender}=render(<Day userId="a" date="2026-12-04"/>)
- await waitFor(()=>expect(mockRates).toHaveBeenCalledTimes(1))
- rerender(<Day userId="a" date="2026-12-05"/>)
-  expect(await screen.findByText("2026-12-05:12000")).toBeTruthy()
- await act(async()=>old.resolve(new Map([["2026-12-05",99999]])))
- expect(screen.getByText("2026-12-05:12000")).toBeTruthy()
+test("historic day record does not request the current rate and replace the stored amount",async()=>{
+ mockRecords.mockResolvedValue([{id:"historical",daily_wage:90000}])
+ mockRates.mockResolvedValue(new Map([["historical",12000]]))
+ render(<Day userId="a" date="2026-12-04"/>)
+ expect(await screen.findByText("historical:90000")).toBeTruthy()
+ expect(mockRates).not.toHaveBeenCalled()
 })
 test("selected job change discards delayed effective rate response",async()=>{
  const old=deferred()
@@ -50,7 +46,7 @@ test("selected job change discards delayed effective rate response",async()=>{
  expect(screen.getByText("ready:12000")).toBeTruthy()
 })
 test("open daily list refreshes after successful mutation event",async()=>{
- mockRecords.mockResolvedValueOnce([{id:"before"}]).mockResolvedValueOnce([{id:"after"}])
+ mockRecords.mockResolvedValueOnce([{id:"before",daily_wage:0}]).mockResolvedValueOnce([{id:"after",daily_wage:0}])
  mockRates.mockResolvedValue(new Map())
  render(<Day userId="a" date="2026-12-05"/>)
   expect(await screen.findByText("before:0")).toBeTruthy()

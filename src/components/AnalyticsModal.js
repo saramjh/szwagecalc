@@ -1,4 +1,4 @@
-import {analyzeRecords} from "../utils/statistics"
+import {analyzeRecords,isAnalyticsAbsence} from "../utils/statistics"
 import {buildAnalyticsExportRows} from "../features/reports/analyticsExportModel"
 import {useAnalyticsReport} from "../features/reports/useAnalyticsReport"
 import {downloadCsv} from "../utils/csv"
@@ -107,9 +107,11 @@ const AnalyticsModal = ({ isOpen, onClose, session, jobs=[],historyJobsReady=tru
 					</div>}
                     {ready && <>
                       {(overallStats.missingWages>0||overallStats.missingDurations>0)&&<p role="alert" className="visual-note">일부 기록의 임금 또는 시간이 누락되어 확인 가능한 값만 집계했습니다.</p>}
+                      {overallStats.absences>0&&<p className="visual-note">근무 통계에서 결근 {overallStats.absences}건을 제외했습니다.</p>}
+                      {overallStats.conflictingAbsences>0&&<p role="alert" className="visual-note">결근 표시와 근무시간 또는 임금이 함께 저장된 기록 {overallStats.conflictingAbsences}건은 통계에서 제외했습니다. 원본 기록에서 확인해 주세요.</p>}
                       <AnalyticsVisuals tab={selectedTab} stats={{bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}} records={loaded.records} onSelect={setSelectedTab} onCalendar={onClose}/>
                       {selectedTab==="income"&&wageReceiptsEnabled&&!historyJobsReady&&<p role="status">직업 이력을 불러오는 중이거나 확인할 수 없어요.</p>}
-                      {selectedTab==="income"&&(!wageReceiptsEnabled||historyJobsReady)&&<><PaymentAnalytics jobs={jobs} records={loaded.records.filter(r=>r.date>=bounds.start&&r.date<=bounds.end)} bounds={bounds} gross={overallStats.totalIncome}/><AdditionalReceiptSummary userId={session?.user?.id} bounds={bounds} records={loaded.records} jobs={jobs}/></>}
+                      {selectedTab==="income"&&(!wageReceiptsEnabled||historyJobsReady)&&<><PaymentAnalytics jobs={jobs} records={loaded.records.filter(r=>!isAnalyticsAbsence(r)&&r.date>=bounds.start&&r.date<=bounds.end)} bounds={bounds} gross={overallStats.totalIncome}/><AdditionalReceiptSummary userId={session?.user?.id} bounds={bounds} records={loaded.records} jobs={jobs}/></>}
                       {shareOpen&&overallStats.totalRecords>0&&<WorkShareCard stats={analyzeRecords(loaded.records.filter(r=>!r.income_only),bounds,today)} onClose={()=>setShareOpen(false)}/>}
                       <details className="visual-definition"><summary>집계 기준</summary><p>전월 동기간 대비는 조회 기간의 종료월과 그 전월을 같은 일수 기준으로 비교합니다.</p><p>저장된 기록 임금을 합산합니다. 체류시간당 임금은 추가 지급액 제외 기록 임금 ÷ 출퇴근 간격이며 계약 시급이나 실근로시간당 임금이 아닙니다.</p></details>
                     </>}

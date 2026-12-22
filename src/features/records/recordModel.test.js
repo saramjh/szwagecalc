@@ -25,11 +25,11 @@ test("fixed daily wage and no stale recalc warning",()=>{
 })
 function database(data=[]){
  const q={then(resolve){resolve({data,error:null})}}
- for(const m of ["select","eq","lte","or","order","limit","insert","update","delete"])q[m]=jest.fn(()=>q)
+ for(const m of ["select","eq","lte","or","order","limit","insert","update","delete","is"])q[m]=jest.fn(()=>q)
  return {client:{from:jest.fn(()=>q)},q}
 }
 test("save and deletion maintain owner filters; absence removal cannot delete ordinary records",async()=>{
- const {client,q}=database()
+ const {client,q}=database([{id:"absence"}])
  await expect(saveRecord(client,"u","rec",{user_id:"other"})).rejects.toThrow("owner mismatch")
  expect(client.from).not.toHaveBeenCalled()
  await saveRecord(client,"u","rec",{user_id:"u"})
@@ -39,7 +39,11 @@ test("save and deletion maintain owner filters; absence removal cannot delete or
  expect(q.eq.mock.calls).toEqual([["id","rec"],["user_id","u"]])
  q.eq.mockClear()
  await setJobAbsence(client,"u","j","2026-12-05","job",false)
- expect(q.eq.mock.calls).toEqual([["user_id","u"],["job_id","j"],["date","2026-12-05"],["is_unexcused_absence",true]])
+ expect(q.eq.mock.calls).toEqual([["user_id","u"],["job_id","j"],["date","2026-12-05"],["is_unexcused_absence",true],["daily_wage",0]])
+ expect(q.is.mock.calls).toEqual([["start_time",null],["end_time",null],["calculation_snapshot",null]])
+ expect(q.or).toHaveBeenCalledWith("meal_allowance.is.null,meal_allowance.eq.0")
+ await expect(setJobAbsence(database().client,"u","j","2026-12-05","job",false)).rejects.toThrow("No matching pure absence marker")
+
 })
 test("rate ambiguity is never treated as effective and job archive is not physical deletion",async()=>{
  const {client,q}=database([{id:"a",hourly_rate:12000},{id:"b",hourly_rate:13000}])

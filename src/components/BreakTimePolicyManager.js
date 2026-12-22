@@ -34,19 +34,15 @@ const BreakTimePolicyManager = ({
     newPolicies[index] = { ...newPolicies[index], [field]: Number(value) }
     setLocalPolicies(newPolicies)
     
-    if (validateBreakPolicies(newPolicies)) {
-      onPoliciesChange(newPolicies)
-    }
+    onPoliciesChange(newPolicies)
   }
 
-  // 정책 추가
+  // Add only a range with possible clock durations.
+  const lastEnd = Math.max(0, ...localPolicies.map(rule => Number(rule.maxHours)))
+  const canAddPolicy = Number.isFinite(lastEnd) && lastEnd < 24
   const handleAddPolicy = () => {
-    const lastPolicy = localPolicies[localPolicies.length - 1]
-    const newPolicy = createBreakPolicy(
-      lastPolicy ? lastPolicy.maxHours : 0,
-      lastPolicy ? lastPolicy.maxHours + 4 : 4,
-      30
-    )
+    if (!canAddPolicy) return
+    const newPolicy = createBreakPolicy(lastEnd, Math.min(lastEnd + 4, 24), lastEnd > 0.5 ? 30 : 0)
     const newPolicies = [...localPolicies, newPolicy]
     setLocalPolicies(newPolicies)
     onPoliciesChange(newPolicies)
@@ -170,18 +166,20 @@ const BreakTimePolicyManager = ({
                     <DurationFields label={'규칙 '+(index+1)+' · 출퇴근 시간 이상'} value={Math.round(policy.minHours*60)} max={Math.max(1440,Math.round(policy.minHours*60))} onChange={v=>handlePolicyChange(index,'minHours',Number(v)/60)}/>
                     <DurationFields label={'규칙 '+(index+1)+' · 출퇴근 시간 미만'} value={Math.round(policy.maxHours*60)} max={Math.max(1440,Math.round(policy.maxHours*60))} onChange={v=>handlePolicyChange(index,'maxHours',Number(v)/60)}/>
                     <DurationFields label={'규칙 '+(index+1)+' · 쉬는 시간'} value={policy.breakMinutes} max={1439} onChange={v=>handlePolicyChange(index,'breakMinutes',v)}/>
-                    {!validateBreakPolicies(localPolicies)&&<p className="shift-hint" role="status">시간 범위와 휴게시간을 확인해 주세요. 아직 변경값이 반영되지 않았어요.</p>}
+                    {!validateBreakPolicies(localPolicies)&&<p className="shift-hint" role="status">겹치는 시간 범위가 없고 휴게시간이 최소 근무시간보다 짧아야 저장할 수 있어요.</p>}
                   </div>
                 ))}
 
                 {/* 규칙 추가 버튼 */}
                 <button
                   onClick={handleAddPolicy}
+                  disabled={!canAddPolicy}
                   className="w-full px-3 py-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-sm text-medium-gray hover:border-mint-green hover:text-mint-green transition-colors flex items-center justify-center space-x-2"
                 >
                   <PlusIcon size={16} />
                   <span>새 규칙 추가</span>
                 </button>
+                {!canAddPolicy && <p className="shift-hint">마지막 규칙의 종료 범위를 줄이면 새 규칙을 추가할 수 있어요.</p>}
               </div>
 
               {/* 💡 도움말 (컴팩트) */}

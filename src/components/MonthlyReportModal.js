@@ -23,6 +23,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, historyJobsR
     const premiums=summarizePremiums(recordsForSelectedMonth)
     const selectedJob=jobs.find(j=>j.id===selectedJobFilterId)
     const workMonth=dayjs(selectedMonth).format("YYYY-MM")
+    const pendingWeekly=weeklyAllowanceSummary.pendingWeeks?.length||0
     const recordedGross=totalGrossIncome+(weeklyAllowanceSummary.totalAllowance||0)
     const reportTotal = (
         <div className="payroll-total-row flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
@@ -105,10 +106,12 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, historyJobsR
 				</div>
 
                 {premiums.records>0&&<section className="payroll-preview payroll-premium-summary" aria-label="저장된 가산수당"><h3>가산수당</h3><p className="shift-hint">계산 근거를 저장한 {premiums.records}건 기준 · 나머지 {premiums.unclassified}건은 미분류</p><dl className="payroll-breakdown">{[["야간",premiums.night],["연장",premiums.overtime],["휴일",premiums.holiday],["가산 합계",premiums.night+premiums.overtime+premiums.holiday]].map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{amount.toLocaleString()}원</dd></div>)}</dl><p className="shift-hint">위 기록 임금에 이미 포함되어 있습니다.</p>{contextReviews?.size>0&&<p className="shift-warning" role="status">수당 재확인 필요 {contextReviews.size}건 · 일별 상세 내역에서 날짜를 확인하세요. 저장된 급여는 변경하지 않았습니다.</p>}</section>}
+                {pendingWeekly>0&&<p className="shift-hint" role="status">당시 근로조건이 확인되지 않은 직업별 주휴 추정 {pendingWeekly}건은 합계에 포함하지 않았어요.</p>}
+                {weeklyAllowanceSummary.legacyReferenceTotal>0&&<p className="shift-hint">현재 설정으로 본 이전 기록 참고액 {weeklyAllowanceSummary.legacyReferenceTotal.toLocaleString()}원 ({weeklyAllowanceSummary.legacyReferenceWeeks.length}건). 당시 근로조건을 확인한 금액이 아니며 합계에 넣지 않았어요.</p>}
                 <WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0}/>
                 <AdditionalReceiptSummary userId={session?.user?.id} bounds={{start:dayjs(selectedMonth).startOf("month").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD")}} jobId={selectedJobFilterId} records={recordsForSelectedMonth} jobs={jobs} receiptResult={receiptResult}/>
                 {selectedJob?.is_deleted&&<p className="shift-hint">종료된 직업의 과거 기록입니다. {wageReceiptsEnabled?"월급 수령 내역도 계속 관리할 수 있어요.":"기존 근무기록을 확인하고 수정할 수 있어요."}</p>}
-                {selectedJob&&(wageReceiptsEnabled||recordsForSelectedMonth.length>0||weeklyAllowanceSummary.totalAllowance>0)?<PaymentStatement key={session?.user?.id+":"+selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
+                {pendingWeekly>0?<p className="shift-hint">미확인 주휴 조건이 있어 예상 실수령액을 계산하지 않았어요.</p>:selectedJob&&(wageReceiptsEnabled||recordsForSelectedMonth.length>0||weeklyAllowanceSummary.totalAllowance>0)?<PaymentStatement key={session?.user?.id+":"+selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
 
 				{/* 🎯 Etos 디자인: 직업별 휴게시간 차감 요약 */}
 				{jobBreakdowns.length > 0 && (
@@ -143,6 +146,11 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, historyJobsR
 						</div>
 				)}
 
+				{weeklyAllowanceSummary.attendanceReviewWeeks?.length > 0 && (
+					<p role="status" className="mb-4 text-sm text-orange-600">
+						근무와 결근 기록이 충돌하는 일부 직업의 주휴 추정액은 합계에 포함하지 않았어요.
+					</p>
+				)}
 				{/* 🎯 Etos 디자인: 주휴수당 요약 */}
 				{weeklyAllowanceSummary.totalAllowance > 0 && (
 					<div className="mb-6">
@@ -203,7 +211,7 @@ const MonthlyReportModal = ({ isOpen, selectedMonth, session, jobs, historyJobsR
 										<span>⚠️</span>
 										<span>
 											{weeklyAllowanceSummary.totalWeeks - weeklyAllowanceSummary.eligibleWeeks}주가 
-											기록상 결근 또는 근무시간 부족으로 추정액에서 제외됐습니다
+											추정액이 없거나 확인이 필요합니다
 										</span>
 									</div>
 								)}

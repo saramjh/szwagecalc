@@ -1,6 +1,6 @@
 import dayjs from "dayjs"
 import {getShiftDurationMinutes} from "../../utils/time"
-import {formatWon} from "../../utils/statistics"
+import {formatWon,isAnalyticsAbsence} from "../../utils/statistics"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 const hours=n=>formatDurationMinutes(Math.round(n*60))
 export function buildLedgerInsights(stats,records){
@@ -8,15 +8,15 @@ export function buildLedgerInsights(stats,records){
  if(!o.totalRecords)return []
  const result=[],add=(id,title,value,detail,tab)=>result.push({id,title,value,detail,tab})
  const seen=new Set()
- const rows=records.filter(r=>{if(!r||typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||dayjs(r.date).format("YYYY-MM-DD")!==r.date||r.date<bounds.start||r.date>bounds.end||seen.has(r.id))return false;if(r.id!=null)seen.add(r.id);return true})
+ const rows=records.filter(r=>{if(!r||typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||dayjs(r.date).format("YYYY-MM-DD")!==r.date||r.date<bounds.start||r.date>bounds.end||seen.has(r.id))return false;if(r.id!=null)seen.add(r.id);return !isAnalyticsAbsence(r)&&!r.income_only})
  if(income.changePercent!=null)add("month","종료월·전월 같은 일수 비교",(income.changePercent>0?"+":"")+income.changePercent.toFixed(1)+"%", "각 월 1~"+income.comparableDays+"일 기록 임금 비교 · "+formatWon(income.current)+" / "+formatWon(income.previous),"income")
- if(o.missingWages===0&&o.totalIncome>0&&jobs.length>1){
+ if(o.missingWages===0&&!o.conflictingAbsences&&o.totalIncome>0&&jobs.length>1){
   const j=jobs[0],share=j.totalIncome/o.totalIncome*100
   add("concentration","가장 큰 수입원",share.toFixed(0)+"%",j.jobName+" · "+formatWon(j.totalIncome)+" / 전체 기록 임금","income")
  }
  if(o.completeDays>=3&&o.medianDailyIncome!=null)add("daily","하루 기록 임금의 중앙값",formatWon(o.medianDailyIncome),"완전한 임금 기록 "+o.completeDays+"일 · 평균 "+formatWon(o.avgDailyIncome),"overview")
  const eligible=weekdays.filter(d=>d.count>=3&&d.avgIncome!=null).sort((a,b)=>b.avgIncome-a.avgIncome)
- if(o.missingWages===0&&eligible.length>=2){const d=eligible[0];add("weekday","기록상 평균 임금이 높은 요일",d.dayName+"요일 · "+formatWon(d.avgIncome),d.count+"일의 기록 기준 · 각 3일 이상 기록된 요일끼리 비교","income")}
+ if(o.missingWages===0&&!o.conflictingAbsences&&eligible.length>=2){const d=eligible[0];add("weekday","기록상 평균 임금이 높은 요일",d.dayName+"요일 · "+formatWon(d.avgIncome),d.count+"일의 기록 기준 · 각 3일 이상 기록된 요일끼리 비교","income")}
  if(p.totalSessions>=3&&p.medianSessionLength!=null)add("session","보통 한 번의 출퇴근 간격",hours(p.medianSessionLength),p.totalSessions+"건 중앙값 · 휴게시간 포함 간격","productivity")
  const byDay=new Map(),durations=[]
  let overnight=0

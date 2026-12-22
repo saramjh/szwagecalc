@@ -2,7 +2,7 @@ import {calculateHourlyWage,makeCalculationSnapshot,storedWage} from "../../util
 import {normalizeAdditionalPayments,paymentTotals,extraBeyondMeal} from "../payroll/additionalPayments"
 import {buildPremiumSnapshot} from "../payroll/premiumSnapshot"
 import {parseHHmm,getShiftDurationMinutes} from "../../utils/time"
-import {calculateWorkAndBreakTime,calculateBreakTimeWageDifference} from "../../utils/breakTime"
+import {calculateWorkAndBreakTime,calculateBreakTimeWageDifference,getShiftBreakForCalculation} from "../../utils/breakTime"
 
 const emptyBreak={breakMinutes:0,breakHours:0,isPaid:false}
 const emptyDifference={breakTimePaid:0,breakTimeUnpaid:0,wageDifference:0}
@@ -19,8 +19,11 @@ export function previewRecord({wageType,startTime,endTime,effectiveStart,effecti
     showRecalculationNotice:!!(recordId&&recordToEdit&&!preserveWage&&Math.abs(dailyWage-storedWage(recordToEdit))>0)}
 }
 
-function buildWorkRecord({userId,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs}){
+function buildWorkRecord({userId,selectedJobId,recordDate,mealAllowance,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs,weeklyPolicy,conditionRef}){
   if(!userId||!selectedJobId||!["hourly","daily"].includes(wageType))return {error:"필수 정보를 입력해주세요."}
+  if(!preserveWage&&!getShiftBreakForCalculation(getShiftDurationMinutes(effectiveStart,effectiveEnd),calculationJob)){
+    return {error:"근무시간과 휴게시간 규칙을 확인해 주세요."}
+  }
 		// 급여 방식별 저장 데이터 준비
 		let newRecord = {
 			user_id: userId,
@@ -70,6 +73,8 @@ function buildWorkRecord({userId,selectedJobId,recordDate,mealAllowance,notes,wa
 				wageType,baseWage:premiumInputs?calculateHourlyWage(effectiveStart,effectiveEnd,calculationJob,appliedRate,0):newRecord.daily_wage-Number(mealAllowance)
 			})
 			if (!snapshot) {return {error:"계산 근거를 확인해주세요."}}
+            if(conditionRef){snapshot.condition_history=conditionRef;snapshot.basis_job_id=selectedJobId;snapshot.policy.break_time_policy_explicit=true}
+            if(weeklyPolicy&&wageType==="hourly"){snapshot.basis_job_id=selectedJobId;snapshot.weekly_policy=weeklyPolicy}
 			if(premiumInputs){
                 if(premiumInputs.start!==startTime||premiumInputs.end!==endTime)return {error:"가산수당 계산 시간이 변경되었습니다."}
                 const upgraded=buildPremiumSnapshot({...snapshot,basis_job_id:selectedJobId},premiumInputs)

@@ -1,13 +1,16 @@
+import {weeklyEvidence} from "../utils/weeklyPolicyEvidence"
 import {paymentsForRecord,paymentTotals,paymentName,receiptLabel} from "../features/payroll/additionalPayments"
 import AdditionalReceiptSummary from "../features/payroll/AdditionalReceiptSummary"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {useDailyRecords} from "../features/records/useDailyRecords"
 import {deleteRecord,setJobAbsence} from "../features/records/recordRepository"
 import { storedWage } from "../utils/payroll"
+import { absenceHasWorkEvidence, attendanceForJob } from "../utils/weeklyAllowance"
 import React, { useState } from "react"
 import dayjs from "dayjs"
 import {formatShiftDuration as formatDuration} from "../utils/formatDuration"
-import { calculateWorkAndBreakTime, formatBreakTime } from "../utils/breakTime"
+import {formatBreakTime} from "../utils/breakTime"
+import {recordBreakSummary,summarizeDailyEvidence} from "../features/reports/monthlyReportModel"
 import { supabase } from "../supabaseClient"
 import DailyRecordModal from "./DailyRecordModal"
 import { useConfirm } from "../contexts/ConfirmContext"
@@ -19,7 +22,7 @@ import {JobIdentity} from "./JobIdentity"
 const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, historyJobs=jobs }) => {
 	const showConfirm = useConfirm()
 	const showToast = useToast()
-	const {dailyRecords,hourlyRatesMap}=useDailyRecords(session?.user?.id,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen)
+	const {dailyRecords}=useDailyRecords(session?.user?.id,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen)
 
 	const [isDailyRecordModalOpen, setIsDailyRecordModalOpen] = useState(false)
 	const [selectedRecordForEdit, setSelectedRecordForEdit] = useState(null) // 편집할 기록
@@ -32,6 +35,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 	}
 
 	const handleEditRecord = (record) => {
+		if (record.is_unexcused_absence) return
 		setSelectedRecordForEdit(record) // 기존 기록 편집 모드
 		setIsDailyRecordModalOpen(true)
 	}
@@ -63,6 +67,10 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 
 		const formattedDate = dayjs(selectedDate).format("YYYY-MM-DD")
 		const selectedJob = jobs.find(job => job.id === jobId)
+		if (!isChecked && dailyRecords.some(row => row.job_id === jobId && absenceHasWorkEvidence(row))) {
+			showToast("근무 시간 또는 임금이 있는 결근 기록은 검토가 필요해요.", "error")
+			return
+		}
 
     const name=selectedJob?.job_name||"직업"
     try{
@@ -102,71 +110,14 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 							<h3 className="text-sm font-medium text-blue-800 dark:text-blue-300 mb-3">당일 기록 임금</h3>
 
 							{(() => {
-								// 기준 예상 금액 (휴게시간 포함 최대 가능)
-								const maxPossibleWage = dailyRecords.reduce((total, record) => {
-									if (record.wage_type === "daily") {
-										return total + storedWage(record)
-									}
-
-									if (record.start_time && record.end_time && record.jobs) {
-										const actualHourlyRate = hourlyRatesMap.get(record.id) || 0
-										if (actualHourlyRate > 0) {
-											const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
-											// 휴게시간 포함 최대 시간으로 계산
-											const maxHours = workAndBreakTime.totalHours
-											return total + Math.round(maxHours * actualHourlyRate) + Number(record.meal_allowance || 0)
-										}
-									}
-
-									return total + storedWage(record)
-								}, 0)
-
-								// 실제 받은 금액
-								const actualDailyWage = dailyRecords.reduce((total, record) => total + storedWage(record), 0)
-
-								// 휴게시간으로 차감된 금액
-								const wageLoss = maxPossibleWage - actualDailyWage
-
-								// 총 휴게시간
-								const totalBreakTime = dailyRecords.reduce((total, record) => {
-									if (!record.start_time || !record.end_time || !record.jobs) return total
-									const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
-									return total + workAndBreakTime.breakTime.breakMinutes
-								}, 0)
-
-								return (
-									<div className="space-y-2">
-										{maxPossibleWage > actualDailyWage ? (
-											<>
-												<div className="flex justify-between items-center">
-													<span className="text-sm text-gray-600 dark:text-gray-400">기준 예상 급여:</span>
-													<span className="font-medium text-gray-700 dark:text-gray-300">{maxPossibleWage.toLocaleString()}원</span>
-												</div>
-												<div className="flex justify-between items-center">
-													<span className="text-sm text-green-700 dark:text-green-400">기록 임금:</span>
-													<span className="font-bold text-green-700 dark:text-green-400 text-lg">{actualDailyWage.toLocaleString()}원</span>
-												</div>
-												<div className="flex justify-between items-center">
-													<span className="text-sm text-orange-600 dark:text-orange-400">휴게시간 차감:</span>
-													<span className="font-medium text-orange-600 dark:text-orange-400">-{wageLoss.toLocaleString()}원</span>
-												</div>
-											</>
-										) : (
-											<div className="flex justify-between items-center">
-												<span className="text-sm text-green-700 dark:text-green-400">기록 임금:</span>
-												<span className="font-bold text-green-700 dark:text-green-400 text-lg">{actualDailyWage.toLocaleString()}원</span>
-											</div>
-										)}
-
-										{totalBreakTime > 0 && (
-											<div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-700">
-												<span className="text-sm text-blue-600 dark:text-blue-400">총 휴게시간:</span>
-												<span className="font-medium text-blue-600 dark:text-blue-400">{formatBreakTime(totalBreakTime)}</span>
-											</div>
-										)}
-									</div>
-								)
-							})()}
+								const evidence=summarizeDailyEvidence(dailyRecords)
+                                return <div className="space-y-2">
+                                 <div className="flex justify-between"><span>기록 임금:</span><strong>{evidence.recordedWage.toLocaleString()}원</strong></div>
+                                 {evidence.breakDeduction>0&&<div className="flex justify-between"><span>저장 근거상 휴게 차감:</span><strong>-{evidence.breakDeduction.toLocaleString()}원</strong></div>}
+                                 {evidence.breakMinutes>0&&<div className="flex justify-between"><span>저장된 휴게시간:</span><strong>{formatBreakTime(evidence.breakMinutes)}</strong></div>}
+                                 {evidence.unknownBreakRecords>0&&<p className="shift-hint">당시 휴게 근거가 없는 기록 {evidence.unknownBreakRecords}건은 휴게 합계에서 제외했어요.</p>}
+                                </div>
+                               })()}
 						</div>
 					)}
 
@@ -200,32 +151,26 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 
 												{/* 휴게시간 정보 (있을 때만 표시) */}
 												{(() => {
-													if (!record.start_time || !record.end_time || !record.jobs) return null
-													const workAndBreakTime = calculateWorkAndBreakTime(record.start_time, record.end_time, record.jobs)
-													if (workAndBreakTime.breakTime.breakMinutes === 0) return null
-
-													return (
-														<p className="text-sm text-blue-600 dark:text-blue-400">
-															휴게시간 {formatBreakTime(workAndBreakTime.breakTime.breakMinutes)}
-															<span className={`ml-1 text-xs ${workAndBreakTime.breakTime.isPaid ? 'text-green-600 dark:text-green-400' : 'text-orange-600 dark:text-orange-400'}`}>
-																({workAndBreakTime.breakTime.isPaid ? '유급' : '무급'})
-															</span>
-														</p>
-													)
-												})()}
+													if (!record.start_time || !record.end_time || record.is_unexcused_absence || record.income_only) return null
+                                                    const saved=recordBreakSummary(record)
+                                                    if(!saved)return <p className="shift-hint">당시 휴게 근거 미확인</p>
+                                                    if(!saved.breakMinutes)return null
+                                                    return <p className="text-sm">저장된 휴게시간 {formatBreakTime(saved.breakMinutes)} ({saved.isPaid?"유급":"무급"})</p>
+                                                   })()}
 											</div>
 										</div>
 
 {/* 액션 버튼 */}
 										<div className="flex space-x-2">
-											<button
+											{!record.is_unexcused_absence && <button
 												aria-label="근무기록 편집" onClick={() => handleEditRecord(record)}
 												className="ledger-icon-action p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
 											>
 												<PencilIcon size={16} />
-											</button>
+											</button>}
 											<button
-												aria-label="근무기록 삭제" onClick={() => handleDeleteRecord(record.id)}
+												aria-label={record.is_unexcused_absence ? "결근 기록 삭제" : "근무기록 삭제"}
+												disabled={absenceHasWorkEvidence(record)} onClick={() => record.is_unexcused_absence ? handleJobAbsenceToggle(record.job_id,false) : handleDeleteRecord(record.id)}
 												className="ledger-icon-action ledger-danger p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20 rounded-lg transition-colors"
 											>
 												<Trash2Icon size={16} />
@@ -262,8 +207,12 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 				const isAbsent = dailyRecords.some(record =>
 					record.job_id === job.id && record.is_unexcused_absence
 				)
+				const {conflictDates} = attendanceForJob(dailyRecords, job.id)
+				const attendanceConflict = conflictDates.size > 0
+				const protectedAbsence = dailyRecords.some(record => record.job_id === job.id && absenceHasWorkEvidence(record))
 				const hasNormalRecord = dailyRecords.some(record =>
-					record.job_id === job.id && !record.is_unexcused_absence
+					record.job_id === job.id && !record.is_unexcused_absence && !record.income_only &&
+						(record.start_time || record.end_time)
 				)
 
 				return (
@@ -283,7 +232,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 						{/* 하단: 무단결근 체크박스와 주휴수당 상태 */}
 						<div className="flex items-center justify-between">
 							<div className="flex items-center gap-2">
-								{!hasNormalRecord && (
+								{(!hasNormalRecord || isAbsent) && !protectedAbsence && (
 									<label className="flex items-center gap-1.5 cursor-pointer">
 										<input
 											type="checkbox"
@@ -300,15 +249,10 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 
 							{/* 주휴수당 상태 */}
 							<div className="flex-shrink-0">
-								{job.weekly_allowance_enabled ? (
-									isAbsent ? (
-										<span className="day-status day-status-negative text-xs text-red-500 dark:text-red-400 whitespace-nowrap">주휴수당 ✕</span>
-									) : (
-										<span className="day-status text-xs text-blue-500 dark:text-blue-400 whitespace-nowrap">주휴수당 ○</span>
-									)
-								) : (
-                                <span className="ledger-allowance-unapplied text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap">주휴수당 미적용</span>
-								)}
+								{attendanceConflict?<span className="day-status text-xs text-orange-600" role="status">기록 충돌로 주휴 추정 보류</span>:isAbsent?<span className="day-status day-status-negative">결근 기록</span>:(()=>{
+                                  const condition=weeklyEvidence(dailyRecords||[],job.id)
+                                  return condition.status==="empty"?null:<span className="day-status">{condition.status==="unknown"?"당시 주휴 설정 미확인":condition.status==="disabled"?"당시 주휴 추정 끔":"당시 주휴 추정 켬"}</span>
+                                })()}
 							</div>
 						</div>
 					</div>
@@ -316,9 +260,9 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 			})}
 		</div>
 		{/* 간단한 안내 메시지 */}
-		{jobs.some(job => job.weekly_allowance_enabled) && (
+		{dailyRecords?.some(row=>row.is_unexcused_absence) && (
 			<p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                                            결근 표시는 해당 직업의 기록 기반 추정액에 반영됩니다
+                                            결근은 별도 기록입니다. 실제 지급 여부를 뜻하지 않아요.
 			</p>
 							)}
 						</div>

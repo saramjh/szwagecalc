@@ -29,6 +29,14 @@ export function formatWon(v) {
   return v==null||!Number.isFinite(v)?"—":Math.round(v).toLocaleString("ko-KR")+"원"
 }
 function amount(v) {return v==null||v===""||!Number.isFinite(Number(v))?null:Number(v)}
+// An explicit absence row is not a timed shift. Keep conflicted rows visible
+// as review counts, without choosing a meaning for the stored amounts/times.
+export function isAnalyticsAbsence(record){return record?.is_unexcused_absence===true}
+function isConflictingAbsence(record){
+ return record.start_time!=null||record.end_time!=null||record.income_only===true||
+   (amount(record.daily_wage)??0)!==0||(amount(record.meal_allowance)??0)!==0||
+   record.calculation_snapshot!=null||extraBeyondMeal(record)!==0
+}
 function group(){return {income:0,hours:0,validWages:0,wageForHours:0,wageHours:0,days:new Set(),workDays:new Set(),records:0}}
 function add(g,r){
   g.records++;g.days.add(r.date);if(!r.income_only)g.workDays.add(r.date)
@@ -46,11 +54,15 @@ export function analyzeRecords(records,period,today=koreaToday()){
   const starts=Array.from({length:24},(_,hour)=>({...group(),hour}))
   for(let m=dayjs(bounds.start).startOf("month");!m.isAfter(dayjs(bounds.end),"month");m=m.add(1,"month"))months.set(m.format("YYYY-MM"),group())
   const all=group(), durations=[], seen=new Set(), normalized=[]
-  let missingWages=0,missingDurations=0
+  let missingWages=0,missingDurations=0,absences=0,conflictingAbsences=0
   for(const r of records||[]){
     if(!r||typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||dayjs(r.date).format("YYYY-MM-DD")!==r.date||r.date<bounds.start||r.date>bounds.end)continue
     if(r.id!=null&&seen.has(r.id))continue
     if(r.id!=null)seen.add(r.id)
+    if(isAnalyticsAbsence(r)){
+      if(isConflictingAbsence(r))conflictingAbsences++;else absences++
+      continue
+    }
     const income=amount(r.daily_wage), meal=amount(r.meal_allowance)
     const minutes=getShiftDurationMinutes(r.start_time,r.end_time)
     const hours=!r.income_only&&minutes!=null&&minutes>0?minutes/60:null
@@ -78,7 +90,7 @@ export function analyzeRecords(records,period,today=koreaToday()){
   const priorStart=prev.startOf("month").format("YYYY-MM-DD")
   const current=sumWindow(end.startOf("month").format("YYYY-MM-DD"),end.date(comparableDays).format("YYYY-MM-DD"))
   const previous=sumWindow(priorStart,prev.date(comparableDays).format("YYYY-MM-DD"))
-  const comparable=priorStart>=bounds.start&&missingWages===0&&previous>0
+  const comparable=priorStart>=bounds.start&&missingWages===0&&conflictingAbsences===0&&previous>0
   const change=current-previous,changePercent=comparable?change/previous*100:null
   const incomeAnalysis={current,previous,comparableDays,change:comparable?change:null,changePercent,trend:changePercent==null?"unknown":changePercent>5?"up":changePercent< -5?"down":"stable"}
   const best=starts.filter(g=>g.wageHours>0&&g.records>=3).sort((a,b)=>weighted(b)-weighted(a))[0]
@@ -86,5 +98,5 @@ export function analyzeRecords(records,period,today=koreaToday()){
   const sortedDates=[...new Set(normalized.filter(r=>!r.income_only).map(r=>r.date))].sort()
   let maxStreak=0,streak=0,last=null
   for(const d of sortedDates){streak=last&&dayjs(d).diff(dayjs(last),"day")===1?streak+1:1;maxStreak=Math.max(maxStreak,streak);last=d}
-  return {bounds,overallStats:{totalIncome:all.income,totalHours:all.hours,totalRecords:all.records,uniqueWorkDays:sortedDates.length,avgDailyIncome:mean(dailyTotals),medianDailyIncome:median(dailyTotals),avgHourlyRate:weighted(all),missingWages,missingDurations,completeDays:dailyTotals.length},monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis:{avgSessionLength:mean(durations)??0,medianSessionLength:median(durations),bestHour,maxStreak,totalSessions:durations.length,consistency:sortedDates.length?maxStreak/sortedDates.length*100:0}}
+  return {bounds,overallStats:{totalIncome:all.income,totalHours:all.hours,totalRecords:all.records,uniqueWorkDays:sortedDates.length,avgDailyIncome:mean(dailyTotals),medianDailyIncome:median(dailyTotals),avgHourlyRate:weighted(all),missingWages,missingDurations,absences,conflictingAbsences,completeDays:dailyTotals.length},monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis:{avgSessionLength:mean(durations)??0,medianSessionLength:median(durations),bestHour,maxStreak,totalSessions:durations.length,consistency:sortedDates.length?maxStreak/sortedDates.length*100:0}}
 }

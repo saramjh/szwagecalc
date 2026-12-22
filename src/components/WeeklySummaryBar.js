@@ -2,15 +2,15 @@ import {JobIdentity} from "./JobIdentity"
 import React, { useState } from "react"
 import dayjs from "../utils/dayjsUtils"
 // 🚀 트리셰이킹 최적화: 필요한 아이콘만 import  
-import { DollarSign, ChevronDown, ChevronUp, Zap, AlertTriangle, CheckCircle, RotateCcw, Pause } from "lucide-react"
-import { getWeeklyRecords, calculateWeeklyAllowance, formatWeekRange } from "../utils/weeklyAllowance"
+import { DollarSign, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, RotateCcw, Pause } from "lucide-react"
+import { getWeeklyRecords, getCurrentWeekProgress, calculateWeeklyAllowance, formatWeekRange } from "../utils/weeklyAllowance"
 
 
 const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
   const [isExpanded, setIsExpanded] = useState(false)
   
   // 주휴수당이 활성화된 시급제 직업들만 필터링
-  const enabledJobs = jobs.filter(job => job.weekly_allowance_enabled)
+  const enabledJobs = jobs
   
   if (enabledJobs.length === 0) {
     return null
@@ -53,18 +53,24 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
     let weekEligible = false
     let weekProgress = false
     let weekUnexcused = false
+    let hasPending=false
+    let weekNeedsReview=false
     
     enabledJobs.forEach(job => {
       const result = calculateWeeklyAllowance(weeklyRecords, job)
+      if(result.status==="unknown")hasPending=true
       if (result.totalWorkHours > 0) weekProgress = true
       if (result.hasUnexcusedAbsence) weekUnexcused = true
+      if (result.needsAttendanceReview) weekNeedsReview = true
       if (result.eligible) {
         weekEligible = true
         weekTotal += result.allowanceAmount
       }
     })
     
-    if (weekProgress) {
+    if(hasPending)acc.pendingWeeks++
+    if(weekNeedsReview)acc.reviewWeeks++
+    if(weekProgress||weekUnexcused||weekNeedsReview||hasPending){
       acc.totalWeeks++
       if (weekEligible) acc.eligibleWeeks++
       if (weekUnexcused) acc.unexcusedWeeks++
@@ -72,31 +78,13 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
     }
     
     return acc
-  }, { totalAmount: 0, eligibleWeeks: 0, totalWeeks: 0, unexcusedWeeks: 0 })
+  }, { totalAmount: 0, eligibleWeeks: 0, totalWeeks: 0, unexcusedWeeks: 0, reviewWeeks:0,pendingWeeks:0 })
 
   // 이번 주 진행률 계산
-  const currentWeekData = (() => {
-    const currentWeek = weeks.find(w => w.isCurrentWeek)
-    if (!currentWeek) return null
-    
-    const weeklyRecords = getWeeklyRecords(workRecords, currentWeek.start)
-    let totalHours = 0
-    let minHours = 15
-    let hasAbsence = false
-    
-    enabledJobs.forEach(job => {
-      const result = calculateWeeklyAllowance(weeklyRecords, job)
-      totalHours += result.totalWorkHours
-      if (result.hasUnexcusedAbsence) hasAbsence = true
-    })
-    
-    return {
-      totalHours,
-      minHours,
-      progress: Math.min((totalHours / minHours) * 100, 100),
-      hasAbsence
-    }
-  })()
+  const currentWeekData = enabledJobs.map(job => ({
+    job, progress:getCurrentWeekProgress(workRecords,job)
+  })).filter(({progress}) => progress.monthAttributedTo === currentMonth.month() &&
+    (progress.totalWorkHours > 0 || progress.hasUnexcusedAbsence || progress.needsAttendanceReview || progress.status==="unknown"))
 
   return (
     <div className="ledger-allowance-summary bg-white dark:bg-gray-800 rounded-xl shadow overflow-hidden">
@@ -118,7 +106,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="text-lg font-bold text-green-600 dark:text-green-400">
-                  +{summary.totalAmount.toLocaleString()}원
+                  {summary.pendingWeeks>0&&summary.totalAmount===0?"추정 보류":"+"+summary.totalAmount.toLocaleString()+"원"}
                 </span>
                 {summary.totalWeeks > 0 && (
                   <span className="text-sm text-gray-600 dark:text-gray-400">
@@ -127,33 +115,19 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                 )}
               </div>
               
+              {summary.pendingWeeks>0&&<p className="shift-hint">{summary.pendingWeeks}주 당시 근로조건 또는 출결 근거 미확인. 금액에 포함하지 않았어요.</p>}
+              {summary.reviewWeeks > 0 && (
+                <p className="text-xs text-orange-600" role="status">기록 충돌이 있는 직업의 주휴 추정액은 합계에서 보류했어요.</p>
+              )}
               {/* 이번 주 진행률 표시 */}
-              {currentWeekData && !currentWeekData.hasAbsence && currentWeekData.totalHours > 0 && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-blue-600 dark:text-blue-400">                  <Zap className="w-3 h-3 text-blue-600 dark:text-blue-400" /></span>
-                  <span className="text-xs text-gray-600 dark:text-gray-400">
-                    이번 주 {currentWeekData.progress.toFixed(0)}% 
-                    ({currentWeekData.totalHours.toFixed(1)}h/{currentWeekData.minHours}h)
-                  </span>
-                  <div className="flex-1 max-w-20 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                    <div 
-                      className={`h-full transition-all duration-300 ${
-                        currentWeekData.progress >= 100 ? 'bg-green-500' : 'bg-blue-500'
-                      }`}
-                      style={{ width: `${currentWeekData.progress}%` }}
-                    />
-                  </div>
+              {currentWeekData.map(({job, progress}) => (
+                <div key={job.id} className="flex items-center gap-2 text-xs">
+                  <JobIdentity job={job}/>
+                  {progress.needsAttendanceReview ? <span>근무와 결근 기록 확인 필요</span> :
+                   progress.status==="unknown" ? <span>당시 조건 미확인{progress.legacyReferenceAmount>0&&" / 현재 설정 참고 "+progress.legacyReferenceAmount.toLocaleString()+"원"}</span> : progress.hasUnexcusedAbsence ? <span>이번 주 기록상 제외</span> :
+                   <span>이번 주 {progress.progressPercent}% ({progress.totalWorkHours.toFixed(1)}h/{progress.minimumHours}h)</span>}
                 </div>
-              )}
-              
-              {currentWeekData?.hasAbsence && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-red-500">                  <AlertTriangle className="w-3 h-3 text-red-500" /></span>
-                  <span className="text-xs text-red-600 dark:text-red-400">
-                    이번 주 무단결근으로 기록상 제외
-                  </span>
-                </div>
-              )}
+              ))}
             </div>
           </div>
           
@@ -189,29 +163,33 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
               let totalAllowance = 0
               let hasEligible = false
               let hasUnexcusedAbsence = false
+              let needsAttendanceReview = false
               let hasProgress = false
+              let pending=false
               
               const jobResults = enabledJobs.map(job => {
                 const result = calculateWeeklyAllowance(weeklyRecords, job)
                 
+                if(result.status==="unknown")pending=true
                 if (result.totalWorkHours > 0) hasProgress = true
                 if (result.hasUnexcusedAbsence) hasUnexcusedAbsence = true
+                if (result.needsAttendanceReview) needsAttendanceReview = true
                 if (result.eligible) {
                   hasEligible = true
                   totalAllowance += result.allowanceAmount
                 }
                 
                 return { job, result }
-              }).filter(({ result }) => result.totalWorkHours > 0)
+              }).filter(({ result }) => result.totalWorkHours > 0 || result.needsAttendanceReview || result.hasUnexcusedAbsence || result.status==="unknown")
 
               // 아무 진행도 없으면 간단히 표시
-              if (!hasProgress) {
+              if (!hasProgress && !needsAttendanceReview && !hasUnexcusedAbsence) {
                 return (
                   <div key={index} className="flex items-center justify-between py-2 text-gray-400 dark:text-gray-600">
                     <span className="text-sm">{week.label}</span>
                     <span className="text-xs flex items-center gap-1">
                       <Pause className="w-3 h-3" />
-                      대기 중
+                      {pending?"당시 조건 미확인":"대기 중"}
                     </span>
                   </div>
                 )
@@ -236,7 +214,9 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                     </div>
                     
                     <div className="text-right">
-                      {hasUnexcusedAbsence ? (
+                      {needsAttendanceReview ? (
+                        <span className="text-orange-600">일부 기록 확인 필요</span>
+                      ) : hasUnexcusedAbsence && !hasEligible ? (
                         <div className="flex items-center gap-1">
                           <span className="text-xs">                          <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-400" /></span>
                           <span className="text-sm font-semibold text-red-600 dark:text-red-400">
@@ -274,7 +254,11 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                           </div>
                           
                           <div className="text-right">
-                            {result.hasUnexcusedAbsence ? (
+                            {result.needsAttendanceReview ? (
+                              <span className="text-orange-600">근무와 결근 기록 확인 필요</span>
+                            ) : result.status==="unknown" ? (
+                              <span className="text-orange-600">당시 조건 미확인{result.legacyReferenceAmount>0&&" / 현재 설정 참고 "+result.legacyReferenceAmount.toLocaleString()+"원"}</span>
+                            ) : result.hasUnexcusedAbsence ? (
                               <span className="text-red-500">기록상 제외</span>
                             ) : result.eligible ? (
                               <span className="text-green-600 dark:text-green-400 font-medium">
@@ -282,7 +266,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                               </span>
                             ) : (
                               <span className="text-orange-500">
-                                {(job.weekly_allowance_min_hours - result.totalWorkHours).toFixed(1)}h 부족
+                                {Math.max(0, (result.minimumHours??result.totalWorkHours) - result.totalWorkHours).toFixed(1)}h 부족
                               </span>
                             )}
                           </div>

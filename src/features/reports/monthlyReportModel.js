@@ -7,8 +7,9 @@ export {formatShiftDuration as formatDuration} from "../../utils/formatDuration"
 export const formatTotalHours = (totalHours) => {
     if (!Number.isFinite(totalHours) || totalHours === 0) return '0시간 0분';
 
-    const hours = Math.floor(totalHours);
-    const minutes = Math.round((totalHours - hours) * 60);
+    const wholeMinutes = Math.round(totalHours * 60);
+    const hours = Math.floor(wholeMinutes / 60);
+    const minutes = wholeMinutes % 60;
 
     let formatted = '';
     if (hours > 0) {
@@ -47,6 +48,19 @@ export function summarizeMonthlyRecords(records){
  return {totalGrossIncome:totalIncome,totalWorkHours:totalHours,totalMealAllowance:totalMeal,totalBreakMinutes:totalBreak,totalWageDifference:totalDiff,unknownBreakRecords}
 }
 
+export function summarizeDailyEvidence(records){
+ let recordedWage=0,breakMinutes=0,breakDeduction=0,unknownBreakRecords=0
+ for(const record of records){
+  recordedWage+=storedWage(record)
+  if(record.income_only||record.is_unexcused_absence||!getShiftDurationMinutes(record.start_time,record.end_time))continue
+  const saved=recordBreakSummary(record)
+  if(!saved){unknownBreakRecords++;continue}
+  breakMinutes+=saved.breakMinutes
+  if(record.wage_type==="hourly")breakDeduction+=saved.wageDifference??0
+ }
+ return {recordedWage,breakMinutes,breakDeduction,unknownBreakRecords}
+}
+
 export function summarizeBreakDeductions(records){
  const groups=new Map()
  for(const record of records){
@@ -67,7 +81,9 @@ export function summarizeBreakDeductions(records){
 // projected from the selected month's complete, owner-scoped evidence.
 export function monthlyReportJobs(jobs,month,monthRecords,weeklySummary,receiptResult,fixturePayments=false){
  const relevant=new Set(monthRecords.map(r=>r.job_id))
+ for(const pending of weeklySummary.pendingWeeks||[])relevant.add(pending.jobId)
  for(const allowance of weeklySummary.jobAllowances)if(allowance.totalAmount>0)relevant.add(allowance.jobId)
+ for(const week of weeklySummary.attendanceReviewWeeks??[])for(const job of week.jobs)relevant.add(job.jobId)
  if(fixturePayments){
   for(const row of receiptResult?.rows||[])relevant.add(row.jobId)
   for(const job of jobs){

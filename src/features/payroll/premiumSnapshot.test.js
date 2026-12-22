@@ -1,3 +1,4 @@
+import {captureWeeklyPolicy} from "../../utils/weeklyPolicyEvidence"
 import {estimatePremium} from './premiumEngine'
 import {premiumBreakdown,summarizePremiums} from './premiumSnapshot'
 import {buildRecord} from '../records/recordModel'
@@ -12,4 +13,10 @@ test('multiple disjoint breaks and segment duration conservation',()=>{const r=e
 test.each([[[{start:'20:00',minutes:30},{start:'20:15',minutes:30}]],[[{start:'20:00',minutes:20}]],[[{start:'03:45',minutes:60}]]])('overlap, wrong total or out-of-shift break rejected %j',breaks=>{expect(estimatePremium({...inputs,breaks}).status).toBe('needs-input')})
 test('v2 persisted wage and snapshot components agree; legacy edits cannot erase',()=>{const r=build();expect(r.daily_wage).toBe(149000);expect(premiumBreakdown(r)).toMatchObject({total:147000,nightPay:33000,overtimePay:6000});expect(premiumBreakdown({...r,daily_wage:123})).toBeNull();expect(buildRecord({...form,recordToEdit:r,premiumInputs:null}).error).toBeTruthy();const edit=buildRecord({...form,recordToEdit:r,premiumInputs:null,preserveWage:true,preservedWage:149000});expect(edit.record.daily_wage).toBe(149000);expect(edit.record).not.toHaveProperty('calculation_snapshot')})
 test('monthly sum, CSV and premium grouping do not add twice',()=>{const r=build();expect(summarizeMonthlyRecords([r],new Map([['j',job]]),new Map()).totalGrossIncome).toBe(149000);expect(summarizePremiums([r,{daily_wage:1000}])).toMatchObject({records:1,unclassified:1,base:108000,night:33000,overtime:6000,total:149000});const rows=buildWorkRecordExportRows([r],new Map([['r',12000]]));expect(rows[1][4]).toBe('149000');expect(rows[1].slice(-5)).toEqual(['108000','33000','6000','0','saved_v2'])})
-test('weekly base estimate excludes premiums, uses observed work minutes',()=>{const a=build(),b={...a,id:'r2',date:'2026-12-06',calculation_snapshot:{...a.calculation_snapshot,basis_date:'2026-12-06'}};expect(calculateWeeklyAllowance([a,b],job)).toMatchObject({eligible:true,totalWorkHours:18,averageHourlyRate:12000,allowanceAmount:108000});expect(calculateWeeklyAllowance([{...a,daily_wage:1},b],job).eligible).toBe(false)})
+test('weekly base estimate excludes premiums, uses observed work minutes and recorded weekly conditions',()=>{
+ const first=build(), otherDate='2026-12-06'
+ const withEvidence=(row,date)=>({...row,date,calculation_snapshot:{...row.calculation_snapshot,basis_date:date,weekly_policy:captureWeeklyPolicy({job,recordDate:date,today:date})}})
+ const a=withEvidence(first,first.date),b=withEvidence({...first,id:'r2'},otherDate)
+ expect(calculateWeeklyAllowance([a,b],job)).toMatchObject({status:'estimated',eligible:true,totalWorkHours:18,averageHourlyRate:12000,allowanceAmount:108000})
+ expect(calculateWeeklyAllowance([{...a,daily_wage:1},b],job)).toMatchObject({status:'unknown',eligible:null,allowanceAmount:null})
+})

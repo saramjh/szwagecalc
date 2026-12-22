@@ -36,7 +36,7 @@ test("monthly derived values retain stored wage, overnight hours and meal",()=>{
 })
 test("export retains recorded and calculated amounts and protects free text",()=>{
  const rows=buildWorkRecordExportRows([record],new Map([["r",12000]]))
- expect(rows[1]).toEqual(["2026-12-01","'=검증","22:00","06:00","98000","98000","2000","","' @formula next"])
+ expect(rows[1]).toEqual(["2026-12-01","'=검증","22:00","06:00","98000","98000","2000","","' @formula next","unknown",""])
  expect(buildWorkRecordExportRows([record],new Map())[1][4]).toBe("98000")
 })
 test("analytics CSV is deterministic given generation time",()=>{
