@@ -254,7 +254,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 							{/* 주휴수당 상태 */}
 							<div className="flex-shrink-0">
 								{attendanceConflict?<span className="day-status text-xs text-orange-600" role="status">기록 충돌로 주휴 추정 보류</span>:isAbsent?<span className="day-status day-status-negative">결근 기록</span>:(()=>{
-                                  const condition=weeklyEvidence(dailyRecords||[],job.id)
+                                  const condition=weeklyEvidence(dailyRecords||[],job.id,noviceProps.noviceWeeklyFor)
                                   return condition.status==="empty"?null:<span className="day-status">{condition.status==="unknown"?"당시 주휴 설정 미확인":condition.status==="disabled"?"당시 주휴 추정 끔":"당시 주휴 추정 켬"}</span>
                                 })()}
 							</div>

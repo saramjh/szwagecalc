@@ -6,7 +6,7 @@ const steps={
  amount:{query:'.payroll-page .statement-cover .payroll-total-row',title:"이 금액은 뭐예요?",body:"저장된 기록을 모은 금액이에요. 급여 미계산 기록은 합계에 넣지 않아요. 통장에 들어온 금액과는 다를 수 있어요."},
  stats:{query:'.v02-nav [aria-label="통계 분석"]',title:"어떤 조건을 더 볼 수 있나요?",body:"통계를 눌러 보세요. 기간별 기록과 확인할 조건을 볼 수 있어요."},
  insights:{query:'.analytics-page button[aria-label="인사이트"]',title:"인사이트는 뭐예요?",body:"인사이트를 눌러 보세요. 기록만으로 알 수 없는 조건을 따로 찾아볼 수 있어요."},
- "followup-entry":{query:".ledger-week-condition-action button",title:"시간은 저장됐어요",body:"나중에 시급이나 휴게조건을 알게 되면 캘린더 아래 주간 기록 임금의 이 버튼을 눌러요. 근무시간을 다시 입력할 필요 없어요."},
+ "followup-entry":{query:"[data-fairy-pending-review]",title:"시간은 저장됐어요",body:"나중에 시급이나 휴게조건을 알게 되면 캘린더 아래 주간 기록 임금의 이 미계산 항목을 눌러요. 근무시간을 다시 입력할 필요 없어요."},
  "followup-review":{query:".payroll-page [data-coach-followup-action], .payroll-page [data-coach-pay-open], .payroll-page [data-coach-pay-guide]",title:"나중에 여기에서 조건을 입력해요",body:"이 날짜에 적용된 시급과 시작일을 확인해 저장해요. 지금 모르면 입력은 나중에 해도 돼요."},
  "followup-question":{query:"[data-coach-late-question] [data-coach-late-field], [data-coach-late-question] .ledger-dialog-actions",preferred:"[data-coach-late-question] [data-coach-late-field]",title:"알게 된 조건만 입력해요",body:"시급과 실제 적용 시작일을 확인해요. 아직 모르면 이 질문을 건너뛰어도 근무시간은 남아요."},
  "followup-question-confirm":{query:"[data-coach-late-question] [data-coach-late-submit]",title:"적용일을 확인해요",body:"확인하고 저장하면 시급 이력에 추가해요. 미계산 근무의 급여는 아직 바뀌지 않아요."},
@@ -70,13 +70,13 @@ const payCopy={
  save:{title:"확인한 급여만 저장",body:"이 버튼을 누른 기록만 기존 근무시간에 급여가 붙어요. 다른 기록은 그대로예요."},
  unknown:{title:"아직은 급여를 계산할 수 없어요",body:"나중에 위에서 시급을 입력한 뒤 이곳에 돌아와 차감과 기록을 선택하세요. 지금은 나중에 눌러요."}
 }
-function pointCue(avatar,rect){
+export function pointCue(avatar,rect,size=SIZE){
  if(!rect)return null
  const a=avatar||{x:rect.left-40,y:rect.top-40}
- const cx=a.x+SIZE/2,cy=a.y+SIZE/2
+ const cx=a.x+size/2,cy=a.y+size/2
  const targetX=rect.left+rect.width/2
  const facing=targetX>=cx?1:-1
- const handX=a.x+SIZE*(facing===1?.88:.12),handY=a.y+SIZE*.32
+ const handX=a.x+size*(facing===1?.88:.12),handY=a.y+size*.32
  const ix=Math.min(9,rect.width/4),iy=Math.min(9,rect.height/4)
  const toX=clamp(handX,rect.left+ix,rect.left+rect.width-ix)
  const toY=clamp(handY,rect.top+iy,rect.top+rect.height-iy)

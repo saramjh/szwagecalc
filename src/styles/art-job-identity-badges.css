@@ -31,7 +31,11 @@ html[data-refinement=v03] button.job-identity-choice[aria-pressed=true]::after{
  content:"✓";color:var(--accent);margin-left:auto;font-size:var(--type-label);
 }
 html[data-refinement=v03] .guide-quick .guide-start{gap:var(--space-3);padding:var(--space-4) 0}
-html[data-refinement=v03] .guide-start-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+html[data-refinement=v03] .guide-start-heading{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px}
+html[data-refinement=v03] .guide-start-heading>h3{grid-column:1/-1}
+html[data-refinement=v03] .guide-start-heading>button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;height:auto;padding:8px 12px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.35}
+html[data-refinement=v03] .guide-start-heading>button svg{flex-shrink:0}
+html[data-refinement=v03] .guide-start-heading:not(:has(>button:nth-of-type(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-refinement=v03] .guide-start-heading h3{margin:0}
 html[data-refinement=v03] .guide-demo-toggle{display:flex;gap:var(--space-2);align-items:center}
 html[data-refinement=v03] .guide-quick .guide-topic{padding:var(--space-4) 0;gap:var(--space-3)}
@@ -44,7 +48,10 @@ html[data-refinement=v03] .guide-topic-detail summary{min-height:32px;display:fl
 html[data-refinement=v03] .guide-topic-detail summary::after{content:"+"}
 html[data-refinement=v03] .guide-topic-detail[open] summary::after{content:"−"}
 html[data-refinement=v03] .guide-quick .guide-topic-detail p{font-size:var(--type-label);line-height:1.65}
-html[data-refinement=v03] .guide-quick .guide-actions{padding-top:0;margin-top:var(--space-3);gap:var(--space-2)}
+html[data-refinement=v03] .guide-quick .guide-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;padding-top:0;margin-top:var(--space-3);gap:8px}
+html[data-refinement=v03] .guide-quick .guide-actions:has(>button:only-child){grid-template-columns:minmax(0,1fr)}
+html[data-refinement=v03] .guide-quick .guide-actions>button{justify-content:space-between;min-width:0;text-align:left;word-break:keep-all;line-height:1.35}
+html[data-refinement=v03] .guide-quick .guide-actions>button svg{flex-shrink:0}
 html[data-refinement=v03] .guide-quick .guide-actions button{min-height:44px;padding:var(--space-2) var(--space-3);font-size:var(--type-label)}
 @media(max-width:700px){html[data-refinement=v03] .guide-quick .guide-topic{gap:var(--space-2)}}
 
@@ -128,10 +135,9 @@ html[data-refinement=v03] .rate-minimum{font-size:var(--type-caption);line-heigh
 html[data-refinement=v03] .rate-minimum-warning{border-left:3px solid var(--notice-error);padding-left:var(--space-2);color:var(--ink)}
 
 @media(max-width:700px){
- html[data-refinement=v03] .guide-start-heading{align-items:stretch;justify-content:flex-start}
- html[data-refinement=v03] .guide-start-heading>h3{flex:0 0 100%;min-width:0}
- html[data-refinement=v03] .guide-start-heading>button{flex:1 1 calc(50% - var(--space-2));min-width:0;max-width:100%;height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center;align-items:center}
- html[data-refinement=v03] .guide-start-heading>.guide-demo-toggle{flex-basis:100%}
- html[data-refinement=v03] .guide-start-heading>.guide-demo-toggle svg{flex-shrink:0}
+ html[data-refinement=v03] .guide-start-heading{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-refinement=v03] .guide-start-heading>.guide-demo-toggle{grid-column:1/-1}
 }
-@media(max-width:420px){html[data-refinement=v03] .guide-start-heading>button{flex-basis:100%}}
+@media(max-width:360px){
+ html[data-refinement=v03] .guide-start-heading,html[data-refinement=v03] .guide-start-heading:not(:has(>button:nth-of-type(3))){grid-template-columns:minmax(0,1fr)}
+}

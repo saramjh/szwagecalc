@@ -206,7 +206,7 @@ html[data-refinement=v03] .calculator-workspace .calculator-rate-trigger{display
 .calculator-rate-dialog .ledger-dialog-actions{border-top:0!important;padding-top:0!important}
 @media(max-width:700px){.calculator-workspace .calculator-heading-action{flex-basis:36px}.calculator-workspace .calculator-rate-trigger span,.calculator-workspace .calculator-mode{display:none}}
 .calculator-workspace .tool-foot{display:none}
-@media(max-width:700px){.calculator-workspace .calculator-tabs{max-width:none}.calculator-workspace .calculator-tabs button{font-size:var(--type-compact-control);padding-inline:4px}}
+@media(max-width:700px){.calculator-workspace .calculator-tabs{max-width:none}.calculator-workspace .calculator-tabs button{font-size:var(--type-compact-control);padding-inline:8px;word-break:keep-all;overflow-wrap:anywhere}}
 
 /* iOS WebKit time controls have an intrinsic minimum size unless the entire grid chain is shrinkable. */
 .seo-page .pair{min-width:0;width:100%;max-width:100%;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-3)}

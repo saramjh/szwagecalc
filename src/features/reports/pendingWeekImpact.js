@@ -18,6 +18,6 @@ export function pendingMonthAllowance(rows,month,jobId){
  return false
 }
 export function pendingWeeklyProgress(result,rows,jobId,start=result.weekStart,end=result.weekEnd){
- if(!pendingTouchesWeek(rows,jobId,start,end))return result
- return {...result,status:"unknown",eligible:false,allowanceAmount:0,legacyReferenceAmount:0,reason:"급여 미계산 근무가 있어서 주휴수당 추정을 보류했어요.",pendingTime:true,progressPercent:null,hoursNeeded:null}
+ if(result.needsAttendanceReview||!pendingTouchesWeek(rows,jobId,start,end))return result
+ return {...result,status:"unknown",eligible:false,allowanceAmount:0,legacyReferenceAmount:0,reason:"급여 미계산 근무가 있어서 주휴수당 추정을 보류했어요.",pendingTime:true,reviewKind:"payroll",reviewDates:rows.filter(r=>pendingTouchesWeek([r],jobId,start,end)).map(r=>r.date).sort(),progressPercent:null,hoursNeeded:null}
 }

@@ -1,4 +1,5 @@
 import {CONDITION_HISTORY_ENABLED} from "../features/jobs/jobConditionHistory"
+import WeeklyConditionFocus from "../features/jobs/WeeklyConditionFocus"
 import JobConditionHistoryEditor from "../features/jobs/JobConditionHistoryEditor"
 import {useJobEditor,colorPresets} from "../features/jobs/useJobEditor"
 import {useDialogPresence} from "./hooks/useDialogPresence"
@@ -27,7 +28,8 @@ const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs 
  const [checked,setChecked]=useState({rest:false,weekly:false})
  const [effective,setEffective]=useState("")
  const requestSeen=useRef(null)
- const sectionRef=useRef(null)
+ const sectionRef=useRef(null),lastWeeklyFocus=useRef(false)
+ useLayoutEffect(()=>{if(isOpen)lastWeeklyFocus.current=prefill?.section==="weekly"},[isOpen,prefill?.section])
  useLayoutEffect(()=>{if(!isOpen||!session?.user?.id)return;const owner="sigub-fairy-fsm-v1:"+session.user.id+":account";window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"job-modal",blocked:true}}));return()=>window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"job-modal",blocked:false}}))},[isOpen,session?.user?.id])
  const preview=FIXTURE_BUILD&&new URLSearchParams(window.location.search).get("scenario")==="novice-preview"
  const actual=useNoviceServer(session?.user?.id,SERVER_NOVICE_ENABLED&&isOpen)
@@ -84,7 +86,9 @@ const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs 
  const jt=key=>showJobGuide&&jobStage===key?{"data-fairy-job-target":key}:{}
  const jobNote=(key,copy)=>showJobGuide&&jobStage===key?<div className="fairy-native-record-note" id="fairy-job-copy"><span data-fairy-job-perch data-fairy-record-perch aria-hidden="true"/><p>{copy}</p></div>:null
  const refined=document.documentElement.dataset.refinement==="v03"
-	if (!showModal) return null
+	if (!showModal||(!isOpen&&lastWeeklyFocus.current)) return null
+ const targetedWeekly=prefill?.section==="weekly"&&jobs.find(j=>j.id===prefill.jobId&&!j.is_deleted)
+ if(isOpen&&targetedWeekly&&(SERVER_NOVICE_ENABLED||FIXTURE_BUILD)&&validConditionDate(prefill.reviewDate))return <WeeklyConditionFocus key={session?.user?.id+":"+targetedWeekly.id+":"+prefill.reviewDate} job={targetedWeekly} userId={session?.user?.id} reviewDate={prefill.reviewDate} onClose={onClose}/>
 
 	return (
     <>

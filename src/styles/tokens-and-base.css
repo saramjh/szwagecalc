@@ -6,10 +6,10 @@ html:not([data-design=baseline]) .App{max-width:none!important;background:var(--
 html:not([data-design=baseline]) .sigub-header{position:fixed;background:var(--sheet);border-bottom:1px solid var(--line);height:64px;top:0;z-index:40}
 html:not([data-design=baseline]) .sigub-header-inner{max-width:1440px!important;padding:12px 252px 12px 24px;height:64px}
 html:not([data-design=baseline]) .sigub-main{padding:0!important}
-.sigub-brand{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:21px;font-weight:600;white-space:nowrap}
-.sigub-mark{width:36px;height:36px;color:var(--accent)}
+.sigub-brand{display:flex;gap:8px;align-items:center;flex-shrink:0;color:var(--ink);font-size:21px;font-weight:600;white-space:nowrap}
+.sigub-mark{width:36px;height:36px;flex-shrink:0;color:var(--accent)}
 .sigub-caption{font-size:13px;color:var(--muted)}
-.sigub-primary,.sigub-secondary{min-height:44px;padding:8px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--control-radius);font-size:14px;font-weight:500;white-space:nowrap}
+.sigub-primary,.sigub-secondary{min-height:44px;padding:8px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--control-radius);font-size:14px;font-weight:500;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-width:0;max-width:100%;line-height:1.35;text-align:center}
 .sigub-primary{background:var(--accent);color:var(--accent-ink)}
 .sigub-secondary{background:var(--soft);border:1px solid var(--line);color:var(--ink)}
 /* Shared, localized Google SSO action. G mark is Google's official pre-approved

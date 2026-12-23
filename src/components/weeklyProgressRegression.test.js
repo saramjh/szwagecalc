@@ -1,7 +1,7 @@
 import {makeCalculationSnapshot} from "../utils/payroll"
 import {captureWeeklyPolicy} from "../utils/weeklyPolicyEvidence"
 import React from 'react'
-import {render,screen} from '@testing-library/react'
+import {render,screen,fireEvent} from '@testing-library/react'
 import WeeklySummaryBar from './WeeklySummaryBar'
 const job=(id)=>({id,job_name:id,weekly_allowance_enabled:true,weekly_allowance_min_hours:15,break_time_enabled:false})
 const rec=(id,date)=>{
@@ -33,4 +33,43 @@ test('unpriced work holds only affected weekly job, not the other job progress',
   expect(screen.getByText(/이번 주 53%.*8.0h\/15h/)).toBeTruthy()
   expect(screen.getByText('7.0시간 남음')).toBeTruthy()
  } finally {jest.useRealTimers()}
+})
+
+test("blocked weekly summary exposes the exact job and affected date without opening details",()=>{
+ jest.useFakeTimers("modern");jest.setSystemTime(new Date("2026-12-22T12:00:00"))
+ try{
+  const old=rec("A","2026-12-21"),missing={...old,calculation_snapshot:{...old.calculation_snapshot,weekly_policy:undefined}}
+  const onReview=jest.fn()
+  const {rerender}=render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing,rec("B","2026-12-22")]} jobs={[job("A"),job("B")]} onReview={onReview}/>)
+  fireEvent.click(screen.getByRole("button",{name:"A 주휴수당 설정 확인"}))
+  expect(onReview).toHaveBeenCalledWith({jobId:"A",kind:"weekly",date:"2026-12-21"})
+  expect(screen.queryByRole("button",{name:"B 주휴수당 설정 확인"})).toBeNull()
+  expect(screen.queryByLabelText("주휴 추정 보류 해결")).toBeNull()
+  const confirmed=(day,id)=>id==="A"&&day>="2026-12-21"?{version:1,source:"confirmed_job_fact",revision:1,effective_date:"2026-12-21",enabled:true,minimum_hours:15}:null
+  rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing,rec("B","2026-12-22")]} jobs={[job("A"),job("B")]} confirmedWeeklyFor={confirmed} onReview={onReview}/>)
+  expect(screen.queryByRole("button",{name:"A 주휴수당 설정 확인"})).toBeNull()
+  expect(screen.getAllByText(/이번 주 53%/)).toHaveLength(2)
+ }finally{jest.useRealTimers()}
+})
+test("pending and legacy missing evidence show different actions, grouped without duplicate cards",()=>{
+ const old=rec("A","2026-12-07"),missing={...old,calculation_snapshot:{...old.calculation_snapshot,weekly_policy:undefined}}
+ const onReview=jest.fn(), pending=[{id:"p",job_id:"B",date:"2026-12-22",start:"09:00",end:"13:00",minutes:240}]
+ render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing,{...missing,date:"2026-12-14",calculation_snapshot:null}]} jobs={[job("A"),job("B")]} pendingTimes={pending} onReview={onReview}/>)
+ fireEvent.click(screen.getByRole("button",{name:"확인할 항목 2개"}))
+ fireEvent.click(screen.getAllByRole("button",{name:"A 주휴수당 설정 확인"})[0])
+ expect(onReview).toHaveBeenLastCalledWith({jobId:"A",kind:"weekly",date:"2026-12-07"})
+ fireEvent.click(screen.getByRole("button",{name:"B 미계산 근무의 급여 확인"}))
+ expect(onReview).toHaveBeenLastCalledWith({jobId:"B",kind:"payroll",date:"2026-12-22"})
+})
+
+test("partial known monthly allowance retains its amount and directly links historical held job",()=>{
+ jest.useFakeTimers("modern");jest.setSystemTime(new Date("2026-12-22T12:00:00"))
+ try{
+  const old=rec("A","2026-12-07"),missing={...old,calculation_snapshot:{...old.calculation_snapshot,weekly_policy:undefined}}
+  const onReview=jest.fn()
+  render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing,rec("B","2026-12-07"),rec("B","2026-12-08")]} jobs={[job("A"),job("B")]} onReview={onReview}/>)
+  expect(screen.getAllByText("80,000원").length).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole("button",{name:"A 주휴수당 설정 확인 (합계 미포함)"}))
+  expect(onReview).toHaveBeenLastCalledWith({jobId:"A",kind:"weekly",date:"2026-12-07"})
+ }finally{jest.useRealTimers()}
 })

@@ -73,7 +73,7 @@ html[data-refinement=v03] .shift-editor .sigub-clock-line input:focus-visible{ou
 html[data-refinement=v03] .job-color-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:var(--type-label);font-weight:650}
 html[data-refinement=v03] .job-color-heading>span,html[data-refinement=v03] .job-color-help{font-size:var(--type-caption);font-weight:400;color:var(--muted)}
 html[data-refinement=v03] .job-color-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-html[data-refinement=v03] .job-color-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding:6px 2px;border:1px solid var(--line);border-radius:var(--radius-control);font-size:var(--type-caption);line-height:1.2;color:var(--ink)}
+html[data-refinement=v03] .job-color-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;padding:6px 4px;border:1px solid var(--line);border-radius:var(--radius-control);font-size:var(--type-caption);line-height:1.2;color:var(--ink)}
 html[data-refinement=v03] .job-color-option i{height:18px;width:32px;max-width:100%;border-radius:3px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
 html[data-refinement=v03] .job-color-option:disabled{background:var(--soft);color:var(--muted);cursor:not-allowed}
 html[data-refinement=v03] .job-color-option:disabled i{opacity:.6}
@@ -89,7 +89,7 @@ html.dark[data-refinement=v03] .job-duplicate-label{color:#e6a49a}
 html[data-refinement=v03] .ledger-job-editor button:disabled{cursor:not-allowed}
 html[data-refinement=v03] .ledger-job-editor .ledger-dialog-actions button:disabled{opacity:.45}
 html[data-refinement=v03] .job-color-picker{grid-template-columns:repeat(5,minmax(0,1fr))}
-html[data-refinement=v03] .job-color-option>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-refinement=v03] .job-color-option>span{max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center}
 html[data-refinement=v03] .job-color-option:disabled i{opacity:1}
 html[data-refinement=v03] .job-color-option:disabled i:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(135deg,transparent 44%,rgba(255,255,255,.8) 45%,rgba(255,255,255,.8) 55%,transparent 56%)}
 @media(max-width:360px){html[data-refinement=v03] .job-color-picker{grid-template-columns:repeat(4,minmax(0,1fr))}}

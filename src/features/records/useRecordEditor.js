@@ -286,7 +286,8 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
         if(usingConditionHistory&&!preserveWage&&restValue!==null){showToast("기록별 휴게 변경은 조건 이력에서 먼저 확인해 주세요.","error");return}
         const active=condition.value
         const conditionRef=existingWageBasis?existingCalculation.condition_history:active?{version:1,revision:active.revision,effective_date:active.effective_date}:null
-        const weeklyPolicy=noviceBeginner?noviceWeeklyFor?.(recordDate,selectedJobId)||null:active?{version:1,source:"effective_job_revision",revision:active.revision,effective_date:active.effective_date,enabled:active.weekly_enabled,minimum_hours:active.weekly_min_hours}:captureWeeklyPolicy({recordToEdit,job:currentJob,recordDate,today:dayjs().format("YYYY-MM-DD")})
+        const datedWeekly=!recordToEdit?noviceWeeklyFor?.(recordDate,selectedJobId):null
+        const weeklyPolicy=noviceBeginner?noviceWeeklyFor?.(recordDate,selectedJobId)||null:active?{version:1,source:"effective_job_revision",revision:active.revision,effective_date:active.effective_date,enabled:active.weekly_enabled,minimum_hours:active.weekly_min_hours}:datedWeekly||captureWeeklyPolicy({recordToEdit,job:currentJob,recordDate,today:dayjs().format("YYYY-MM-DD")})
         const result=buildRecord({weeklyPolicy,conditionRef,userId:session.user.id,selectedJobId,recordDate,mealAllowance:effectiveMeal,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs,...(premiumPersistenceEnabled?{additionalPayments:normalizedPayments,incomeOnly,premiumReview}:{})})
         if(result.error){showToast(result.error,"error");return}
         const newRecord=result.record

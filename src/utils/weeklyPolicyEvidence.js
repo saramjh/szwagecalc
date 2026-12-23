@@ -24,16 +24,33 @@ export function captureWeeklyPolicy({recordToEdit, job, recordDate, today}){
  return {version:1,source:"job_setting_at_record",captured_on:recordDate,enabled:job.weekly_allowance_enabled,minimum_hours:minimum}
 }
 
-export function weeklyEvidence(records,jobId){
+// Later, explicitly confirmed effective-dated facts can fill missing evidence for
+// an estimate. They never overwrite a saved snapshot or make today's defaults
+// historical evidence. A conflicting/invalid stored policy must stay unresolved.
+export function weeklyPolicyForEstimate(record,confirmedWeeklyFor){
+ const saved=readWeeklyPolicy(record)
+ if(saved)return saved
+ if(record?.calculation_snapshot?.weekly_policy!=null||typeof confirmedWeeklyFor!=="function")return null
+ const p=confirmedWeeklyFor(record.date,record.job_id)
+ if(p?.version!==1||typeof p.enabled!=="boolean"||!Number.isFinite(p.minimum_hours)||p.minimum_hours<=0||p.minimum_hours>168||!validDay(record.date)||!validDay(p.effective_date)||p.effective_date>record.date)return null
+ if(p.source==="confirmed_job_fact"&&Number.isSafeInteger(p.revision)&&p.revision>0)return p
+ if(FIXTURE_BUILD&&p.source==="preview_confirmed_job_condition")return p
+ return null
+}
+export function weeklyEvidence(records,jobId,confirmedWeeklyFor){
  const scoped=records.filter(r=>r.job_id===jobId)
  const absences=scoped.filter(r=>r.is_unexcused_absence)
  const absentDates=new Set(absences.map(r=>r.date))
- if(absences.some(r=>r.start_time||r.end_time)||scoped.some(r=>!r.is_unexcused_absence&&r.start_time&&r.end_time&&absentDates.has(r.date)))return {status:"unknown",reason:"같은 날짜에 근무와 결근 기록이 충돌해요."}
+ if(absences.some(r=>r.start_time||r.end_time)||scoped.some(r=>!r.is_unexcused_absence&&r.start_time&&r.end_time&&absentDates.has(r.date)))return {status:"unknown",reason:"같은 날짜에 근무와 결근 기록이 충돌해요.",reviewKind:"attendance",reviewDates:[...absentDates].sort()}
  const work=scoped.filter(r=>r.wage_type==="hourly"&&r.start_time&&r.end_time&&!r.is_unexcused_absence)
  if(!work.length)return {status:"empty"}
- const policies=work.map(readWeeklyPolicy)
- if(policies.some(p=>!p))return {status:"unknown",reason:"당시 주휴 설정이 저장되지 않았어요."}
+ const policies=work.map(r=>weeklyPolicyForEstimate(r,confirmedWeeklyFor))
+ const missing=work.filter((r,i)=>!policies[i])
+ if(missing.length){
+  const invalid=missing.some(r=>r.calculation_snapshot?.weekly_policy!=null)
+  return {status:"unknown",reason:invalid?"기존 주휴 계산 근거를 확인할 수 없어요.":"당시 주휴 설정이 저장되지 않았어요.",reviewKind:invalid?"record":"weekly",reviewDates:missing.map(r=>r.date).sort()}
+ }
  const first=policies[0]
- if(policies.some(p=>p.enabled!==first.enabled||p.minimum_hours!==first.minimum_hours))return {status:"unknown",reason:"한 주 안의 저장된 주휴 설정이 서로 달라요."}
+ if(policies.some(p=>p.enabled!==first.enabled||p.minimum_hours!==first.minimum_hours))return {status:"unknown",reason:"한 주 안의 저장된 주휴 설정이 서로 달라요.",reviewKind:"record",reviewDates:work.map(r=>r.date).sort()}
  return {status:first.enabled?"ready":"disabled",minimumHours:first.minimum_hours}
 }

@@ -64,7 +64,7 @@ export function attendanceForJob(records, jobId) {
   return {absenceDates, conflictDates}
 }
 
-export function calculateWeeklyAllowance(weeklyRecords, job) {
+export function calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor) {
   const base = {estimateOnly:true,eligibilityConfirmed:false}
   const empty = {...base,eligible:false,totalWorkHours:0,averageHourlyRate:0,allowanceAmount:0,workDays:0}
   if(!job?.id)return {...empty,status:"empty"}
@@ -73,10 +73,10 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
     const observed=weeklyRecords.filter(r=>r.job_id===job.id&&!r.is_unexcused_absence&&r.wage_type==="hourly").map(recordedBreakBasis).filter(Boolean)
     const hours=observed.reduce((n,b)=>n+(b.span-b.breakMinutes)/60,0)
     return {...empty,status:"unknown",eligible:null,allowanceAmount:null,totalWorkHours:Math.round(hours*100)/100,hasUnexcusedAbsence:false,
-      needsAttendanceReview:true,attendanceConflictDates:[...conflictDates].sort(),reason:"근무와 결근 기록이 충돌해 추정 보류"}
+      needsAttendanceReview:true,attendanceConflictDates:[...conflictDates].sort(),reviewKind:"attendance",reviewDates:[...conflictDates].sort(),reason:"근무와 결근 기록이 충돌해 추정 보류"}
   }
-  const condition=weeklyEvidence(weeklyRecords,job.id)
-  if(condition.status==="unknown")return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:condition.reason,
+  const condition=weeklyEvidence(weeklyRecords,job.id,confirmedWeeklyFor)
+  if(condition.status==="unknown")return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:condition.reason,reviewKind:condition.reviewKind,reviewDates:condition.reviewDates,
     legacyReferenceAmount:legacyReference(weeklyRecords,job,absenceDates)}
   if(condition.status==="empty")return {...empty,status:"empty",reason:"해당 직업 근무일 없음"}
   if(condition.status==="disabled")return {...empty,status:"disabled",reason:"당시 저장된 주휴 추정 설정이 꺼져 있었어요."}
@@ -98,9 +98,9 @@ export function calculateWeeklyAllowance(weeklyRecords, job) {
     
     const premium=premiumBreakdown(record)
     // Never substitute today's job policy for verified historical evidence.
-    if(record.calculation_snapshot?.version===2&&!premium)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"저장된 가산 계산 근거 확인 필요"}
+    if(record.calculation_snapshot?.version===2&&!premium)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"저장된 가산 계산 근거 확인 필요",reviewKind:"record",reviewDates:[record.date]}
     const basis=recordedBreakBasis(record)
-    if(!basis)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"당시 휴게와 시급 근거를 확인할 수 없어요."}
+    if(!basis)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"당시 휴게와 시급 근거를 확인할 수 없어요.",reviewKind:"record",reviewDates:[record.date]}
     totalWorkHours += premium?premium.workMinutes/60:(basis.span-basis.breakMinutes)/60
     totalWage += premium?premium.inputs.rate*premium.workMinutes/60:Number(record.daily_wage||0)-Number(record.meal_allowance||0)-extraBeyondMeal(record) // 식대 및 가산분 제외
     workDaysSet.add(record.date) // 중복 날짜 제거
@@ -197,7 +197,7 @@ export function getWeeklyRecords(records, referenceDate) {
  * @param {string|Date} monthDate - 기준 월
  * @returns {Object} 월간 주휴수당 요약
  */
-export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate, pendingTimes=[]) {
+export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate, pendingTimes=[], confirmedWeeklyFor) {
   const month = dayjs(monthDate)
   const startOfMonth = month.startOf('month')
   const endOfMonth = month.endOf('month')
@@ -238,7 +238,7 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate, pendin
     
     // 직업별 주휴수당 계산
     for (const job of jobs) {
-      const allowanceResult = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job),pendingTimes,job.id,weekStart.format("YYYY-MM-DD"),weekEnd.format("YYYY-MM-DD"))
+      const allowanceResult = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor),pendingTimes,job.id,weekStart.format("YYYY-MM-DD"),weekEnd.format("YYYY-MM-DD"))
       if(allowanceResult.legacyReferenceAmount>0)legacyReferenceWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),amount:allowanceResult.legacyReferenceAmount})
       if(allowanceResult.status==="unknown")pendingWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),weekEnd:weekEnd.format("YYYY-MM-DD"),reason:allowanceResult.reason})
       
@@ -307,10 +307,10 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate, pendin
  * @param {string|Date} referenceDate - 기준 날짜 (기본: 오늘)
  * @returns {Object} 현재 주 진행 상황
  */
-export function getCurrentWeekProgress(records, job, referenceDate = new Date()) {
+export function getCurrentWeekProgress(records, job, referenceDate = new Date(), confirmedWeeklyFor) {
   const today = dayjs(referenceDate)
   const weeklyRecords = getWeeklyRecords(records, today)
-  const result = calculateWeeklyAllowance(weeklyRecords, job)
+  const result = calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor)
   
   const startOfWeek = today.startOf('isoWeek')
   const endOfWeek = today.endOf('isoWeek')

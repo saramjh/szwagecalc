@@ -25,10 +25,32 @@ test("unpriced week uses existing section as a guide and restores chart after ex
  expect(screen.queryByLabelText("일별 기록 임금")).toBeNull()
  expect(screen.getByText("시간만 남긴 근무 1건, 4시간.")).toBeTruthy()
  expect(screen.queryByText("0원")).toBeNull()
- fireEvent.click(screen.getByText("알게 된 근로조건 입력"))
+ fireEvent.click(screen.getByRole("button",{name:/급여 확인/}))
  expect(onPendingReview).toHaveBeenCalledWith(pending.date,"job-b")
  rerender(<WeeklyIncome {...props} pendingTimes={[]} pendingFollowup={null} records={[{id:"paid",date:pending.date,daily_wage:48000}]} />)
  expect(screen.getAllByRole("button",{name:/기록 임금/})).toHaveLength(7)
  expect(screen.getByText("48,000원")).toBeTruthy()
- expect(screen.queryByText("알게 된 근로조건 입력")).toBeNull()
+ expect(screen.queryByRole("button",{name:/급여 확인/})).toBeNull()
+})
+
+test("paid chart stays visible, existing missing-pay line is the only lead",()=>{
+ const onPendingReview=jest.fn(),pending={id:"p",job_id:"job-b",date:"2026-11-02",start:"09:00",end:"13:00",minutes:240}
+ render(<WeeklyIncome month="2026-11-01" records={[{id:"paid",date:"2026-11-02",daily_wage:48000}]} jobs={[]} pendingTimes={[pending]} pendingFollowup={{date:pending.date,jobId:pending.job_id,count:1,hasRate:false}} onPendingReview={onPendingReview}/>)
+ expect(screen.getByLabelText("일별 기록 임금")).toBeTruthy()
+ const action=screen.getByRole("button",{name:/급여 미계산 1건 확인/})
+ fireEvent.click(action)
+ expect(onPendingReview).toHaveBeenCalledWith(pending.date,"job-b")
+ expect(screen.queryByRole("button",{name:/급여 확인/})).toBeNull()
+})
+
+test("each unpriced row directly opens its own job and day without a separate guide",()=>{
+ const onPendingReview=jest.fn()
+ const jobs=[{id:"a",job_name:"카페"},{id:"b",job_name:"편의점"}]
+ const pendingTimes=[{id:"p1",job_id:"a",date:"2026-11-02",start:"09:00",end:"13:00",minutes:240},{id:"p2",job_id:"b",date:"2026-11-03",start:"09:00",end:"12:00",minutes:180}]
+ render(<WeeklyIncome month="2026-11-01" records={[]} jobs={jobs} pendingTimes={pendingTimes} onPendingReview={onPendingReview}/>)
+ fireEvent.click(screen.getByRole("button",{name:/편의점.*급여 확인/}))
+ expect(onPendingReview).toHaveBeenLastCalledWith("2026-11-03","b")
+ fireEvent.click(screen.getByRole("button",{name:/카페.*급여 확인/}))
+ expect(onPendingReview).toHaveBeenLastCalledWith("2026-11-02","a")
+ expect(screen.getAllByRole("button",{name:/급여 확인/})).toHaveLength(2)
 })

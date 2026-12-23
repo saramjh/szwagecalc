@@ -20,8 +20,8 @@ import { formatWeekRange } from "../utils/weeklyAllowance"
 
 dayjs.locale('ko')
 
-const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,noviceFirstEmpty=false,onFirstRecord,novicePending,noviceAbandonRights,noviceRights,isOpen, selectedMonth, session, jobs, historyJobsReady=true, onMonthChange }) => {
- const {visibleJobs,receiptResult,totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,unknownBreakRecords,contextReviews,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsReady,novicePending})
+const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,noviceFirstEmpty=false,onFirstRecord,novicePending,confirmedWeeklyFor,noviceAbandonRights,noviceRights,isOpen, selectedMonth, session, jobs, historyJobsReady=true, onMonthChange }) => {
+ const {visibleJobs,receiptResult,totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,unknownBreakRecords,contextReviews,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsReady,novicePending,confirmedWeeklyFor})
 
  useEffect(()=>{
   if(!isOpen)return
@@ -38,7 +38,8 @@ const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,no
       if(!isOpen||conditionReviewRequest?.month!==workMonth)return
       if(selectedJobFilterId!=="all"){setSelectedJobFilterId("all");return}
       if(loadedKey!==reportKey)return
-      const target=conditionReviewRef.current?.querySelector("[data-condition-followup]")
+      const section=conditionReviewRef.current?.querySelector("[data-condition-followup]")
+      const target=[...section?.querySelectorAll("[data-review-job]")||[]].find(g=>g.dataset.reviewJob===conditionReviewRequest.jobId)||section
       if(!target){onConditionReviewArrived?.();return}
       const frame=requestAnimationFrame(()=>{target.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:"instant"});onConditionReviewArrived?.()})
       return()=>cancelAnimationFrame(frame)
@@ -133,8 +134,7 @@ const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,no
 
                 {pendingWeekly>0&&<p className="shift-hint" role="status">미계산 근무 또는 당시 조건이 미확인인 직업별 주휴 추정 {pendingWeekly}건만 합계에서 제외했어요.</p>}
                 {weeklyAllowanceSummary.legacyReferenceTotal>0&&<p className="shift-hint">현재 설정으로 본 이전 기록 참고액 {weeklyAllowanceSummary.legacyReferenceTotal.toLocaleString()}원 ({weeklyAllowanceSummary.legacyReferenceWeeks.length}건). 당시 근로조건을 확인한 금액이 아니며 합계에 넣지 않았어요.</p>}
-                <div ref={conditionReviewRef}>{noviceRights?.({month:workMonth,jobId:selectedJobFilterId,sourceRecords:recordsForSelectedMonth})}</div>
-                <WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0}/>
+                <div ref={conditionReviewRef}><WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0} followup={noviceRights?.({month:workMonth,jobId:selectedJobFilterId,sourceRecords:recordsForSelectedMonth,embedded:true})}/></div>
                 <AdditionalReceiptSummary userId={session?.user?.id} bounds={{start:dayjs(selectedMonth).startOf("month").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD")}} jobId={selectedJobFilterId} records={recordsForSelectedMonth} jobs={jobs} receiptResult={receiptResult}/>
                 {selectedJob?.is_deleted&&<p className="shift-hint">종료된 직업의 과거 기록입니다. {wageReceiptsEnabled?"월급 수령 내역도 계속 관리할 수 있어요.":"기존 근무기록을 확인하고 수정할 수 있어요."}</p>}
                 {(pendingWeekly>0||holdAllowance)?<p className="shift-hint">미계산 근무 또는 미확인 주휴 조건이 있어 이달 예상 실수령액을 계산하지 않았어요.</p>:selectedJob&&(wageReceiptsEnabled||recordsForSelectedMonth.length>0||weeklyAllowanceSummary.totalAllowance>0)?<PaymentStatement key={session?.user?.id+":"+selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}

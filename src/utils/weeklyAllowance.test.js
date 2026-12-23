@@ -112,3 +112,21 @@ test('synthetic aggregate matches 60 of 112 missing-history job-weeks across fou
  }
  expect({legacy,known,total:legacy+known}).toEqual({legacy:60,known:52,total:112})
 })
+
+test('later date-confirmed weekly evidence unblocks saved pay without modifying original snapshots',()=>{
+ const history=rows().map(r=>({...r,calculation_snapshot:{...r.calculation_snapshot,weekly_policy:undefined}}))
+ const before=JSON.stringify(history)
+ const fact={version:1,source:"confirmed_job_fact",revision:1,effective_date:"2026-11-23",enabled:true,minimum_hours:15}
+ const confirmed=(date,id)=>id===job.id&&date>=fact.effective_date?fact:null
+ expect(calculateWeeklyAllowance(history,job)).toMatchObject({status:"unknown",reviewKind:"weekly",reviewDates:["2026-11-23","2026-11-24"]})
+ expect(calculateWeeklyAllowance(history,job,confirmed)).toMatchObject({status:"estimated",totalWorkHours:16,allowanceAmount:80000})
+ expect(calculateMonthlyWeeklyAllowance(history,[job],"2026-11-01",[],confirmed)).toMatchObject({totalAllowance:80000,pendingWeeks:[]})
+ expect(JSON.stringify(history)).toBe(before)
+ const otherDate=()=>({...fact,effective_date:"2026-12-01"})
+ expect(calculateWeeklyAllowance(history,job,otherDate)).toMatchObject({status:"unknown",reviewKind:"weekly"})
+ expect(calculateWeeklyAllowance([base("2026-11-23")],job,confirmed)).toMatchObject({status:"unknown",reviewKind:"record"})
+ const saved=record("2026-11-23",{...job,weekly_allowance_enabled:false})
+ expect(calculateWeeklyAllowance([saved],job,confirmed)).toMatchObject({status:"disabled"})
+ const corrupt={...history[0],calculation_snapshot:{...history[0].calculation_snapshot,weekly_policy:{source:"fake"}}}
+ expect(calculateWeeklyAllowance([corrupt],job,confirmed)).toMatchObject({status:"unknown",reviewKind:"record"})
+})

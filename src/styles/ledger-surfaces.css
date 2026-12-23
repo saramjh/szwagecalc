@@ -221,8 +221,12 @@ html[data-refinement=v03] .ledger-week-pending {display:grid;gap:8px;padding-blo
 html[data-refinement=v03] .ledger-week-pending p {margin:0;line-height:1.5}
 html[data-refinement=v03] .ledger-week-pending ul {display:grid;gap:6px;margin:0;padding:0;list-style:none}
 html[data-refinement=v03] .ledger-week-pending li {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding-block:6px;border-bottom:1px solid var(--line);color:var(--ink)}
-html[data-refinement=v03] .ledger-week-condition-action {display:grid;gap:8px;margin-top:var(--space-2);min-width:0}
-html[data-refinement=v03] .ledger-week-condition-action .ledger-control {justify-self:start;min-height:44px;height:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-week-inline-lead {display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;max-width:100%;padding:6px 10px;box-sizing:border-box;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:left;color:var(--accent);font-weight:650}
+html[data-refinement=v03] .ledger-week-pending-row {width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+html[data-refinement=v03] .ledger-week-pending-row > span:first-child {color:var(--ink);font-weight:500}
+html[data-refinement=v03] .ledger-week-pending-row > span:last-child {max-width:10em;text-align:right;overflow-wrap:normal;word-break:keep-all}
+
+
 
 /* The highlighted original element, not the speech bubble, owns the next action. */
 .fairy-coach-layer{overflow:hidden;isolation:isolate}
@@ -318,3 +322,68 @@ html[data-refinement=v03] .novice-inline-rate input{min-width:0;max-width:100%;b
 .novice-rate-status{margin:0;color:var(--muted);font-size:.88rem;line-height:1.3}
 
 .late-guide-finish{display:inline-flex;margin-inline-start:8px;text-decoration:underline;font-size:.8rem;min-height:44px;align-items:center}
+
+html[data-refinement=v03] .ledger-weekly-detail-toggle {flex-shrink:0;min-height:44px;padding:6px 8px;color:var(--muted)}
+html[data-refinement=v03] .ledger-weekly-amount-action svg,html[data-refinement=v03] .ledger-week-inline-lead svg,html[data-refinement=v03] .ledger-weekly-status-action svg{flex-shrink:0}
+html[data-refinement=v03] .ledger-weekly-amount-action {display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:6px 10px;box-sizing:border-box;line-height:1.35;text-align:left;color:var(--accent);font-weight:650;font-size:var(--type-label);word-break:keep-all;overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-weekly-held-hint {font-size:var(--type-meta);font-weight:600}
+
+html[data-refinement=v03] .ledger-weekly-status-row,html[data-refinement=v03] .ledger-weekly-status-action {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;min-width:0;text-align:left}
+html[data-refinement=v03] .ledger-weekly-status-action {grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;width:100%;min-height:44px;padding:6px 10px;box-sizing:border-box;gap:8px;color:var(--accent);font-size:var(--type-meta);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+html[data-refinement=v03] .ledger-weekly-status-action .job-identity-label,html[data-refinement=v03] .ledger-weekly-status-row .job-identity-label {max-width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-refinement=v03] .ledger-weekly-progress-result {white-space:nowrap}
+html[data-refinement=v03] [data-job-section=weekly] .ledger-control[aria-pressed=true] {background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:650}
+
+html[data-refinement=v03] .payment-composition-followup > .novice-preview {border:0;padding:0;margin:0;gap:12px}
+html[data-refinement=v03] .payment-composition-grid + .payment-composition-followup {border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+/* The passive companion highlights the actual lead without dimming the page. */
+.context-fairy-layer .fairy-coach-ring {border-color:var(--accent);box-shadow:0 0 0 2px #3d9e7829!important;opacity:.85}
+.context-fairy-layer,.context-fairy-layer * {pointer-events:none!important}
+.context-fairy-layer .fairy-guide-cursor svg {left:-14.87px;top:-14.87px}
+
+/* Compact contextual review, 4/8/12px rhythm. The same hit area remains >=44px. */
+html[data-refinement=v03] .ledger-weekly-income {gap:8px}
+html[data-refinement=v03] .ledger-week-compact-lead {justify-self:start;width:fit-content;font-size:var(--type-label);line-height:1.35;padding:6px 10px;margin-left:0}
+html[data-refinement=v03] .ledger-weekly-income .ledger-period-week {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
+html[data-refinement=v03] .ledger-weekly-income .ledger-period-week.has-today {grid-template-columns:44px minmax(0,1fr) 44px auto}
+html[data-refinement=v03] .ledger-weekly-income .ledger-period-label {padding-inline:0;white-space:nowrap;font-size:var(--type-label)}
+html[data-refinement=v03] .ledger-weekly-income .ledger-period-today {margin:0 0 0 4px;padding-inline:8px;font-size:var(--type-label);white-space:nowrap}
+html[data-refinement=v03] .ledger-weekly-income .ledger-period-week > button {min-height:44px}
+html[data-refinement=v03] .ledger-week-pending-row {gap:4px 8px}
+html[data-refinement=v03] .ledger-week-pending-row > span:last-child {white-space:nowrap}
+
+html[data-refinement=v03] [data-job-section=weekly] {max-width:420px}
+html[data-refinement=v03] [data-job-section=weekly] .weekly-focus-heading {padding:12px 16px!important;margin:0!important}
+html[data-refinement=v03] .weekly-focus-body {display:grid;gap:16px;padding:16px!important}
+html[data-refinement=v03] .weekly-focus-context {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:var(--type-label);font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .weekly-focus-field,.weekly-focus-fields {display:grid;gap:8px;min-width:0}
+html[data-refinement=v03] .weekly-focus-field h3 {font-weight:650;font-size:var(--type-body);margin:0}
+html[data-refinement=v03] .weekly-focus-choice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+html[data-refinement=v03] .weekly-focus-choice > button {min-height:44px!important;white-space:normal;word-break:keep-all;padding:6px 8px}
+html[data-refinement=v03] .weekly-focus-threshold {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:var(--type-label)}
+html[data-refinement=v03] .weekly-focus-threshold span {display:flex;align-items:center;gap:4px}
+html[data-refinement=v03] .weekly-focus-threshold input {width:68px;min-height:44px;padding:6px 8px}
+html[data-refinement=v03] .weekly-focus-footer {border-top:1px solid var(--line);padding:12px 16px!important}
+html[data-refinement=v03] .weekly-focus-footer p {font-size:var(--type-meta);color:var(--muted);margin:0 0 8px}
+html[data-refinement=v03] .weekly-focus-footer .ledger-dialog-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html[data-refinement=v03] .weekly-focus-footer button {min-height:44px!important}
+html[data-refinement=v03] .novice-review-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html[data-refinement=v03] .novice-review-heading h4{margin:0;font-weight:650}
+html[data-refinement=v03] .novice-review-heading span{color:var(--muted);font-size:var(--type-meta)}
+html[data-refinement=v03] .novice-job-review{gap:6px}
+html[data-refinement=v03] .novice-job-review + .novice-job-review{margin-top:8px;padding-top:12px}
+html[data-refinement=v03] .novice-job-review > :is(.ledger-control,.sigub-primary,.sigub-secondary){justify-self:start;width:fit-content;max-width:100%;padding:6px 10px;min-height:44px;font-size:var(--type-label);line-height:1.35}
+/* Existing in-flow wizard note is presented as the fairy's speech, not a paragraph of form instructions. */
+html[data-refinement=v03] .fairy-native-record-note {padding:0;gap:6px;grid-template-columns:40px minmax(0,1fr)}
+html[data-refinement=v03] .fairy-native-record-note p {position:relative;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:var(--type-label);line-height:1.4}
+html[data-refinement=v03] .fairy-native-record-note p:before {content:"";position:absolute;width:8px;height:8px;left:-5px;top:12px;transform:rotate(45deg);background:var(--soft);border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.context-fairy-speech{position:fixed;display:flex;align-items:center;min-height:40px;color:var(--ink);background:var(--sheet);border:1px solid var(--accent);border-radius:10px;box-sizing:border-box;padding:6px 9px;font-size:12px;line-height:1.4;font-weight:500;word-break:keep-all;overflow-wrap:anywhere;z-index:3;box-shadow:0 3px 10px #14201920}
+.context-fairy-speech:after{content:"";position:absolute;width:8px;height:8px;background:var(--sheet);transform:rotate(45deg);border-color:var(--accent);border-style:solid;border-width:0}
+.context-fairy-speech[data-tail=bottom]:after{bottom:-5px;left:calc(50% - 4px);border-right-width:1px;border-bottom-width:1px}
+.context-fairy-speech[data-tail=top]:after{top:-5px;left:calc(50% - 4px);border-left-width:1px;border-top-width:1px}
+.context-fairy-speech[data-tail=left]:after{left:-5px;top:calc(50% - 4px);border-left-width:1px;border-bottom-width:1px}
+.context-fairy-speech[data-tail=right]:after{right:-5px;top:calc(50% - 4px);border-right-width:1px;border-top-width:1px}
+html[data-refinement=v03] .weekly-focus-perch{display:block;min-height:46px;min-width:0}
+html[data-refinement=v03] .weekly-focus-footer .weekly-focus-perch{margin-bottom:4px}
+html[data-refinement=v03] .ledger-weekly-income .ledger-period-week{grid-template-columns:44px minmax(76px,max-content) 44px;justify-content:center}
+html[data-refinement=v03] .ledger-weekly-income .ledger-period-week.has-today{grid-template-columns:44px minmax(76px,max-content) 44px auto}

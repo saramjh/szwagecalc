@@ -17,11 +17,11 @@ export default function PendingPayReview({user,job,period,complete,guideActive=f
  const guideStage=!open?"open":review?"save":selected?"preview":minutesUnconfirmed?"minutes":activeRow?.status==="ready"?"select":activeRow?.rate?(fields[activeRow.id]?.kind==="deduct"?"minutes":"deduction"):firstWithRate?"rest":"unknown"
  const guideAttr=(phase,match=true)=>guideActive&&match&&guideStage===phase?{"data-coach-pay-guide":phase}:{}
  const guidance={
-  open:"시급을 입력한 뒤 여기를 눌러 실제 차감 여부와 급여를 넣을 기록을 확인해요.",
-  rest:"이 근무의 실제 급여 차감 여부를 확인해요.",
-  deduction:"급여에서 빼지 않았다면 차감하지 않았어요를 골라요.",
+  open:"기존 근무에 급여를 넣어 볼까요?",
+  rest:"급여에서 빠진 시간이 있었나요?",
+  deduction:"빼지 않았다면 차감하지 않았어요를 선택해요.",
   minutes:"실제로 급여에서 제외된 시간만 분 단위로 입력해요.",
-  select:"계산된 기본 급여를 확인하고 적용할 기록을 선택해요.",
+  select:"금액을 보고 적용할 근무를 골라요.",
   preview:"선택한 근무의 금액과 조건을 다시 확인해요.",
   save:"확인한 기록에만 급여를 저장해요. 다른 기록은 그대로예요.",
   unknown:"나중에 위 시급 확인부터 입력한 뒤 돌아오세요. 지금은 나중에를 눌러도 돼요."
@@ -51,16 +51,16 @@ export default function PendingPayReview({user,job,period,complete,guideActive=f
   }finally{lock.current=false;setBusy(false)}
  }
  return <div className="novice-pay-review" data-fairy-followup-inline={guideActive?"true":undefined}>
-   {!open?<>{guideNote("open")}<button type="button" className="sigub-secondary" data-coach-pay-open={guideActive?"true":undefined} {...guideAttr("open")} onClick={()=>{setOpen(true);onGuideOpen?.()}}>미계산 기록에 급여 적용 ({rows.length}건)</button>{guideActive&&<button type="button" className="fairy-quiet-action late-guide-finish" onClick={onGuideClose}>안내 마치기</button>}</>:<>
+   {!open?<>{guideNote("open")}<button type="button" className="sigub-secondary" data-context-fairy={"report-apply-"+job} data-coach-pay-open={guideActive?"true":undefined} {...guideAttr("open")} onClick={()=>{setOpen(true);onGuideOpen?.()}}>미계산 기록에 급여 적용 ({rows.length}건)</button>{guideActive&&<button type="button" className="fairy-quiet-action late-guide-finish" onClick={onGuideClose}>안내 마치기</button>}</>:<>
     <h4 id={label}>시간만 남긴 기록에 급여 넣기</h4>
-    <p>기본 급여를 확인할 근무를 골라 주세요. 이전 급여나 선택하지 않은 기록은 바뀌지 않아요.</p>
+
     {notice&&<p role="alert">{notice}</p>}
     {!review?<><ul className="novice-pay-rows" aria-labelledby={label}>{rows.map(r=><li className="novice-pay-row" data-pending-id={r.id} key={r.id}>
      <strong>{r.date} {r.start.slice(0,5)} - {r.end.slice(0,5)}</strong>
      {r.rate&&<p>적용 시급 {won(r.rate.amount)} (시작일 {r.rate.effective})</p>}
      {guideNote("rest",r.id===firstWithRate?.id)}
      {r.rate&&activeId!==r.id&&<button type="button" className="sigub-secondary" {...guideAttr("rest",r.id===firstWithRate?.id)} disabled={busy} onClick={()=>setActiveId(r.id)}>{r.status==="ready"?"차감 다시 확인":"이 근무 차감 확인"}</button>}
-     {r.rate&&activeId===r.id&&<p>이 근무의 기본 급여를 계산하려면 실제 급여에서 빠진 시간이 있었는지만 알려주세요.</p>}
+
      {guideNote("deduction",activeId===r.id)}
      {r.rate&&activeId===r.id&&<label>이 근무에서 차감했나요?<select {...guideAttr("deduction",activeId===r.id)} aria-label={r.date+" 차감 여부"} disabled={busy} value={fields[r.id]?.kind||""} onChange={e=>change(r.id,{kind:e.target.value,minutes:null})}><option value="">아직 몰라요</option><option value="no-deduction">차감하지 않았어요</option><option value="deduct">일부 시간을 차감했어요</option></select></label>}
      {guideNote("minutes",activeId===r.id)}

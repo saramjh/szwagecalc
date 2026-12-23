@@ -33,15 +33,15 @@ html[data-refinement=v03] .ledger-context-hint button{display:inline-flex;align-
 /* Payroll filter geometry remains identical when selection changes.
    The whole job name remains the accessible name and native hover title. */
 html[data-refinement=v03] .payroll-page .payroll-job-filter-grid{
- display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));min-width:0;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;gap:8px;align-items:stretch;
 }
 html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button{
- display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:44px;height:44px;
- font-weight:550;white-space:nowrap;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:44px;height:auto;
+ font-weight:550;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;
 }
 html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button.job-identity-choice{justify-content:flex-start}
 html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button.job-identity-choice>span{
- flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;text-align:left;
+ flex:1;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:left;
 }
 html[data-refinement=v03] .payroll-page .payroll-job-filter-grid>button.job-identity-choice[aria-pressed=true]::after{content:none}
 html[data-refinement=v03] .statement-cover-top>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -109,7 +109,7 @@ html[data-refinement=v03] .analytics-page .chart-column[aria-pressed=true] .char
  background:var(--analytics-bar-active)!important;opacity:1;
 }
 @media(max-width:360px){
- html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options{gap:2px;padding:2px}
- html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button{font-size:12px;padding-inline:2px!important}
+ html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px}
+ html[data-refinement=v03] .analytics-page .analytics-period .analytics-period-options>button{font-size:var(--type-label);padding:6px 8px!important}
  html[data-refinement=v03] .analytics-page .visual-metrics dd{font-size:var(--type-label)}
 }

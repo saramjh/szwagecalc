@@ -1,6 +1,6 @@
 import React from 'react'
 import {render,screen,within,fireEvent,waitFor} from '@testing-library/react'
-import PaymentStatement from './PaymentStatement'
+import PaymentStatement,{WageComposition} from './PaymentStatement'
 import {createFixtureClient} from '../../testing/fixtureClient'
 import {readEstimateState} from './paymentEstimateRepository'
 import {supabase} from '../../supabaseClient'
@@ -32,4 +32,17 @@ test('stale mounted form retains input, blocks overwrite and reloads only on exp
  fireEvent.click(b.getByRole('button',{name:'최신 예상 지급 내역 불러오기 (입력 취소)'}))
  await waitFor(()=>expect(b.getByLabelText('지급액(원)',{exact:true}).value).toBe('1000000'))
  expect(b.getByRole('region',{name:'예상 급여명세서'}).textContent).toContain('967,000원')
+})
+
+test("missing wage composition becomes the existing review area and restores chart without duplicate empty state",()=>{
+ const followup=<button type="button">직업 A 시급 확인</button>
+ const {rerender}=render(<WageComposition records={[]} gross={0} weekly={0} followup={followup}/>)
+ expect(within(screen.getByRole("region",{name:"급여 구성"})).getByRole("button",{name:"직업 A 시급 확인"})).toBeTruthy()
+ expect(screen.queryByText("집계할 임금이 없습니다.")).toBeNull()
+ rerender(<WageComposition records={[{daily_wage:48000}]} gross={48000} weekly={0} followup={followup}/>)
+ expect(screen.getByRole("img")).toBeTruthy()
+ expect(screen.getByRole("button",{name:"직업 A 시급 확인"})).toBeTruthy()
+ rerender(<WageComposition records={[{daily_wage:48000}]} gross={48000} weekly={0}/>)
+ expect(screen.getByRole("img")).toBeTruthy()
+ expect(screen.queryByRole("button",{name:"직업 A 시급 확인"})).toBeNull()
 })

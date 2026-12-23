@@ -83,7 +83,7 @@ html[data-refinement=v03] .chart-scroll{min-width:0;overflow-x:auto;overscroll-b
 html[data-refinement=v03] .chart-scroll-dense .chart-column{min-width:32px}
 html[data-refinement=v03] .chart-column-track i{opacity:.82}
 html[data-refinement=v03] .chart-column[aria-pressed=true] .chart-column-track i{outline:1px solid var(--accent);outline-offset:1px}
-html[data-refinement=v03] .guide-demo-toggle{justify-self:start}
+html[data-refinement=v03] .guide-demo-toggle{justify-self:stretch;width:100%}
 html[data-refinement=v03] .ledger-guide-page .guide-start>.public-live-demo[data-demo-placement=guide]{grid-area:auto;justify-self:stretch;width:100%;max-width:392px;margin-inline:0}
 @media(max-width:700px){html[data-refinement=v03] .analytics-page .analytics-page-content{padding-top:var(--space-2)!important}html[data-refinement=v03] .analytics-page .analytics-period{padding-block:var(--space-1)!important}}
 html[data-refinement=v03] .ledger-guide-page .public-live-demo[data-demo-placement=guide] .demo-chrome {flex-wrap:wrap;min-inline-size:0}
