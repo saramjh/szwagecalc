@@ -2,6 +2,7 @@
 export const FIXTURE_BUILD=process.env.REACT_APP_SIGUB_FIXTURE==="1";
 export const ACQUISITION_PREVIEW=FIXTURE_BUILD&&process.env.REACT_APP_SIGUB_ACQUISITION_PREVIEW==="1";
 export const DEMO_FRAME_BUILD=FIXTURE_BUILD&&process.env.REACT_APP_SIGUB_DEMO_FRAME==="1";
+export const NOVICE_DEMO_FRAME=DEMO_FRAME_BUILD&&new URLSearchParams(window.location.search).get("novice")==="1";
 export const QA_LOCAL=process.env.REACT_APP_SIGUB_QA_LOCAL==="1"&&["127.0.0.1","localhost"].includes(window.location.hostname);
 // Test bridge is compiled into a dedicated fixture build only; never accepts real identities.
 export const COMMUNITY_SQL_QA=FIXTURE_BUILD&&!DEMO_FRAME_BUILD&&process.env.REACT_APP_SIGUB_COMMUNITY_QA==="1"&&["127.0.0.1","localhost"].includes(window.location.hostname);

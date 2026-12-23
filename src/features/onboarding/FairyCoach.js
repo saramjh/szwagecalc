@@ -1,4 +1,9 @@
 import {useLayoutEffect,useRef,useState} from "react"
+function scrollGuideTarget(target){
+ if(document.documentElement.dataset.demo==="true"){
+  const r=target.getBoundingClientRect();window.scrollBy(0,r.top+r.height/2-window.innerHeight/2)
+ }else target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"})
+}
 const steps={
  "job-conditions":{query:".ledger-job-editor [data-fairy-job-target]",title:"직업별 근로조건",body:"계약서에서 확인한 조건만 이 직업에 저장해요."},
  date:{query:'.v02-calendar .calendar-cell-inner[aria-current=date], .v02-calendar .calendar-cell-inner',preferred:'.v02-calendar .calendar-cell-inner[aria-current=date]',title:"일한 날짜부터 골라요",body:"강조된 날은 예시예요. 달력에서 실제 일한 날을 눌러 보세요."},
@@ -139,9 +144,9 @@ export default function FairyCoach({step,onNext,onBack,onPause,onFinish,complete
    const boundTop=br?Math.max(0,br.top):inline?top:0,boundBottom=br?Math.min(h,br.bottom):inline?bottom:h
    if(inline&&lastAutoTarget!==target){
     const pr=perch?.getBoundingClientRect()
-    if(r.top<top||r.bottom>bottom||(pr&&pr.top<top)){lastAutoTarget=target;first=false;target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});request();return}
+    if(r.top<top||r.bottom>bottom||(pr&&pr.top<top)){lastAutoTarget=target;first=false;scrollGuideTarget(target);request();return}
    }
-   if((first||(step.startsWith("followup-")&&lastAutoTarget!==target))&&!native&&!special&&(r.top<top||r.bottom>bottom)){lastAutoTarget=target;first=false;target.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});request();return}
+   if((first||(step.startsWith("followup-")&&lastAutoTarget!==target))&&!native&&!special&&(r.top<top||r.bottom>bottom)){lastAutoTarget=target;first=false;scrollGuideTarget(target);request();return}
    first=false
    if(!native)lastAutoTarget=target
    if((native&&(r.bottom<=boundTop||r.top>=boundBottom))||(!native&&!special&&(r.bottom<=top||r.top>=bottom))){hide();return}

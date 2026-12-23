@@ -41,7 +41,7 @@ const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,no
       const section=conditionReviewRef.current?.querySelector("[data-condition-followup]")
       const target=[...section?.querySelectorAll("[data-review-job]")||[]].find(g=>g.dataset.reviewJob===conditionReviewRequest.jobId)||section
       if(!target){onConditionReviewArrived?.();return}
-      const frame=requestAnimationFrame(()=>{target.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:"instant"});onConditionReviewArrived?.()})
+      const frame=requestAnimationFrame(()=>{target.focus({preventScroll:true});if(document.documentElement.dataset.demo==="true")window.scrollBy(0,target.getBoundingClientRect().top-60);else target.scrollIntoView({block:"start",behavior:"instant"});onConditionReviewArrived?.()})
       return()=>cancelAnimationFrame(frame)
     },[isOpen,conditionReviewRequest,workMonth,selectedJobFilterId,loadedKey,reportKey,setSelectedJobFilterId,onConditionReviewArrived])
     const pendingTimes=novicePending?.({month:workMonth,jobId:selectedJobFilterId})||[]

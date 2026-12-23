@@ -1,10 +1,11 @@
 import {confirmedReceipt} from './additionalPayments'
+import {NOVICE_DEMO_FRAME} from "../../app/runtime"
 import {koreaToday} from '../../utils/time'
 
 // This feature is deliberately fixture-only until the real database migration,
 // owner-scoped CAS and rollback have been independently validated.
 export const reportJobName=job=>job?job.job_name+(job.is_deleted?' (종료된 직업)':''):'직업'
-export const wageReceiptsEnabled=process.env.REACT_APP_SIGUB_FIXTURE==='1'&&process.env.REACT_APP_SIGUB_NOVICE_PREVIEW!=='1'&&process.env.REACT_APP_SIGUB_ACQUISITION_PREVIEW!=='1'
+export const wageReceiptsEnabled=!NOVICE_DEMO_FRAME&&process.env.REACT_APP_SIGUB_FIXTURE==='1'&&process.env.REACT_APP_SIGUB_NOVICE_PREVIEW!=='1'&&process.env.REACT_APP_SIGUB_ACQUISITION_PREVIEW!=='1'
 const max=1000000000
 export const validWorkMonth=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m)
 const won=n=>Number.isSafeInteger(n)&&n>=0&&n<=max

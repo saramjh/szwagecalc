@@ -4,6 +4,7 @@ import {JobIdentity} from "../../components/JobIdentity"
 import {FIXTURE_BUILD} from "../../app/runtime"
 import {SERVER_NOVICE_ENABLED,readFactHeads,saveServerFacts} from "../onboarding/noviceServer"
 import {validConditionDate} from "./jobConditionHistory"
+import {guideLocal} from "../onboarding/guideStorage"
 
 export default function WeeklyConditionFocus({job,userId,reviewDate,onClose}){
  const [enabled,setEnabled]=useState(null),[minimum,setMinimum]=useState("15"),[effective,setEffective]=useState("")
@@ -30,11 +31,11 @@ export default function WeeklyConditionFocus({job,userId,reviewDate,onClose}){
    if(SERVER_NOVICE_ENABLED)await saveServerFacts(supabase,job.id,effective,[{kind:"weekly",expected:heads.weekly,value}])
    else if(FIXTURE_BUILD){
     const key="sigub-fairy-fsm-v1:"+userId+":account"
-    const current=JSON.parse(localStorage.getItem(key)||"{}"),previous=current.jobs?.[job.id]||{}
+    const current=JSON.parse(guideLocal.getItem(key)||"{}"),previous=current.jobs?.[job.id]||{}
     const history=previous.jobSettingsHistory||[]
     const existing=history.find(r=>r.effective===effective)||{}
     const next={...current,jobs:{...current.jobs,[job.id]:{...previous,jobSettingsHistory:[...history.filter(r=>r.effective!==effective),{...existing,effective,weekly:value}]}}}
-    localStorage.setItem(key,JSON.stringify(next))
+    guideLocal.setItem(key,JSON.stringify(next))
     window.dispatchEvent(new Event("sigub-preview-job-conditions-saved"))
    }else throw Error("condition history unavailable")
    onClose()

@@ -14,6 +14,7 @@ let fixtureSequence=0
 const id=()=>"fixture-"+(++fixtureSequence)
 const options={payment_estimates_revision:0,wage_receipts:{},wage_receipts_revision:0,break_time_enabled:false,break_time_paid:false,break_time_policies:[],weekly_allowance_enabled:false,weekly_allowance_min_hours:15,is_deleted:false}
 export function makeFixture(scenario="normal"){
+ if(scenario==="novice-demo")return {jobs:[{...options,id:"job-demo-cafe",user_id:uid,job_name:"카페",description:"가상 직업",color:"#087D61",created_at:day(1)}],hourly_rate_history:[],work_records:[],profiles:[{id:uid,user_id:uid,username:"가상 사용자"}]}
  if(scenario==="signed-out-new"||scenario==="novice-preview")return {jobs:[],hourly_rate_history:[],work_records:[],profiles:[]}
  const jobs=[{...options,id:"job-cafe",user_id:uid,job_name:"카페",description:"가상 직업",payday:10,color:"#087D61",created_at:day(60)},{...options,id:"job-shop",user_id:uid,job_name:"매장",description:"가상 직업",payday:25,color:"#64748b",created_at:day(45)}]
  if(scenario==="allowance"){jobs[0].weekly_allowance_enabled=true;jobs[0].break_time_enabled=true;jobs[0].break_time_policies=[{minHours:4,maxHours:8,breakMinutes:30},{minHours:8,maxHours:24,breakMinutes:60}]}
@@ -89,12 +90,12 @@ export function createFixtureClient(scenario="normal"){
  const benchKey="sigub-fixture-records:"+scenario
  const storeBench=()=>{if(scenario==="novice-preview")sessionStorage.setItem(benchKey,JSON.stringify(data))}
  if(scenario==="novice-preview")try{const stored=JSON.parse(sessionStorage.getItem(benchKey));if(stored&&["jobs","hourly_rate_history","work_records","profiles"].every(k=>Array.isArray(stored[k])))data=stored}catch{}
- if(scenario==="novice-preview"){data=prepState(data);for(const rows of [data.jobs,data.hourly_rate_history,data.work_records,data.profiles])for(const row of rows){const m=/^fixture-(\d+)$/.exec(row.id||"");if(m)fixtureSequence=Math.max(fixtureSequence,Number(m[1]))}}
- const noviceAllowed=(user)=>signedIn&&scenario==="novice-preview"&&user===uid
- const persistNovice=next=>{sessionStorage.setItem(benchKey,JSON.stringify(next));data=next}
+ if(["novice-preview","novice-demo"].includes(scenario)){data=prepState(data);for(const rows of [data.jobs,data.hourly_rate_history,data.work_records,data.profiles])for(const row of rows){const m=/^fixture-(\d+)$/.exec(row.id||"");if(m)fixtureSequence=Math.max(fixtureSequence,Number(m[1]))}}
+ const noviceAllowed=(user)=>signedIn&&["novice-preview","novice-demo"].includes(scenario)&&user===uid
+ const persistNovice=next=>{if(scenario==="novice-preview")sessionStorage.setItem(benchKey,JSON.stringify(next));data=next}
  const authKey="sigub-fixture-session:"+scenario
- try{const stored=sessionStorage.getItem(authKey);if(!["demo","payroll-sample","payroll-auto"].includes(scenario)&&stored!==null)signedIn=stored==="1"}catch{}
- const saveAuth=()=>{if(["demo","payroll-sample","payroll-auto"].includes(scenario))return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
+ try{const stored=sessionStorage.getItem(authKey);if(!["demo","novice-demo","payroll-sample","payroll-auto"].includes(scenario)&&stored!==null)signedIn=stored==="1"}catch{}
+ const saveAuth=()=>{if(["demo","novice-demo","payroll-sample","payroll-auto"].includes(scenario))return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
  const listeners=new Set()
  const notify=()=>listeners.forEach(fn=>fn(signedIn?"SIGNED_IN":"SIGNED_OUT",signedIn?session:null))
  const fail=(message,code="FIXTURE_ERROR")=>({data:null,error:{message,code}})

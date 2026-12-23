@@ -8,10 +8,11 @@ import {createPortal} from "react-dom"
 import dayjs from "../../utils/dayjsUtils"
 import {guideMove,initialGuide,restoreGuide,tourRoutes} from "./guideMachine.mjs"
 import {supabase} from "../../supabaseClient"
-import {FIXTURE_BUILD} from "../../app/runtime"
+import {FIXTURE_BUILD,NOVICE_DEMO_FRAME} from "../../app/runtime"
+import {guideLocal,guideSession} from "./guideStorage"
 import {readWeeklyPolicy} from "../../utils/weeklyPolicyEvidence"
 import {minimumWageForDate,minimumWage2027Notice} from "../../utils/payroll"
-export const novicePreview=FIXTURE_BUILD&&process.env.REACT_APP_SIGUB_NOVICE_PREVIEW==="1"&&["novice-preview","novice-returning"].includes(new URLSearchParams(window.location.search).get("scenario"))
+export const novicePreview=NOVICE_DEMO_FRAME||(FIXTURE_BUILD&&process.env.REACT_APP_SIGUB_NOVICE_PREVIEW==="1"&&["novice-preview","novice-returning"].includes(new URLSearchParams(window.location.search).get("scenario")))
 const prefix="sigub-fairy-fsm-v1:"
 const safeRead=(storage,key)=>{try{return JSON.parse(storage.getItem(key))||null}catch{return null}}
 const today=()=>dayjs().format("YYYY-MM-DD")
@@ -34,12 +35,12 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
  const enabled=(novicePreview||serverReady)&&Boolean(scopeKey)&&bound===scopeKey
  const localState=data.key===scopeKey?data.value:{}
  const state=SERVER_NOVICE_ENABLED?{...localState,seen:Boolean(server.seen||localState.seen),pausedStep:server.pausedStep,startedRecording:Boolean(server.hasPaid||server.pending?.length||localState.startedRecording),jobs:server.jobs||{}}:localState
- const beginner=enabled&&(SERVER_NOVICE_ENABLED?(server.enrolled||!server.hasPaid):new URLSearchParams(window.location.search).get("scenario")==="novice-preview")
+ const beginner=enabled&&(SERVER_NOVICE_ENABLED?(server.enrolled||!server.hasPaid):(NOVICE_DEMO_FRAME||new URLSearchParams(window.location.search).get("scenario")==="novice-preview"))
  const pendingRecords=SERVER_NOVICE_ENABLED?(server.pending||[]):beginner?jobs.flatMap(j=>supabase.novicePending(userId,j.id)):[]
  const lastSavedId=useRef(null)
  const jobState=id=>state.jobs?.[id]||{}
  const datedJobSetting=(id,day,field)=>(jobState(id).jobSettingsHistory||[]).filter(r=>r.effective<=day&&r[field]).sort((a,b)=>a.effective.localeCompare(b.effective)).at(-1)
- useEffect(()=>{if(!enabled||SERVER_NOVICE_ENABLED)return;const update=()=>setData({key:scopeKey,value:safeRead(localStorage,scopeKey)||{}});window.addEventListener("sigub-preview-job-conditions-saved",update);return()=>window.removeEventListener("sigub-preview-job-conditions-saved",update)},[enabled,scopeKey])
+ useEffect(()=>{if(!enabled||SERVER_NOVICE_ENABLED)return;const update=()=>setData({key:scopeKey,value:safeRead(guideLocal,scopeKey)||{}});window.addEventListener("sigub-preview-job-conditions-saved",update);return()=>window.removeEventListener("sigub-preview-job-conditions-saved",update)},[enabled,scopeKey])
  const [batchMessage,setBatchMessage]=useState("")
  const [,refreshPending]=useState(0)
  const [native,setNative]=useState({key:null,rates:{}})
@@ -68,18 +69,18 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
   if(!scopeKey||(!novicePreview&&!serverReady)||bound===scopeKey)return
   if(SERVER_NOVICE_ENABLED){
    if(bound===scopeKey)return
-   const priorFlow=safeRead(sessionStorage,scopeKey+":server-flow")
+   const priorFlow=safeRead(guideSession,scopeKey+":server-flow")
    setData({key:scopeKey,value:{}})
    send({type:"load",value:restoreGuide(priorFlow,server.seen||fromExisting,window.location.hash.replace(/^#\/?/,""))})
    setBound(scopeKey);return
   }
-  const old=safeRead(localStorage,prefix+userId+":"+job.id)||{}
-  const stored=safeRead(localStorage,scopeKey)||{seen:old.seen,startedRecording:old.startedRecording,pausedStep:old.pausedStep,jobs:{[job.id]:{restHistory:old.restHistory,conditions:old.conditions}}}
-  const session=safeRead(sessionStorage,scopeKey+":flow")
+  const old=safeRead(guideLocal,prefix+userId+":"+job.id)||{}
+  const stored=safeRead(guideLocal,scopeKey)||{seen:old.seen,startedRecording:old.startedRecording,pausedStep:old.pausedStep,jobs:{[job.id]:{restHistory:old.restHistory,conditions:old.conditions}}}
+  const session=safeRead(guideSession,scopeKey+":flow")
   setData({key:scopeKey,value:stored});send({type:"load",value:restoreGuide(session,stored.seen||fromExisting,window.location.hash.replace(/^#\/?/,""))});setBound(scopeKey)
  },[scopeKey,serverReady,bound,fromExisting,job?.id,server.seen,userId]) // The existing-record gate below is checked when asynchronous records arrive.
  useEffect(()=>{if(enabled&&fromExisting&&view==="start"&&!g.explicit)send({type:"back",view:"home"})},[enabled,fromExisting,view,g.explicit])
- useEffect(()=>{if(enabled)try{sessionStorage.setItem(scopeKey+(SERVER_NOVICE_ENABLED?":server-flow":":flow"),JSON.stringify(g))}catch{}},[enabled,scopeKey,g])
+ useEffect(()=>{if(enabled)try{guideSession.setItem(scopeKey+(SERVER_NOVICE_ENABLED?":server-flow":":flow"),JSON.stringify(g))}catch{}},[enabled,scopeKey,g])
  useEffect(()=>{
   if(!enabled||!g.target){last.current=null;return}
   if(route===g.target){last.current=null;send({type:"arrived"});return}
@@ -103,7 +104,7 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
     send({type:"back",view:step||"home"})
    }
   }
-  const reopen=()=>{if(g.view==="home"){const paused=SERVER_NOVICE_ENABLED?server.pausedStep:safeRead(localStorage,scopeKey)?.pausedStep;send({type:"reopen",view:paused?.startsWith("tour-followup-")?(pendingRecords.length?"tour-followup-entry":"tour-calendar"):paused})}}
+  const reopen=()=>{if(g.view==="home"){const paused=SERVER_NOVICE_ENABLED?server.pausedStep:safeRead(guideLocal,scopeKey)?.pausedStep;send({type:"reopen",view:paused?.startsWith("tour-followup-")?(pendingRecords.length?"tour-followup-entry":"tour-calendar"):paused})}}
   window.addEventListener("popstate",onPop);window.addEventListener("hashchange",onPop);window.addEventListener("sigub-reopen-novice-guide",reopen)
   return()=>{window.removeEventListener("popstate",onPop);window.removeEventListener("hashchange",onPop);window.removeEventListener("sigub-reopen-novice-guide",reopen)}
  },[enabled,g.target,view,g.view,scopeKey,server.pausedStep,pendingRecords.length,lateGuide])
@@ -113,11 +114,11 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
  function persist(change){
   if(!enabled)return false
   if(SERVER_NOVICE_ENABLED){setData(prev=>({key:scopeKey,value:{...(prev.key===scopeKey?prev.value:{}),...change}}));if(change.seen)markServerGuide(supabase,change.pausedStep).catch(()=>send({type:"save-failed",reason:"안내 설정을 동기화하지 못했어요."}));return true}
-  const entry={...(safeRead(localStorage,scopeKey)||state),...change}
-  try{localStorage.setItem(scopeKey,JSON.stringify(entry));setData({key:scopeKey,value:entry});return true}
+  const entry={...(safeRead(guideLocal,scopeKey)||state),...change}
+  try{guideLocal.setItem(scopeKey,JSON.stringify(entry));setData({key:scopeKey,value:entry});return true}
   catch{send({type:"save-failed"});return false}
  }
- const persistJob=(id,change)=>{if(SERVER_NOVICE_ENABLED)return false;const base=safeRead(localStorage,scopeKey)||state;return persist({jobs:{...base.jobs,[id]:{...base.jobs?.[id],...change}}})}
+ const persistJob=(id,change)=>{if(SERVER_NOVICE_ENABLED)return false;const base=safeRead(guideLocal,scopeKey)||state;return persist({jobs:{...base.jobs,[id]:{...base.jobs?.[id],...change}}})}
  const field=(field)=>value=>send({type:"field",field,value})
  const setDate=field("date"),setStart=field("start"),setEnd=field("end"),setNewRate=field("rate"),setEffective=field("effective"),setRest=field("rest"),setWeekly=field("weekly")
  function time(d=today(),guided=false,routine=false){send({type:"time",date:d,mode:routine?"routine":guided?"guided":"initial"})}
@@ -300,7 +301,7 @@ function WizardShell({view,dismiss,children,blocked,reaction}){
      else document.querySelector(".calendar-cell-inner[aria-current=date]")?.focus({preventScroll:true})
    }
  },[])
- useEffect(()=>{first.current?.focus()},[view])
+ useEffect(()=>{first.current?.focus(NOVICE_DEMO_FRAME?{preventScroll:true}:undefined)},[view])
  return <div className={"novice-wizard-overlay ledger-dialog-overlay"+(tourRoutes[view]?" novice-tour-overlay":"")} onKeyDown={e=>{if(e.key==="Escape")dismiss("calendar",Boolean(tourRoutes[view]));if(e.key==="Tab"){const xs=[...e.currentTarget.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled)")];if(!xs.length)return;if(e.shiftKey&&document.activeElement===xs[0]){e.preventDefault();xs[xs.length-1].focus()}else if(!e.shiftKey&&document.activeElement===xs[xs.length-1]){e.preventDefault();xs[0].focus()}}}}>
   <section className="ledger-dialog-panel novice-wizard" aria-label="처음 설정 마법사" role="dialog" aria-modal="true">
    <div className="novice-top"><span>{tourNames[view]||"처음 시작하기"}</span><button type="button" ref={first} className="sigub-secondary" onClick={()=>dismiss("calendar",Boolean(tourRoutes[view]))}>{tourRoutes[view]?"사용법은 나중에":"전체 건너뛰기"}</button></div>
