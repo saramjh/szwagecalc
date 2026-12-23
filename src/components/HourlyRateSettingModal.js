@@ -2,6 +2,7 @@ import {useRateEditor} from "../features/jobs/useRateEditor"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import React from "react"
 import {JobChoice,JobMark} from "./JobIdentity"
+import {minimumWage2027Notice} from "../utils/payroll"
 
 const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jobs, prefill }) => {
  const {showModal,animateModal}=useDialogPresence(isOpen)
@@ -9,6 +10,7 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
 
 	const refined=document.documentElement.dataset.refinement==="v03"
     const selectedJob=jobs.find(j=>j.id===selectedJobId)
+    const transitionNotice=minimumWage2027Notice(effectiveDate)
     if (!showModal) return null
 
 	return (
@@ -31,6 +33,7 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
                     </div>
                     <div className="rate-date-row"><label htmlFor="effectiveDate">적용 시작일</label><input id="effectiveDate" type="date" disabled={saving||rateLoading} value={effectiveDate} onChange={e=>setEffectiveDate(e.target.value)}/></div>
                     {minimum!==null&&<p className={Number(hourlyRate)>0&&Number(hourlyRate)<minimum?"rate-minimum rate-minimum-warning":"rate-minimum"}>{effectiveDate.slice(0,4)}년 최저임금 {minimum.toLocaleString()}원/시간{Number(hourlyRate)>0&&Number(hourlyRate)<minimum&&" · 설정 시급이 기준보다 낮습니다. 적용 대상 및 임금 구성을 확인하세요."}</p>}
+                    {transitionNotice&&<p className="shift-hint" data-minimum-wage-2027>{transitionNotice}</p>}
                 </div>:<div className="ledger-dialog-body rate-dialog-body space-y-4">
 					<div>
 						<label className="block text-sm font-medium text-medium-gray dark:text-light-gray">직업 선택</label>
@@ -73,6 +76,7 @@ const HourlyRateSettingModal = ({ isOpen, onClose, onSaveHourlyRate, session, jo
 							{Number(hourlyRate)>0 && Number(hourlyRate)<minimum && " · 설정 시급이 기준보다 낮습니다. 적용 대상 및 임금 구성을 확인하세요."}
 						</p>}
 
+                    {transitionNotice&&<p className="shift-hint" data-minimum-wage-2027>{transitionNotice}</p>}
 					</div>
 				</div>}
 

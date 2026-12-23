@@ -1,4 +1,5 @@
 import dayjs from "./dayjsUtils"
+import {pendingWeeklyProgress} from "../features/reports/pendingWeekImpact"
 import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import {premiumBreakdown} from "../features/payroll/premiumSnapshot"
 import {weeklyEvidence} from "./weeklyPolicyEvidence"
@@ -196,7 +197,7 @@ export function getWeeklyRecords(records, referenceDate) {
  * @param {string|Date} monthDate - 기준 월
  * @returns {Object} 월간 주휴수당 요약
  */
-export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
+export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate, pendingTimes=[]) {
   const month = dayjs(monthDate)
   const startOfMonth = month.startOf('month')
   const endOfMonth = month.endOf('month')
@@ -237,7 +238,7 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate) {
     
     // 직업별 주휴수당 계산
     for (const job of jobs) {
-      const allowanceResult = calculateWeeklyAllowance(weeklyRecords, job)
+      const allowanceResult = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job),pendingTimes,job.id,weekStart.format("YYYY-MM-DD"),weekEnd.format("YYYY-MM-DD"))
       if(allowanceResult.legacyReferenceAmount>0)legacyReferenceWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),amount:allowanceResult.legacyReferenceAmount})
       if(allowanceResult.status==="unknown")pendingWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),weekEnd:weekEnd.format("YYYY-MM-DD"),reason:allowanceResult.reason})
       

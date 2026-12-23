@@ -43,3 +43,14 @@ test('malformed historical marker plus work or a separate same-day work row is r
  const incomeOnly={...rec('A','2026-12-02'),income_only:true,start_time:null,end_time:null}
  expect(calculateWeeklyAllowance([...base,{...pure,date:'2026-12-02'},incomeOnly],A)).toMatchObject({eligible:false,hasUnexcusedAbsence:true})
 })
+
+test("monthly report holds only pending job/week and preserves valid other job and other week",()=>{
+ const jobs=[job("A"),job("B")]
+ const base=[rec("A","2026-12-01"),rec("A","2026-12-02"),rec("B","2026-12-01"),rec("B","2026-12-02"),rec("A","2026-12-08"),rec("A","2026-12-09")]
+ const pending=[{job_id:"A",date:"2026-12-03",start:"09:00",minutes:240}]
+ const result=calculateMonthlyWeeklyAllowance(base,jobs,"2026-12-01",pending)
+ expect(result.totalAllowance).toBe(160000)
+ expect(result.pendingWeeks).toMatchObject([{jobId:"A",weekStart:"2026-11-30"}])
+ expect(result.eligibleWeekDetails[0].jobAllowances.map(x=>x.jobId)).toEqual(["B"])
+ expect(result.eligibleWeekDetails[1].jobAllowances.map(x=>x.jobId)).toEqual(["A"])
+})

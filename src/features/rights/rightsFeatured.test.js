@@ -15,3 +15,10 @@ test("promote without duplicating or omitting anything",()=>{
  expect(ordered[0]).toBe(selected)
  expect(ordered.slice(1)).toEqual(rightsTips.filter(t=>t.id!==selected.id))
 })
+
+test("fresh winter rights-tip priority follows the Korea date and ends after February",()=>{
+ const {seasonalMinimumWageArticle}=require("./rightsFeatured")
+ expect(seasonalMinimumWageArticle(rightsTips,new Date("2026-11-30T14:59:59Z"))).toBeNull()
+ expect(seasonalMinimumWageArticle(rightsTips,new Date("2026-11-30T15:00:00Z")).id).toBe("minimum-wage")
+ expect(seasonalMinimumWageArticle(rightsTips,new Date("2027-02-28T15:00:00Z"))).toBeNull()
+})

@@ -1,3 +1,4 @@
+import {FIXTURE_BUILD} from "../../app/runtime"
 import {CONDITION_HISTORY_ENABLED} from "./jobConditionHistory"
 import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
 import {validDeductionPolicy} from "../payroll/paymentModel"
@@ -11,7 +12,7 @@ import {DEFAULT_BREAK_POLICIES,normalizeBreakPolicies,clearBreakTimeCache,valida
 import {queryReservedColors,saveJob,archiveJob} from "./jobRepository"
 export const colorPresets=JOB_COLORS.map(({name,value})=>({name,value}))
 
-export function useJobEditor({isOpen,session,jobs,fetchJobs}){
+export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
  const userId=session?.user?.id
 
 	const showToast = useToast()
@@ -128,6 +129,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
           showToast(error.code==="23505"?"다른 직업에서 이미 사용하는 색상입니다.":editingJob?"수정하지 못했어요":"추가하지 못했어요","error")
           return
         }
+        try{await onSavedJob?.(editingJob?.id,jobData)}catch(error){showToast("직업 정보는 저장됐지만 근로조건 이력의 저장 결과를 확인하지 못했어요. 다시 확인해 주세요.","error");await fetchJobs();return}
         showToast(editingJob?"직업 정보를 바꿨어요":"새로운 직업을 추가했어요","success")
         clearBreakTimeCache()
 
@@ -144,6 +146,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs}){
 
 	const handleDeleteJob = async (jobId) => {
     if(!session||jobs[0]?.id===jobId)return
+    if(FIXTURE_BUILD&&supabase.novicePending?.(session.user.id,jobId)?.length){showToast("급여 미계산 기록을 확인한 뒤 직업을 종료해 주세요.","error");return}
     showConfirm(premiumPersistenceEnabled?"직업을 종료할까요? 새 근무 선택에서는 제외되지만 기존 근무와 수령 기록은 유지됩니다.":"직업을 종료할까요? 새 근무 선택에서는 제외되지만 기존 근무기록은 유지됩니다.",async()=>{
       try{
         await archiveJob(supabase,session.user.id,jobId)

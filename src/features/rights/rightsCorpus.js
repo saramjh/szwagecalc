@@ -53,10 +53,10 @@ condition:"실제로 발생한 손해에 대한 별도의 청구나 일정 요�
 action:"문제가 된 계약 조항과 사업주의 청구 내용, 임금 공제내역을 확보하세요. 요구받은 금액을 곧바로 인정하기보다 1350이나 법률 상담을 통해 적용 여부를 확인하세요.",
 case:{title:"의무복무와 해외 파견 비용 반환 약정",reference:"대법원 약정금 사건",date:"2025년",summary:"근로의 계속을 강제하는 성격의 파견비용 반환 약정에 대해 근로기준법 제20조 위반으로 무효라고 본 원심 판단을 수긍한 사례입니다. 모든 교육비 약정이 무효라는 뜻은 아닙니다.",url:"https://www.law.go.kr/LSW/precInfoP.do?mode=0&precSeq=612103"},sources:[{label:"근로기준법 제20조",url:"https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1033332337"},help]})
 ,
-dated({id:"minimum-wage",topic:"최저임금",category:"임금·수당",shortTitle:"최저시급 확인하세요",headline:"계약서에 적힌 시급도 법정 최저임금보다 낮을 수는 없습니다.",keywords:["최저시급","최저임금 미달","2026 최저임금","수습"],
-detail:"2026년 적용 최저임금은 시간당 10,320원이며, 2027년 1월 1일부터 적용되는 최저임금은 시간당 10,700원입니다. 최저임금 적용 대상이라면 그보다 낮은 금액을 약속했더라도 법에 따른 임금이 적용됩니다.",
+dated({id:"minimum-wage",topic:"최저임금",category:"임금·수당",shortTitle:"2027년 최저시급 10,700원",headline:"2027년 최저시급 10,700원, 지난 10년간 얼마나 달라졌을까요?",keywords:["최저시급","최저임금 미달","2026 최저임금","2027 최저임금","수습"],
+detail:"2027년 1월 1일부터 최저임금이 시간당 10,320원에서 10,700원으로 바뀝니다. 전년보다 380원(3.7%) 올랐습니다. 2017년 6,470원과 비교하면 명목 기준 65.4% 인상입니다. 최저임금 적용 대상이라면 법정 기준보다 낮은 금액을 약속했더라도 법에 따른 임금이 적용됩니다.",
 condition:"일한 연도의 최저임금과 법정 산입 임금 항목을 기준으로 확인해야 합니다. 수습 감액에는 제한된 요건이 있으며 모든 수습 근로자에게 허용되지는 않습니다.",
-action:"적용 연도, 계약 시급, 임금 항목과 근무기록을 확인하고 최저임금위원회의 안내와 비교하세요. 미달이 의심되면 1350에 문의하세요.",sources:[{label:"최저임금법 제6조",url:"https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1001458471"},{label:"최저임금위원회 · 2026년 적용 고시",url:"https://www.minimumwage.go.kr/customer/notice/view.do?bultnId=4657"},{label:"최저임금위원회 · 2027년 적용 고시",url:"https://www.minimumwage.go.kr/customer/notice/view.do?bultnId=4774"},help]}),
+action:"12월과 1월에 일한 날짜를 구분해 실제 약정 시급과 최저임금 기준을 비교하세요. 시급이 달라진 날부터 새 시급 이력을 저장하면 되며, 이미 저장한 이전 급여는 바뀌지 않습니다. 미달이 의심되면 1350에 문의하세요.",sources:[{label:"최저임금위원회 연도별 결정현황",url:"https://minimumwage.go.kr/minWage/policy/decisionMain.do"},{label:"최저임금법 제6조",url:"https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1001458471"},{label:"최저임금위원회 · 2026년 적용 고시",url:"https://www.minimumwage.go.kr/customer/notice/view.do?bultnId=4657"},{label:"최저임금위원회 · 2027년 적용 고시",url:"https://www.minimumwage.go.kr/customer/notice/view.do?bultnId=4774"},help]}),
 dated({id:"unfair-dismissal",topic:"부당해고",category:"퇴직·휴가",shortTitle:"부당해고 구제 기한",headline:"부당하게 해고됐다면 구제 신청 기한을 놓치지 마세요.",keywords:["부당해고","노동위원회","3개월","복직"],
 detail:"근로기준법상 해고 제한 규정이 적용되는 근로자는 정당한 이유 없는 해고 등에 대해 노동위원회에 구제를 신청할 수 있습니다.",
 condition:"일반적으로 상시 5명 이상 사업장에 적용되는 구제 제도입니다. 구제 신청은 부당해고 등이 있은 날부터 3개월 이내에 해야 하며 해고예고수당과는 별개입니다.",

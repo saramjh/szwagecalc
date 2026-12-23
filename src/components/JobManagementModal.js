@@ -3,7 +3,13 @@ import JobConditionHistoryEditor from "../features/jobs/JobConditionHistoryEdito
 import {useJobEditor,colorPresets} from "../features/jobs/useJobEditor"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {JobIdentity} from "./JobIdentity"
-import React from "react"
+import React,{useEffect,useLayoutEffect,useRef,useState} from "react"
+import {supabase} from "../supabaseClient"
+import {SERVER_NOVICE_ENABLED,useNoviceServer,readFactHeads,saveServerFacts} from "../features/onboarding/noviceServer"
+import {validConditionDate} from "../features/jobs/jobConditionHistory"
+import {FIXTURE_BUILD} from "../app/runtime"
+import {createPortal} from "react-dom"
+import FairyCoach from "../features/onboarding/FairyCoach"
 import dayjs from "dayjs"
 import JobDeductionSettings from "../features/payroll/JobDeductionSettings"
 import JobPremiumSettings from "../features/payroll/JobPremiumSettings"
@@ -15,16 +21,75 @@ import { jobColorKey, jobColorOwners, isValidJobColor } from "../constants/JobCo
 import BreakTimePolicyManager from "./BreakTimePolicyManager"
 
 
-const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
+const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs }) => {
  const {showModal,animateModal}=useDialogPresence(isOpen)
- const {premiumDraft,setPremiumDraft,deductionDraft,setDeductionDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}=useJobEditor({isOpen,session,jobs,fetchJobs})
+ const [focusRequest,setFocusRequest]=useState(null)
+ const [checked,setChecked]=useState({rest:false,weekly:false})
+ const [effective,setEffective]=useState("")
+ const requestSeen=useRef(null)
+ const sectionRef=useRef(null)
+ useLayoutEffect(()=>{if(!isOpen||!session?.user?.id)return;const owner="sigub-fairy-fsm-v1:"+session.user.id+":account";window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"job-modal",blocked:true}}));return()=>window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"job-modal",blocked:false}}))},[isOpen,session?.user?.id])
+ const preview=FIXTURE_BUILD&&new URLSearchParams(window.location.search).get("scenario")==="novice-preview"
+ const actual=useNoviceServer(session?.user?.id,SERVER_NOVICE_ENABLED&&isOpen)
+ const settingsGuide=preview||(SERVER_NOVICE_ENABLED&&actual.status==="ready"&&(actual.enrolled||!actual.hasPaid))
+ const [factHeads,setFactHeads]=useState(null)
+ const [headRetry,setHeadRetry]=useState(0)
+ const onSavedJob=async(id,policy)=>{
+  if(!settingsGuide||!id||!effective||(!checked.rest&&!checked.weekly))return
+  if(SERVER_NOVICE_ENABLED){
+   if(factHeads?.id!==id||!validConditionDate(effective))throw Error("조건 적용일과 저장된 이력을 확인해 주세요.")
+   const changes=[]
+   if(checked.rest)changes.push({kind:"rest",expected:factHeads.rest,value:{enabled:policy.break_time_enabled,paid:!!policy.break_time_enabled&&!!policy.break_time_paid,policies:policy.break_time_enabled?policy.break_time_policies:[]}})
+   if(checked.weekly)changes.push({kind:"weekly",expected:factHeads.weekly,value:{enabled:!!policy.weekly_allowance_enabled,minHours:policy.weekly_allowance_enabled?Number(policy.weekly_allowance_min_hours):15}})
+   try{await saveServerFacts(supabase,id,effective,changes)}
+   catch(error){if(error?.code==="40001"){setChecked({rest:false,weekly:false});setFactHeads(null);setHeadRetry(n=>n+1)}throw error}
+   return
+  }
+  const storageKey="sigub-fairy-fsm-v1:"+session.user.id+":account"
+  try{
+   const current=JSON.parse(localStorage.getItem(storageKey)||"{}"),old=current.jobs?.[id]||{}
+   const conditions={...old.conditions}
+   const history=(old.jobSettingsHistory||[]).filter(r=>r.effective!==effective)
+   const previous=(old.jobSettingsHistory||[]).find(r=>r.effective===effective)||{}
+   history.push({...previous,effective,...(checked.rest?{rest:{enabled:policy.break_time_enabled,paid:policy.break_time_paid,policies:policy.break_time_policies}}:{}),...(checked.weekly?{weekly:{enabled:policy.weekly_allowance_enabled,minHours:policy.weekly_allowance_min_hours}}:{})})
+   const next={...current,jobs:{...current.jobs,[id]:{...old,conditions,jobSettingsHistory:history}}}
+   localStorage.setItem(storageKey,JSON.stringify(next))
+   window.dispatchEvent(new Event("sigub-preview-job-conditions-saved"))
+  }catch{}
+ }
 
-	const refined=document.documentElement.dataset.refinement==="v03"
+ const {premiumDraft,setPremiumDraft,deductionDraft,setDeductionDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}=useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob})
+ useEffect(()=>{
+  if(!SERVER_NOVICE_ENABLED||!isOpen||!editingJob?.id||!session?.user?.id)return
+  let live=true;const id=editingJob.id;setFactHeads(null)
+  readFactHeads(supabase,session.user.id,id).then(heads=>{if(live)setFactHeads({id,...heads})}).catch(()=>{if(live)setFactHeads({id,error:true})})
+  return()=>{live=false}
+ },[isOpen,editingJob?.id,session?.user?.id,headRetry])
+
+	useEffect(()=>{
+  if(!isOpen){requestSeen.current=null;setFocusRequest(null);return}
+  if(!prefill||requestSeen.current===prefill)return
+  requestSeen.current=prefill
+  const target=jobs.find(j=>j.id===prefill.jobId)
+  if(target){handleEditClick(target);setFocusRequest(prefill.section||"conditions")}
+ },[isOpen,prefill,jobs,handleEditClick])
+ useEffect(()=>{setChecked({rest:false,weekly:false});setEffective(prefill?.effective||"")},[editingJob?.id,isOpen,prefill?.effective])
+ useEffect(()=>{
+  if(!focusRequest||viewMode!=="edit"||!showModal||(settingsGuide&&!CONDITION_HISTORY_ENABLED))return
+  const frame=requestAnimationFrame(()=>{sectionRef.current?.focus({preventScroll:true});sectionRef.current?.scrollIntoView({block:"start",behavior:"instant"})})
+  return()=>cancelAnimationFrame(frame)
+ },[focusRequest,viewMode,showModal,settingsGuide])
+ const showJobGuide=settingsGuide&&Boolean(focusRequest)&&viewMode==="edit"&&!CONDITION_HISTORY_ENABLED
+ const jobStage=!effective?"date":!checked.rest?"rest":!checked.weekly?"weekly":"save"
+ const jt=key=>showJobGuide&&jobStage===key?{"data-fairy-job-target":key}:{}
+ const jobNote=(key,copy)=>showJobGuide&&jobStage===key?<div className="fairy-native-record-note" id="fairy-job-copy"><span data-fairy-job-perch data-fairy-record-perch aria-hidden="true"/><p>{copy}</p></div>:null
+ const refined=document.documentElement.dataset.refinement==="v03"
 	if (!showModal) return null
 
 	return (
+    <>
 		<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center transition-opacity duration-300 ease-out ${animateModal ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} z-layer-modal ledger-dialog-overlay p-4`}>
-			<div role="dialog" aria-modal="true" aria-labelledby="job-dialog-title" data-job-view={viewMode} className={`ledger-dialog-panel ledger-job-editor bg-cream-white dark:bg-gray-900 rounded-lg shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-md transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0" : "translate-y-10"} flex flex-col max-h-[90dvh]`}>
+			<div role="dialog" aria-modal="true" aria-labelledby="job-dialog-title" data-job-view={viewMode} data-fairy-job-guide={showJobGuide?"true":undefined} className={`ledger-dialog-panel ledger-job-editor bg-cream-white dark:bg-gray-900 rounded-lg shadow-lg dark:shadow-2xl dark:shadow-black/50 w-full max-w-md transform transition-all duration-300 ease-out ${animateModal ? "translate-y-0" : "translate-y-10"} flex flex-col max-h-[90dvh]`}>
 				{/* 🎯 이토스 디자인: 고정 헤더 영역 */}
 				<div className="ledger-dialog-heading flex justify-between items-center p-6 pb-4 flex-shrink-0 border-b border-gray-200 dark:border-gray-700">
 					<h2 id="job-dialog-title" className="text-xl font-bold text-dark-navy dark:text-white">
@@ -232,10 +297,19 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
                             <p className="job-color-help">삭제된 직업의 과거 기록과도 구분되도록 사용한 색상은 예약됩니다.</p>
 						</div>
 						
-						{CONDITION_HISTORY_ENABLED?(editingJob?<JobConditionHistoryEditor key={session?.user?.id+":"+editingJob.id} userId={session?.user?.id} jobId={editingJob.id}/>:<p className="shift-hint">직업을 먼저 저장한 뒤 적용일별 근로조건을 추가하세요.</p>):<>
+						<section ref={sectionRef} tabIndex={-1} data-job-section="conditions" className="ledger-policy-panel job-conditions-guide">
+     {jobNote("date","확인한 조건이 시작된 날을 선택해요.")}
+     <h3>근로조건 설정</h3>
+     <p className="shift-hint">근로계약서에서 확인한 조건만 저장하세요. 모르는 항목은 나중에 설정해도 돼요. 기존 급여는 유지돼요.</p>
+     {settingsGuide&&editingJob&&!CONDITION_HISTORY_ENABLED&&<label className="payroll-field job-confirm-conditions">확인한 조건이 시작된 날<input {...jt("date")} type="date" value={effective} onChange={e=>setEffective(e.target.value)}/></label>}
+     {settingsGuide&&SERVER_NOVICE_ENABLED&&editingJob&&!factHeads&&<p role="status">저장된 조건 이력을 확인 중이에요.</p>}
+     {settingsGuide&&SERVER_NOVICE_ENABLED&&factHeads?.error&&<button type="button" className="ledger-control" onClick={()=>setHeadRetry(n=>n+1)}>조건 이력 다시 읽기</button>}
+    </section>
+    {CONDITION_HISTORY_ENABLED?(editingJob?<JobConditionHistoryEditor key={session?.user?.id+":"+editingJob.id} userId={session?.user?.id} jobId={editingJob.id}/>:<p className="shift-hint">직업을 먼저 저장한 뒤 적용일별 근로조건을 추가하세요.</p>):<>
 {/* 🎯 이토스 디자인: 휴게시간 정책 설정 */}
 						<div className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
-							<BreakTimePolicyManager
+							<p className="shift-hint">계약서의 근로시간 및 휴게시간 항목을 보세요. 유급은 급여에 포함, 무급은 급여에서 차감돼요.</p>
+                            <BreakTimePolicyManager
 								policies={breakTimePolicies}
 								onPoliciesChange={setBreakTimePolicies}
 								enabled={breakTimeEnabled}
@@ -243,6 +317,8 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 								paid={breakTimePaid}
 								onPaidChange={setBreakTimePaid}
 							/>
+                           {jobNote("rest","위 휴게 설정과 계약 내용이 같으면 확인해요. 모르면 체크하지 않아도 돼요.")}
+                           {settingsGuide&&editingJob&&<label className="job-condition-receipt"><input {...jt("rest")} data-confirm-condition="rest" type="checkbox" checked={checked.rest} onChange={e=>setChecked(v=>({...v,rest:e.target.checked}))}/> 이 휴게 조건을 계약에서 확인했어요.</label>}
 						</div>
 						
 						{/* 🎯 이토스 디자인: 주휴수당 정책 설정 */}
@@ -251,7 +327,7 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 								<div className="flex items-center justify-between">
 									<div>
 										<h4 className="text-base font-semibold text-dark-navy dark:text-white">주휴수당</h4>
-										<p className="text-sm text-medium-gray dark:text-light-gray">기록된 근무시간으로 주휴수당을 추정합니다</p>
+										<p className="text-sm text-medium-gray dark:text-light-gray">계약서의 소정근로일과 소정근로시간을 확인하세요. 장부 추정 설정은 실제 지급 권리를 바꾸지 않아요.</p>
 									</div>
 									<button
 										role="switch" aria-label="주휴수당" aria-checked={weeklyAllowanceEnabled} onClick={() => setWeeklyAllowanceEnabled(!weeklyAllowanceEnabled)}
@@ -297,6 +373,8 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 										</div>
 									</div>
 								)}
+                                {jobNote("weekly","주휴 추정 설정과 계약에서 정한 근무 조건을 확인해요.")}
+                                {settingsGuide&&editingJob&&<label className="job-condition-receipt"><input {...jt("weekly")} data-confirm-condition="weekly" type="checkbox" checked={checked.weekly} onChange={e=>setChecked(v=>({...v,weekly:e.target.checked}))}/> 근무일과 주휴 추정 설정을 확인했어요.</label>}
 							</div>
 						</div>
 						
@@ -317,11 +395,12 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
                 {/* 🎯 이토스 디자인: 고정 버튼 영역 */}
 				{(viewMode === "add" || viewMode === "edit") && (
 					<div className="ledger-dialog-footer flex-shrink-0 p-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-						<div className="ledger-dialog-actions flex justify-end space-x-3">
+						{jobNote("save","확인한 조건만 저장해요. 과거 급여는 그대로예요.")}
+                        <div className="ledger-dialog-actions flex justify-end space-x-3">
 							<button onClick={handleCancelEdit} className="px-4 py-2 bg-medium-gray text-white rounded-lg hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-medium-gray focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
 								취소
 							</button>
-							<button onClick={handleSaveJob} disabled={saving||!reservedJobs||!isValidJobColor(newColor)||colorConflict.length>0} className="px-4 py-2 bg-mint-green text-white rounded-lg hover:bg-mint-green-dark focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
+							<button {...jt("save")} onClick={handleSaveJob} disabled={saving||!reservedJobs||!isValidJobColor(newColor)||colorConflict.length>0||(settingsGuide&&(checked.rest||checked.weekly)&&(!validConditionDate(effective)||(SERVER_NOVICE_ENABLED&&(!factHeads||factHeads.error||factHeads.id!==editingJob?.id))))} className="px-4 py-2 bg-mint-green text-white rounded-lg hover:bg-mint-green-dark focus:outline-none focus:ring-2 focus:ring-mint-green focus:ring-opacity-50 transition-all duration-200 ease-in-out transform hover:scale-105">
 								{editingJob ? "변경 사항 저장" : "직업 추가"}
 							</button>
 						</div>
@@ -329,6 +408,8 @@ const JobManagementModal = ({ isOpen, onClose, session, jobs, fetchJobs }) => {
 				)}
 			</div>
 		</div>
+    {showJobGuide&&createPortal(<FairyCoach step="job-conditions" onPause={()=>setFocusRequest(null)} onFinish={()=>setFocusRequest(null)} />,document.body)}
+    </>
 	)
 }
 

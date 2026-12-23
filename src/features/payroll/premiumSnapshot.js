@@ -1,7 +1,7 @@
 import {extraBeyondMeal} from './additionalPayments'
 import {estimatePremium} from './premiumEngine'
 // Fixture-only until a separately validated production migration is enabled.
-export const premiumPersistenceEnabled=(process.env.REACT_APP_SIGUB_FIXTURE==='1'&&process.env.REACT_APP_SIGUB_ACQUISITION_PREVIEW!=='1')||process.env.REACT_APP_SIGUB_PAYROLL_V2==='1'
+export const premiumPersistenceEnabled=(process.env.REACT_APP_SIGUB_FIXTURE==='1'&&process.env.REACT_APP_SIGUB_NOVICE_PREVIEW!=='1'&&process.env.REACT_APP_SIGUB_ACQUISITION_PREVIEW!=='1')||process.env.REACT_APP_SIGUB_PAYROLL_V2==='1'
 export function buildPremiumSnapshot(base,inputs){
  if((inputs?.policyRevision!==undefined&&(!Number.isSafeInteger(inputs.policyRevision)||inputs.policyRevision<0))||!base||!base.basis_job_id||base.wage_type!=='hourly'||!inputs||inputs.rate!==base.hourly_rate||inputs.breakMinutes!==base.estimated_break_minutes||inputs.paidBreak!==base.policy?.break_time_paid)return null
  const result=estimatePremium(inputs)

@@ -1,3 +1,4 @@
+import {prepState,addNovicePending,reviseNovicePending,inspectNovicePending,reviewNovicePending,commitNovicePending} from "./novicePendingLedger"
 // Isolated design fixture. No real credentials, fetch, or production data.
 import dayjs from "dayjs"
 import {buildRecord} from "../features/records/recordModel"
@@ -13,7 +14,7 @@ let fixtureSequence=0
 const id=()=>"fixture-"+(++fixtureSequence)
 const options={payment_estimates_revision:0,wage_receipts:{},wage_receipts_revision:0,break_time_enabled:false,break_time_paid:false,break_time_policies:[],weekly_allowance_enabled:false,weekly_allowance_min_hours:15,is_deleted:false}
 export function makeFixture(scenario="normal"){
- if(scenario==="signed-out-new")return {jobs:[],hourly_rate_history:[],work_records:[],profiles:[]}
+ if(scenario==="signed-out-new"||scenario==="novice-preview")return {jobs:[],hourly_rate_history:[],work_records:[],profiles:[]}
  const jobs=[{...options,id:"job-cafe",user_id:uid,job_name:"카페",description:"가상 직업",payday:10,color:"#087D61",created_at:day(60)},{...options,id:"job-shop",user_id:uid,job_name:"매장",description:"가상 직업",payday:25,color:"#64748b",created_at:day(45)}]
  if(scenario==="allowance"){jobs[0].weekly_allowance_enabled=true;jobs[0].break_time_enabled=true;jobs[0].break_time_policies=[{minHours:4,maxHours:8,breakMinutes:30},{minHours:8,maxHours:24,breakMinutes:60}]}
  const boundary=day(8),priorEnd=day(9)
@@ -84,7 +85,13 @@ export function makeFixture(scenario="normal"){
  return {jobs,hourly_rate_history:rates,work_records:scenario==="empty"?[]:rows,profiles:[{id:uid,user_id:uid,username:"가상 사용자"}]}
 }
 export function createFixtureClient(scenario="normal"){
- let data=makeFixture(scenario),signedIn=!["signed-out","signed-out-new"].includes(scenario)
+ let data=makeFixture(scenario),signedIn=!["signed-out","signed-out-new","novice-preview"].includes(scenario)
+ const benchKey="sigub-fixture-records:"+scenario
+ const storeBench=()=>{if(scenario==="novice-preview")sessionStorage.setItem(benchKey,JSON.stringify(data))}
+ if(scenario==="novice-preview")try{const stored=JSON.parse(sessionStorage.getItem(benchKey));if(stored&&["jobs","hourly_rate_history","work_records","profiles"].every(k=>Array.isArray(stored[k])))data=stored}catch{}
+ if(scenario==="novice-preview"){data=prepState(data);for(const rows of [data.jobs,data.hourly_rate_history,data.work_records,data.profiles])for(const row of rows){const m=/^fixture-(\d+)$/.exec(row.id||"");if(m)fixtureSequence=Math.max(fixtureSequence,Number(m[1]))}}
+ const noviceAllowed=(user)=>signedIn&&scenario==="novice-preview"&&user===uid
+ const persistNovice=next=>{sessionStorage.setItem(benchKey,JSON.stringify(next));data=next}
  const authKey="sigub-fixture-session:"+scenario
  try{const stored=sessionStorage.getItem(authKey);if(!["demo","payroll-sample","payroll-auto"].includes(scenario)&&stored!==null)signedIn=stored==="1"}catch{}
  const saveAuth=()=>{if(["demo","payroll-sample","payroll-auto"].includes(scenario))return;try{sessionStorage.setItem(authKey,signedIn?"1":"0")}catch{}}
@@ -121,6 +128,7 @@ export function createFixtureClient(scenario="normal"){
     matches=this.value.map(v=>({id:id(),created_at:new Date().toISOString(),...(this.table==="jobs"?options:{}),...clone(v)}));source.push(...matches)
    }else if(this.op==="update"){if(this.value.user_id&&this.value.user_id!==uid)return fail("Fixture owner mismatch");if(this.table==="jobs"&&Object.hasOwn(this.value,"color")&&matches.some(r=>jobColorOwners(source,this.value.color,r.id).length))return fail("Job color already assigned","23505");matches.forEach(r=>Object.assign(r,clone(this.value)))}
    else if(this.op==="delete"){data[this.table]=source.filter(r=>!matches.includes(r))}
+   if(this.op!=="read")storeBench()
    if(this.op!=="read"&&!this.returnRows)return {data:null,error:null}
    const count=matches.length
    matches=matches.slice().sort((a,b)=>{for(const [k,asc] of this.orders){if(a[k]<b[k])return asc?-1:1;if(a[k]>b[k])return asc?1:-1}return 0}).slice(this.begin,this.end)
@@ -132,6 +140,12 @@ export function createFixtureClient(scenario="normal"){
  return {
   auth:{getSession:async()=>({data:{session:signedIn?session:null},error:null}),getUser:async()=>({data:{user:signedIn?session.user:null},error:null}),onAuthStateChange(fn){listeners.add(fn);return {data:{subscription:{unsubscribe:()=>listeners.delete(fn)}}}},signInWithOAuth:async()=>{signedIn=true;saveAuth();notify();return {error:null}},signOut:async()=>{signedIn=false;saveAuth();notify();return {error:null}}},
   from:table=>new Query(table),
+  novicePending:(user,job)=>noviceAllowed(user)?clone(data.novice_pending.filter(r=>r.user_id===user&&r.job_id===job)):[],
+  addNovicePending:(user,job,row)=>{if(!noviceAllowed(user))throw Error("invalid-scope");persistNovice(addNovicePending(data,user,job,row))},
+  reviseNovicePending:(user,job,id,change)=>{if(!noviceAllowed(user))throw Error("invalid-scope");persistNovice(reviseNovicePending(data,user,job,id,change))},
+  inspectNovicePending:(user,job,choices)=>{if(!noviceAllowed(user))return [];return clone(inspectNovicePending(data,user,job,choices))},
+  reviewNovicePending:(user,job,ids,choices,scope)=>{if(!noviceAllowed(user))throw Error("invalid-scope");return clone(reviewNovicePending(data,user,job,ids,choices,scope))},
+  commitNovicePending:(user,job,review,confirmationId)=>{if(!noviceAllowed(user))throw Error("invalid-scope");const next=commitNovicePending(data,user,job,review,confirmationId);if(!next.replay)persistNovice(next.data);return clone({receipt:next.receipt,replay:next.replay})},
   channel:()=>{const c={on:()=>c,subscribe:()=>c};return c},
   removeChannel:async()=>{},
   async rpc(name,p){
@@ -146,6 +160,7 @@ export function createFixtureClient(scenario="normal"){
     history.filter(r=>r.effective_date<date&&(!r.end_date||r.end_date>=date)).forEach(r=>{r.end_date=dayjs(date).subtract(1,"day").format("YYYY-MM-DD")})
     data.hourly_rate_history.push({id:id(),user_id:uid,job_id:job,hourly_rate:rate,effective_date:date,end_date:next?dayjs(next.effective_date).subtract(1,"day").format("YYYY-MM-DD"):null})
    }
+   storeBench()
    return {data:{success:true},error:null}
   }
  }

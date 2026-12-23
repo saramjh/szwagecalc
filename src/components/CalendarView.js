@@ -1,3 +1,4 @@
+import {useNovicePreview} from "../features/onboarding/NoviceFixture"
 import {useCommunityUnread} from "../features/community/useCommunityServer"
 import {BADGES_ENABLED} from "../app/runtime"
 import BadgeCollection,{useBadgeCollection,AchievementEntry} from "../features/badges/BadgeCollection"
@@ -22,11 +23,10 @@ const DailyRecordListModal = lazy(() => import("./DailyRecordListModal"))
 const MonthlyReportModal = lazy(() => import("./MonthlyReportModal"))
 const InteractiveTour = lazy(() => import("./InteractiveTour"))
 const DailyRecordModal = lazy(() => import("./DailyRecordModal"))
-const WeeklyAllowanceCard = lazy(() => import("./WeeklyAllowanceCard"))
 const WeeklySummaryBar = lazy(() => import("./WeeklySummaryBar"))
 const AnalyticsModal = lazy(() => import("./AnalyticsModal"))
 
-const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, jobs, historyJobs=jobs, historyJobsReady=true, rateRevision=0, onWorkspaceStatus }) => {
+const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, jobs, historyJobs=jobs, historyJobsReady=true, rateRevision=0, onSaveHourlyRate, onWorkspaceStatus }) => {
 	const [date, setDate] = useState(new Date())
  const {route,navigate}=useWorkspaceRoute()
  const communityUnread=useCommunityUnread(session?.user?.id,route)
@@ -40,6 +40,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
 	const [isDailyRecordListModalOpen, setIsDailyRecordListModalOpen] = useState(false)
 	const [selectedDateForDailyModal, setSelectedDateForDailyModal] = useState(null)
 	const [selectedMonthForMonthlyModal, setSelectedMonthForMonthlyModal] = useState(new Date())
+ const [conditionReviewRequest,setConditionReviewRequest]=useState(null)
 	
 
 	const [isTourActive, setIsTourActive] = useState(false)
@@ -83,18 +84,23 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
   }, [workRecords, jobs, date])
   
 
+    const novice=useNovicePreview(jobs,session?.user?.id,navigate,route,workRecords,loadedMonth===dayjs(date).format("YYYY-MM")&&!!loadedAt,rateRevision,onOpenJobManagement)
+    const openConditionReview=(pendingDate,jobId)=>{const target=pendingDate?dayjs(pendingDate).toDate():date;setSelectedMonthForMonthlyModal(target);setConditionReviewRequest({month:dayjs(target).format("YYYY-MM")});novice.onFollowupOpened(dayjs(target).format("YYYY-MM-DD"),jobId);navigate("payroll")}
+    // A restored short guide must reopen the original record's month, not silently switch to today.
+    useEffect(()=>{if(route==="payroll"&&novice.followupReviewDate){const d=dayjs(novice.followupReviewDate);setSelectedMonthForMonthlyModal(d.toDate());setConditionReviewRequest({month:d.format("YYYY-MM")})}},[route,novice.followupReviewDate])
+    const weeklyPending=novice.pending({range:{start:dayjs(date).startOf("month").subtract(8,"day").format("YYYY-MM-DD"),end:dayjs(date).endOf("month").add(8,"day").format("YYYY-MM-DD")}})
     const handleDateClick = useCallback((newDate) => {
         setSelectedDateForDailyModal(newDate)
         const formattedDate = dayjs(newDate).format("YYYY-MM-DD")
         const daily = workRecords.filter((r) => r.date === formattedDate)
-        if (daily.length === 0) {
+        if (daily.length === 0 && !novice.pending({range:{start:formattedDate,end:formattedDate}}).length) {
             const jobId = jobs && jobs.length > 0 ? jobs[0].id : null
-            setQuickPrefill({ jobId, start: "13:00", end: "17:00", wageType: "hourly" })
+            setQuickPrefill({ jobId, start: novice.beginner?"":"13:00", end: novice.beginner?"":"17:00", wageType: "hourly" })
             setIsQuickModalOpen(true)
         } else {
             setIsDailyRecordListModalOpen(true)
         }
-    },[workRecords,jobs])
+    },[workRecords,jobs,novice])
 
     // Existing installed PWA launch shortcuts: same date-entry flow, never autosave.
     useEffect(()=>{
@@ -215,14 +221,15 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
 
             const paydayJobs = getPaydayJobsForDate(cellDate)
             const formattedDate = dayjs(cellDate).format("YYYY-MM-DD")
+            const pendingForDay=novice.pending({range:{start:formattedDate,end:formattedDate}})
             const dailyRecords = workRecords.filter((rec) => rec.date === formattedDate)
-            const dailyJobs = getCalendarJobs(dailyRecords,jobs)
+            const dailyJobs = getCalendarJobs([...dailyRecords,...pendingForDay],jobs)
             const isToday = dayjs().isSame(dayjs(cellDate), "day")
             const dow = dayjs(cellDate).day()
             const income = incomeByDate.get(formattedDate) || 0
             const heat = bucketFor(income)
             // compute total records and total hours for chips
-            const recordCount = dailyRecords.length
+            const recordCount = dailyRecords.length+pendingForDay.length
             const totalMinutes = dailyRecords.reduce((acc, rec) => {
                 if (!rec.start_time || !rec.end_time) return acc
                 const start = parseHHmm(rec.start_time)
@@ -230,14 +237,14 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                 if (!start || !end) return acc
                 if (end.isBefore(start)) end = end.add(1, "day")
                 return acc + end.diff(start, "minute")
-            }, 0)
+            }, 0)+pendingForDay.reduce((sum,r)=>sum+r.minutes,0)
             const hoursFloat = totalMinutes / 60
             const chipHours = hoursFloat.toFixed(1)
             cells.push(
                 <div key={formattedDate} className="calendar-cell">
                     <button
                         onClick={() => handleDateClick(cellDate)}
-                        aria-label={formattedDate+" · "+recordCount+"건 · "+formatDurationMinutes(totalMinutes)+(paydayJobs.length?" · 급여일":"")+(dailyJobs.length?" · "+dailyJobs.map(j=>j.name).join(", "):"")}
+                        aria-label={formattedDate+" · "+recordCount+"건 · "+formatDurationMinutes(totalMinutes)+(pendingForDay.length?", 급여 미계산 "+pendingForDay.length+"건":"")+(paydayJobs.length?" · 급여일":"")+(dailyJobs.length?" · "+dailyJobs.map(j=>j.name).join(", "):"")}
                         aria-current={isToday ? "date" : undefined}
                         data-tour={isToday ? "calendar-date" : undefined}
                         className={`calendar-cell-inner cell-stroke hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors heat-${heat} ${
@@ -245,7 +252,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                         } ${isToday ? "today-ring today-pulse" : ""}`}
                     >
                         <div className={`calendar-day text-xs sm:text-sm font-semibold ${dow === 0 ? 'text-coral-pink' : dow === 6 ? 'text-mint-green-light' : 'text-dark-navy dark:text-white'}`}>
-                            {dayNum}
+                            {pendingForDay.length>0?<><span className="novice-date-number">{dayNum}</span><span className="novice-pending-day" aria-hidden="true">미계산</span></>:dayNum}
                         </div>
                         <div className="calendar-badge">
                             {recordCount > 0 && (
@@ -254,8 +261,8 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                             
 
                         </div>
-                        {dailyRecords.length > 0 && <div className="v02-day-details calendar-job-details">
-                          <strong>{income.toLocaleString("ko-KR")}원</strong>
+                        {recordCount > 0 && <div className="v02-day-details calendar-job-details">
+                          {dailyRecords.length>0&&<strong>{income.toLocaleString("ko-KR")}원</strong>}
                           <CalendarJobLabels jobs={dailyJobs}/>
                         </div>}
                     </button>
@@ -269,16 +276,17 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
     const handlePrevMonth=()=>setDate(dayjs(date).subtract(1,"month").toDate())
     const handleNextMonth=()=>setDate(dayjs(date).add(1,"month").toDate())
 
+    if(novice.serverBlocked)return <div className="sigub-main p-4"><p role={novice.serverError?"alert":"status"}>{novice.serverError?"미계산 근무와 근로조건을 불러오지 못했어요. 확인되지 않은 합계는 표시하지 않아요.":"근무기록과 근로조건을 확인 중이에요."}</p>{novice.serverError&&<button type="button" className="sigub-primary" onClick={novice.retryServer}>다시 불러오기</button>}</div>
     return (
         <div className="sigub-main p-4 relative z-0 w-full">
-      <CalendarWorkspace date={date} summary={computedSummary} importFeedback={importFeedback} onImportRefresh={fetchWorkRecords} records={workRecords} calendar={generateCalendarCells()}
+      <CalendarWorkspace firstEmpty={novice.firstEmpty} showFirstAction={novice.showFirstAction} onBeginFirst={novice.beginFirst} pendingTimes={novice.pending({month:dayjs(date).format("YYYY-MM")})} novicePanel={novice.card} date={date} summary={computedSummary} importFeedback={importFeedback} onImportRefresh={fetchWorkRecords} records={workRecords} calendar={generateCalendarCells()}
         onPrev={handlePrevMonth} onNext={handleNextMonth} onToday={()=>setDate(new Date())}
         onReport={handleMonthlyModalOpen} onAnalytics={()=>navigate("analytics")}
-        route={route} navigate={navigate} communityUnread={communityUnread} badgeUnread={badgeUnread} contextualAction={contextualAction} achievementEntry={<AchievementEntry collection={badgeCollection} onOpen={()=>navigate("badges")}/>} importPanel={calculatorDraft&&route==="calendar"?<CalculatorImport draft={calculatorDraft} jobs={jobs} userId={session?.user?.id} historyJobsReady={historyJobsReady} rateRevision={rateRevision} onRates={onOpenHourlyRateModal} onOpen={openCalculatorDraft} onDiscard={discardCalculatorDraft} onJobs={onOpenJobManagement}/>:null} pageContent={<Suspense fallback={<p role="status">불러오는 중…</p>}><MonthlyReportModal onMonthChange={setSelectedMonthForMonthlyModal} selectedMonth={selectedMonthForMonthlyModal} isOpen={route==="payroll"} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/><AnalyticsModal isOpen={route==="analytics"} onClose={()=>navigate("calendar")} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/>{(route==="tools"||route.startsWith("tools/"))&&<CalculatorTools route={route} navigate={navigate} jobs={jobs} userId={session?.user?.id} onCarry={receiveCalculatorDraft}/>} {route==="badges"&&<BadgeCollection collection={badgeCollection} navigate={navigate}/>} {route==="guide"&&<LedgerGuide onTour={startTour} progress={guideProgress} navigate={navigate} onJobs={onOpenJobManagement} onRates={handleOpenHourlyRateModal} onReport={handleMonthlyModalOpen}/>}{route.startsWith("community")&&<RightsCommunity unread={communityUnread} userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}{route.startsWith("rights")&&<RightsArticlePage userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}</Suspense>}
-        weekly={<><WeeklyIncome month={date} records={workRecords} jobs={jobs}/><Suspense fallback={null}><WeeklyAllowanceCard workRecords={workRecords} jobs={historyJobs} selectedDate={date}/><WeeklySummaryBar selectedDate={date} workRecords={workRecords} jobs={historyJobs}/></Suspense></>}
+        route={route} navigate={navigate} communityUnread={communityUnread} badgeUnread={badgeUnread} contextualAction={contextualAction} achievementEntry={<AchievementEntry collection={badgeCollection} onOpen={()=>navigate("badges")}/>} importPanel={calculatorDraft&&route==="calendar"?<CalculatorImport draft={calculatorDraft} jobs={jobs} userId={session?.user?.id} historyJobsReady={historyJobsReady} rateRevision={rateRevision} onRates={onOpenHourlyRateModal} onOpen={openCalculatorDraft} onDiscard={discardCalculatorDraft} onJobs={onOpenJobManagement}/>:null} pageContent={<Suspense fallback={<p role="status">불러오는 중…</p>}><MonthlyReportModal conditionReviewRequest={conditionReviewRequest} onConditionReviewArrived={()=>setConditionReviewRequest(null)} noviceFirstEmpty={novice.firstEmpty} onFirstRecord={novice.beginFirst} novicePending={novice.pending} noviceAbandonRights={novice.abandonRights} noviceRights={novice.rights} onMonthChange={d=>{novice.abandonRights();setSelectedMonthForMonthlyModal(d)}} selectedMonth={selectedMonthForMonthlyModal} isOpen={route==="payroll"} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/><AnalyticsModal novicePending={novice.pending} noviceInsightsSelected={novice.onInsightsSelected} noviceRestoreInsight={novice.restoreInsight} noviceRights={novice.rights} isOpen={route==="analytics"} onClose={()=>navigate("calendar")} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/>{(route==="tools"||route.startsWith("tools/"))&&<CalculatorTools route={route} navigate={navigate} jobs={jobs} userId={session?.user?.id} onCarry={receiveCalculatorDraft}/>} {route==="badges"&&<BadgeCollection collection={badgeCollection} navigate={navigate}/>} {route==="guide"&&<LedgerGuide onFairyGuide={novice.enabled?novice.reopen:null} onTour={startTour} progress={guideProgress} navigate={navigate} onJobs={onOpenJobManagement} onRates={handleOpenHourlyRateModal} onReport={handleMonthlyModalOpen}/>}{route.startsWith("community")&&<RightsCommunity unread={communityUnread} userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}{route.startsWith("rights")&&<RightsArticlePage userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}</Suspense>}
+        weekly={<><WeeklyIncome month={date} records={workRecords} jobs={jobs} pendingTimes={weeklyPending} pendingFollowup={novice.pendingFollowup} pendingReviewCount={novice.reviewCount({month:dayjs(date).format("YYYY-MM")})} pendingReviewLabel={novice.reviewLabel({month:dayjs(date).format("YYYY-MM")})} onPendingReview={openConditionReview}/><Suspense fallback={null}><WeeklySummaryBar selectedDate={date} workRecords={workRecords} jobs={historyJobs} pendingTimes={weeklyPending}/></Suspense></>}
       />
             <Suspense fallback={null}>
-                <DailyRecordListModal selectedDate={selectedDateForDailyModal} isOpen={isDailyRecordListModalOpen} onClose={handleDailyRecordListModalClose} session={session} jobs={jobs} historyJobs={historyJobs} />
+                <DailyRecordListModal selectedDate={selectedDateForDailyModal} isOpen={isDailyRecordListModalOpen} onClose={handleDailyRecordListModalClose} session={session} jobs={jobs} historyJobs={historyJobs} pendingTimes={novice.pending({range:{start:dayjs(selectedDateForDailyModal).format("YYYY-MM-DD"),end:dayjs(selectedDateForDailyModal).format("YYYY-MM-DD")}})} onPendingReview={(r)=>{handleDailyRecordListModalClose();openConditionReview(r.date,r.job_id)}} onRevisePending={novice.revisePending} noviceProps={{noviceBeginner:novice.beginner,noviceRestFor:novice.restFor,noviceWeeklyFor:novice.weeklyFor,novicePendingOverlap:novice.overlapPending,noviceTimeSave:novice.saveTimeFromNative,onSaveHourlyRate,rateRevision,onSaved:novice.saveNativeWage}} />
             </Suspense>
             <Suspense fallback={null}>
               {isQuickModalOpen && (
@@ -288,8 +296,9 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                   onClose={() => setIsQuickModalOpen(false)}
                   session={session}
                   jobs={jobs}
-                  prefill={quickPrefill}
-                  onSaved={quickPrefill?.calculatorDraft?importSaved:undefined}
+                  onRecordTimeOnly={novice.beginner?()=>{setIsQuickModalOpen(false);novice.openTimeFromCalendar(dayjs(selectedDateForDailyModal).format("YYYY-MM-DD"))}:undefined}
+                  guideInRecord={novice.enabled&&novice.guideInRecord} noviceBeginner={novice.beginner&&!quickPrefill?.calculatorDraft} noviceRestFor={novice.restFor} noviceWeeklyFor={novice.weeklyFor} novicePendingOverlap={novice.overlapPending} noviceTimeSave={novice.saveTimeFromNative} onSaveHourlyRate={onSaveHourlyRate} rateRevision={rateRevision} prefill={quickPrefill}
+                  onSaved={record=>{if(novice.enabled)novice.saveNativeWage(record);if(quickPrefill?.calculatorDraft)importSaved()}}
                 />
               )}
             </Suspense>

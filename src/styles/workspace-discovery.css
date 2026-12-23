@@ -54,9 +54,9 @@ html[data-demo=true] .demo-touch-pulse{animation:demo-touch .5s ease-out}
 @media(prefers-reduced-motion:reduce){html[data-demo=true] .demo-touch-marker{transition:none;animation:none}}
 html[data-refinement=v03] .public-hero{grid-template-columns:minmax(0,1fr) minmax(0,440px);grid-template-areas:"pitch demo" "benefits demo";align-items:start;row-gap:var(--space-5)}
 html[data-refinement=v03] .public-pitch{grid-area:pitch;align-self:end}
-html[data-refinement=v03] .public-live-demo{grid-area:demo;justify-self:end;margin-inline:0}
+html[data-refinement=v03] .public-demo-stage>.public-live-demo[data-demo-placement=hero]{grid-area:demo;justify-self:end;margin-inline:0}
 html[data-refinement=v03] .public-benefits{grid-area:benefits;align-self:start}
-@media(max-width:700px){html[data-refinement=v03] .public-hero{grid-template-columns:1fr;grid-template-areas:"pitch" "demo" "benefits";gap:var(--space-5)}html[data-refinement=v03] .public-live-demo{justify-self:center}}
+@media(max-width:700px){html[data-refinement=v03] .public-hero{grid-template-columns:1fr;grid-template-areas:"pitch" "demo" "benefits";gap:var(--space-5)}html[data-refinement=v03] .public-demo-stage>.public-live-demo[data-demo-placement=hero]{justify-self:center}}
 
 /* Primary ledger tasks and two adjacent knowledge destinations: accessible
    everywhere without opening the account popup. Same nav height on phones. */

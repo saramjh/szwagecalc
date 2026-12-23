@@ -122,10 +122,9 @@ html[data-refinement=v03] .guide-masthead p{font-size:var(--type-label);color:va
 html[data-refinement=v03] .guide-start{border-bottom:1px solid var(--line);padding:var(--space-5) 0;gap:var(--space-3)}
 html[data-refinement=v03] .guide-start h3{font-weight:700;font-size:var(--type-section)}
 html[data-refinement=v03] .guide-topic{padding:var(--space-5) 0;gap:var(--space-4)}
-html[data-refinement=v03] .guide-topic .guide-step{color:var(--accent);font-size:1.5rem;font-weight:500;letter-spacing:-.04em}
 html[data-refinement=v03] .guide-topic h3{font-size:var(--type-section);font-weight:700}
 html[data-refinement=v03] .guide-topic p{max-width:72ch;line-height:1.75}
-@media(max-width:700px){html[data-refinement=v03] .guide-topic{gap:var(--space-2)}html[data-refinement=v03] .guide-topic .guide-step{font-size:1.125rem}}
+@media(max-width:700px){html[data-refinement=v03] .guide-topic{gap:var(--space-2)}}
 /* A single plot geometry: grid, bar baseline and axis tick centers agree. */
 html[data-refinement=v03] .analytics-visuals .visual-chart{--plot-height:160px}
 html[data-refinement=v03] .analytics-visuals .chart-axis{height:var(--plot-height);position:relative;display:block}

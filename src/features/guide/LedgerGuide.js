@@ -3,28 +3,26 @@ import React,{useState} from "react"
 import AnimatedLedgerDemo from "../public/AnimatedLedgerDemo"
 import {BriefcaseBusiness,Clock,CalendarDays,ReceiptText,ChevronRight,Play,UserRound} from "lucide-react"
 
-export default function LedgerGuide({navigate,onJobs,onRates,onReport,onTour,progress={}}){
+export default function LedgerGuide({navigate,onJobs,onRates,onReport,onTour,onFairyGuide,progress={}}){
  const [showDemo,setShowDemo]=useState(false)
  const topics=[
-  {title:"직업과 시급 설정",steps:["직업별 시급·급여일·휴게 정책을 설정합니다.","시급이 바뀌면 적용 시작일을 확인하세요."],actions:[["직업 관리",onJobs],["시급 설정",onRates]]},
-  {title:"날짜를 눌러 근무 기록",steps:["빈 날짜는 새 기록, 기록된 날짜는 목록이 열립니다.","직업과 출퇴근 시간을 입력합니다.","예상 임금을 확인하고 저장하세요."],detail:"같은 날 여러 기록을 추가하거나 수정·삭제할 수 있습니다. 넓은 화면의 직업 색상은 직업 관리에서 설정합니다. 계정 메뉴에서 직업명 표시로 바꿀 수 있습니다. 날짜의 녹색 농도는 기록 임금의 상대적 크기입니다.",actions:[["캘린더 열기",()=>navigate("calendar")]]},
-  {title:"월급 확인",steps:["조회 월과 직업을 선택합니다.","급여명세서·실제 입금액과 대조하세요."],note:"주휴수당은 추정액이며 실제 지급액과 다를 수 있습니다.",actions:[["월급 확인",onReport]]},
-  {title:"통계 분석",steps:["기간을 선택하거나 시작일·종료일을 지정합니다.","차트 막대를 눌러 수치를 확인합니다."],actions:[["통계 분석",()=>navigate("analytics")]]},
-  ...(RIGHTS_ENABLED?[{title:"권리 가이드",steps:["권리 가이드에서 궁금한 주제를 검색합니다."],detail:"캘린더의 권리 팁 제목을 눌러 가이드를 읽습니다.",actions:[["권리 가이드",()=>navigate("rights")]]}]:[]),
-  ...(COMMUNITY_ENABLED?[{title:"커뮤니티",steps:["커뮤니티에서 익명으로 질문합니다."],note:"실명·사업장명 등 개인정보는 올리지 마세요.",actions:[["커뮤니티",()=>navigate("community")]]}]:[]),
-  {title:"기록 내보내기",steps:["월급 보고서의 CSV: 선택한 월과 직업의 기록.","통계 분석의 CSV: 선택 기간의 집계표."],detail:"월급 보고서와 통계 분석에서 내려받은 CSV 파일은 엑셀 등에서 열 수 있습니다.",actions:[["월급 보고서",onReport],["통계 분석",()=>navigate("analytics")]]}
+  {title:"직업과 시급 설정",purpose:"계약서나 공고에서 아는 조건만 적어도 돼요. 시급이 바뀌면 적용 날짜를 확인하세요.",actions:[["직업 관리",onJobs],["시급 설정",onRates]]},
+  {title:"날짜를 눌러 근무 기록",purpose:"급여 조건을 몰라도, 일한 날의 출근과 퇴근부터 남길 수 있어요.",detail:"같은 날 여러 기록을 추가하거나 수정·삭제할 수 있습니다. 넓은 화면의 직업 색상은 직업 관리에서 설정합니다. 계정 메뉴에서 직업명 표시로 바꿀 수 있습니다. 날짜의 녹색 농도는 기록 임금의 상대적 크기입니다.",actions:[["캘린더 열기",()=>navigate("calendar")]]},
+  {title:"월급 확인",purpose:"근무기록과 실제 받은 월급을 비교하세요. 급여를 아직 계산하지 않은 근무도 함께 볼 수 있어요.",actions:[["월급 확인",onReport]]},
+  {title:"통계 분석",purpose:"기간을 골라 일한 시간과 수입을 보세요. 인사이트에서는 근무일별로 확인할 조건을 찾아볼 수 있어요.",actions:[["통계 분석",()=>navigate("analytics")]]},
+  ...(RIGHTS_ENABLED?[{title:"권리 가이드",purpose:"근로계약서, 휴게시간, 주휴수당처럼 궁금한 내용을 찾아보세요.",actions:[["권리 가이드",()=>navigate("rights")]]}]:[]),
+  ...(COMMUNITY_ENABLED?[{title:"커뮤니티",purpose:"궁금한 점을 익명으로 물어볼 수 있어요. 실명이나 일터 이름은 빼고 적어 주세요.",actions:[["커뮤니티",()=>navigate("community")]]}]:[]),
+  {title:"기록 내보내기",purpose:"월급 보고서에서는 그달 기록을, 통계에서는 선택한 기간의 집계를 내려받을 수 있어요.",actions:[["월급 보고서",onReport],["통계 분석",()=>navigate("analytics")]]}
  ]
  return <section className="v03-route-page ledger-guide-page guide-quick">
-  <div className="guide-masthead"><span>시급이요 / 사용 가이드</span><h1>기록의 시작<span>.</span></h1><p>직업 설정부터 월급 확인까지.</p></div>
+  <div className="guide-masthead"><span>시급이요 / 사용 가이드</span><h1>기록의 시작<span>.</span></h1><p>출퇴근 기록부터 월급 확인까지.</p></div>
   <section className="guide-start">
-   <div className="guide-start-heading"><h3>처음 사용하시나요?</h3><button type="button" className="ledger-control" onClick={onTour}>단계별 화면 안내</button>{DEMO_ENABLED&&<button className="ledger-control guide-demo-toggle" onClick={()=>setShowDemo(x=>!x)} aria-expanded={showDemo}><Play size={16} aria-hidden="true"/>{showDemo?"사용 시연 닫기":"실제 화면 사용 시연 보기"}</button>}</div>
-   {!progress.hasJobs?<p className="guide-note">직업을 먼저 추가해 주세요.</p>:!progress.hasSetHourlyRate?<p className="guide-note">직업의 적용 시급을 확인해 주세요.</p>:!progress.hasCheckedReport?<p className="guide-note">월급 확인에서 기록 임금을 대조해 보세요.</p>:null}<div className="guide-path">{[[BriefcaseBusiness,"직업"],[Clock,"시급"],[CalendarDays,"기록"],[ReceiptText,"월급"]].map(([Icon,label],i)=><React.Fragment key={label}><span><Icon size={20}/><b>{label}</b></span>{i<3&&<ChevronRight size={15}/>}</React.Fragment>)}</div>
-   {DEMO_ENABLED&&showDemo&&<AnimatedLedgerDemo/>}
+   <div className="guide-start-heading"><h3>처음 사용하시나요?</h3>{onFairyGuide&&<button type="button" className="ledger-control" onClick={onFairyGuide}>요정 안내 다시 보기</button>}<button type="button" className="ledger-control" onClick={onTour}>단계별 화면 안내</button>{DEMO_ENABLED&&<button className="ledger-control guide-demo-toggle" onClick={()=>setShowDemo(x=>!x)} aria-expanded={showDemo}><Play size={16} aria-hidden="true"/>{showDemo?"사용 시연 닫기":"실제 화면 사용 시연 보기"}</button>}</div>
+   {!progress.hasJobs?<p className="guide-note">직업을 먼저 추가해 주세요.</p>:!progress.hasSetHourlyRate?<p className="guide-note">시급을 아직 모르면 시간부터 기록하세요.</p>:!progress.hasCheckedReport?<p className="guide-note">월급 확인에서 기록 임금을 대조해 보세요.</p>:null}<div className="guide-path">{[[BriefcaseBusiness,"직업"],[Clock,"시급"],[CalendarDays,"기록"],[ReceiptText,"월급"]].map(([Icon,label],i)=><React.Fragment key={label}><span><Icon size={20}/><b>{label}</b></span>{i<3&&<ChevronRight size={15}/>}</React.Fragment>)}</div>
+   {DEMO_ENABLED&&showDemo&&<AnimatedLedgerDemo placement="guide"/>}
   </section>
-  <div className="guide-topics">{topics.map(({title,steps,note,detail,actions},i)=><section key={title} className="guide-topic">
-   <span className="guide-step" aria-hidden="true">{String(i+1).padStart(2,"0")}</span>
-   <div><h3>{title}</h3><ul className="guide-steps">{steps.map(step=><li key={step}>{step}</li>)}</ul>
-   {note&&<p className="guide-note">{note}</p>}
+  <div className="guide-topics">{topics.map(({title,purpose,detail,actions})=><section key={title} className="guide-topic">
+   <div className="guide-topic-copy"><h3>{title}</h3><p>{purpose}</p>
    {detail&&<details className="guide-topic-detail"><summary>자세히 보기</summary><p>{detail}</p></details>}
    <div className="guide-actions">{actions.map(([label,fn])=><button key={label} className="ledger-control" onClick={fn}>{label}<ChevronRight size={15}/></button>)}</div></div>
   </section>)}</div>

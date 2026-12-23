@@ -35,3 +35,15 @@ test("contract-date boundary preserves old amount after same-date rate or policy
  expect(storedWage(r)).toBe(80000)
  expect(recordedCalculation({...r,calculation_snapshot:null},"j","2026-11-30")).toBeNull()
 })
+
+test("official minimum wage history and 2027 transition never substitutes for an input",()=>{
+ const {MINIMUM_WAGE,minimumWage2027Notice}=require("./payroll")
+ expect(Object.keys(MINIMUM_WAGE)).toHaveLength(11)
+ expect(minimumWageForDate("2017-01-01")).toBe(6470)
+ expect(minimumWageForDate("2026-02-30")).toBeNull()
+ expect(minimumWageForDate("2027")).toBeNull()
+ const now=new Date("2026-12-23T00:00:00Z")
+ expect(minimumWage2027Notice("2026-12-31",now)).toContain("10,700원")
+ expect(minimumWage2027Notice("2027-01-01",now)).toContain("자동으로 변경하지")
+ expect(minimumWage2027Notice("2028-01-01",now)).toBeNull()
+})

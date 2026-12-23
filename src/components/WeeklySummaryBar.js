@@ -1,3 +1,4 @@
+import {pendingWeeklyProgress} from "../features/reports/pendingWeekImpact"
 import {JobIdentity} from "./JobIdentity"
 import React, { useState } from "react"
 import dayjs from "../utils/dayjsUtils"
@@ -6,7 +7,7 @@ import { DollarSign, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, RotateC
 import { getWeeklyRecords, getCurrentWeekProgress, calculateWeeklyAllowance, formatWeekRange } from "../utils/weeklyAllowance"
 
 
-const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
+const WeeklySummaryBar = ({ selectedDate, workRecords, jobs, pendingTimes=[] }) => {
   const [isExpanded, setIsExpanded] = useState(false)
   
   // 주휴수당이 활성화된 시급제 직업들만 필터링
@@ -57,7 +58,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
     let weekNeedsReview=false
     
     enabledJobs.forEach(job => {
-      const result = calculateWeeklyAllowance(weeklyRecords, job)
+      const result = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job),pendingTimes,job.id,week.start.format("YYYY-MM-DD"),week.end.format("YYYY-MM-DD"))
       if(result.status==="unknown")hasPending=true
       if (result.totalWorkHours > 0) weekProgress = true
       if (result.hasUnexcusedAbsence) weekUnexcused = true
@@ -81,11 +82,12 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
   }, { totalAmount: 0, eligibleWeeks: 0, totalWeeks: 0, unexcusedWeeks: 0, reviewWeeks:0,pendingWeeks:0 })
 
   // 이번 주 진행률 계산
-  const currentWeekData = enabledJobs.map(job => ({
-    job, progress:getCurrentWeekProgress(workRecords,job)
-  })).filter(({progress}) => progress.monthAttributedTo === currentMonth.month() &&
-    (progress.totalWorkHours > 0 || progress.hasUnexcusedAbsence || progress.needsAttendanceReview || progress.status==="unknown"))
+  const currentWeekData = dayjs().isSame(currentMonth,"month")?enabledJobs.map(job => ({
+    job, progress:pendingWeeklyProgress(getCurrentWeekProgress(workRecords,job),pendingTimes,job.id)
+  })).filter(({progress}) =>
+    (progress.totalWorkHours > 0 || progress.hasUnexcusedAbsence || progress.needsAttendanceReview || progress.status==="unknown")):[]
 
+  if(!summary.totalWeeks&&!currentWeekData.length)return null
   return (
     <div className="ledger-allowance-summary bg-white dark:bg-gray-800 rounded-xl shadow overflow-hidden">
       {/* 🎯 Etos 디자인: 토스 스타일 요약 헤더 (항상 보임) */}
@@ -106,26 +108,26 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="text-lg font-bold text-green-600 dark:text-green-400">
-                  {summary.pendingWeeks>0&&summary.totalAmount===0?"추정 보류":"+"+summary.totalAmount.toLocaleString()+"원"}
+                  {!summary.totalWeeks?"이달 추정 기록 없음":summary.pendingWeeks>0&&summary.totalAmount===0?"추정 보류":summary.totalAmount.toLocaleString()+"원"}
                 </span>
                 {summary.totalWeeks > 0 && (
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    ({summary.eligibleWeeks}/{summary.totalWeeks}주 추정)
+                    ({summary.eligibleWeeks}주 추정)
                   </span>
                 )}
               </div>
               
-              {summary.pendingWeeks>0&&<p className="shift-hint">{summary.pendingWeeks}주 당시 근로조건 또는 출결 근거 미확인. 금액에 포함하지 않았어요.</p>}
+              {summary.pendingWeeks>0&&<p className="shift-hint">{summary.pendingWeeks}주 주휴 추정에 필요한 근무 또는 조건 미확인. 금액에 포함하지 않았어요.</p>}
               {summary.reviewWeeks > 0 && (
                 <p className="text-xs text-orange-600" role="status">기록 충돌이 있는 직업의 주휴 추정액은 합계에서 보류했어요.</p>
               )}
-              {/* 이번 주 진행률 표시 */}
+              {currentWeekData.length>0&&<p className="shift-hint">이번 주 ({dayjs().startOf("isoWeek").format("M/D")} - {dayjs().endOf("isoWeek").format("M/D")}){!dayjs().endOf("isoWeek").isSame(currentMonth,"month")?" / "+dayjs().endOf("isoWeek").format("M월")+" 귀속":""}</p>}
               {currentWeekData.map(({job, progress}) => (
                 <div key={job.id} className="flex items-center gap-2 text-xs">
                   <JobIdentity job={job}/>
                   {progress.needsAttendanceReview ? <span>근무와 결근 기록 확인 필요</span> :
-                   progress.status==="unknown" ? <span>당시 조건 미확인{progress.legacyReferenceAmount>0&&" / 현재 설정 참고 "+progress.legacyReferenceAmount.toLocaleString()+"원"}</span> : progress.hasUnexcusedAbsence ? <span>이번 주 기록상 제외</span> :
-                   <span>이번 주 {progress.progressPercent}% ({progress.totalWorkHours.toFixed(1)}h/{progress.minimumHours}h)</span>}
+                   progress.status==="unknown" ? <span>{progress.pendingTime?"급여 미계산 근무 있음":"당시 조건 미확인"}{progress.legacyReferenceAmount>0&&" / 현재 설정 참고 "+progress.legacyReferenceAmount.toLocaleString()+"원"}</span> : progress.hasUnexcusedAbsence ? <span>이번 주 기록상 제외</span> :
+                   <><span>이번 주 {progress.progressPercent}% ({progress.totalWorkHours.toFixed(1)}h/{progress.minimumHours}h)</span><span>{progress.eligible?progress.allowanceAmount.toLocaleString()+"원":progress.hoursNeeded!=null?progress.hoursNeeded.toFixed(1)+"시간 남음":""}</span></>}
                 </div>
               ))}
             </div>
@@ -153,7 +155,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
           <div className="space-y-3 mt-3">
             {weeks.map((week, index) => {
               // Only render this week's details if its allowance is attributed to the current month
-              if (week.end.month() !== currentMonth.month()) {
+              if (week.end.month() !== currentMonth.month() || (week.isCurrentWeek&&currentWeekData.length)) {
                 return null;
               }
 
@@ -168,7 +170,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
               let pending=false
               
               const jobResults = enabledJobs.map(job => {
-                const result = calculateWeeklyAllowance(weeklyRecords, job)
+                const result = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job),pendingTimes,job.id,week.start.format("YYYY-MM-DD"),week.end.format("YYYY-MM-DD"))
                 
                 if(result.status==="unknown")pending=true
                 if (result.totalWorkHours > 0) hasProgress = true
@@ -189,7 +191,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                     <span className="text-sm">{week.label}</span>
                     <span className="text-xs flex items-center gap-1">
                       <Pause className="w-3 h-3" />
-                      {pending?"당시 조건 미확인":"대기 중"}
+                      {pending?"추정 보류":"대기 중"}
                     </span>
                   </div>
                 )
@@ -257,7 +259,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs }) => {
                             {result.needsAttendanceReview ? (
                               <span className="text-orange-600">근무와 결근 기록 확인 필요</span>
                             ) : result.status==="unknown" ? (
-                              <span className="text-orange-600">당시 조건 미확인{result.legacyReferenceAmount>0&&" / 현재 설정 참고 "+result.legacyReferenceAmount.toLocaleString()+"원"}</span>
+                              <span className="text-orange-600">{result.pendingTime?"급여 미계산 근무 있음":"당시 조건 미확인"}{result.legacyReferenceAmount>0&&" / 현재 설정 참고 "+result.legacyReferenceAmount.toLocaleString()+"원"}</span>
                             ) : result.hasUnexcusedAbsence ? (
                               <span className="text-red-500">기록상 제외</span>
                             ) : result.eligible ? (

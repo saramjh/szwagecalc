@@ -29,7 +29,7 @@ const AppContent = () => {
  const isHourlyRateModalOpen=modal?.userId===userId&&modal?.name==="rate"
  const isJobManagementModalOpen=modal?.userId===userId&&modal?.name==="jobs"
  const setIsHourlyRateModalOpen=useCallback(open=>setModal(open?{userId,name:"rate",prefill:typeof open==="object"?open:null}:null),[userId])
- const setIsJobManagementModalOpen=useCallback(open=>setModal(open?{userId,name:"jobs"}:null),[userId])
+ const setIsJobManagementModalOpen=useCallback(open=>setModal(open?{userId,name:"jobs",prefill:open?.jobId?open:null}:null),[userId])
  const {username,jobs,historyJobs,historyJobsReady,fetchJobs,saveHourlyRate}=useAccountWorkspace(session,showToast)
  const saveRate=async(...args)=>{
   const saved=await saveHourlyRate(...args)
@@ -54,7 +54,7 @@ const AppContent = () => {
     {(!authReady||oauthPending)?<AuthPending oauthPending={oauthPending}/>:!session?<PublicIntro onLogin={handleGoogleLogin} authFailed={authFailed}/>:(
 
 					<>
-                        <CalendarView onWorkspaceStatus={setWorkspaceStatus} key={session.user.id} onOpenJobManagement={() => setIsJobManagementModalOpen(true)} onOpenHourlyRateModal={(prefill) => setIsHourlyRateModalOpen(prefill||true)} rateRevision={rateRevision} session={session} jobs={jobs} historyJobs={historyJobs} historyJobsReady={historyJobsReady} />
+                        <CalendarView onWorkspaceStatus={setWorkspaceStatus} key={session.user.id} onOpenJobManagement={(prefill) => setIsJobManagementModalOpen(prefill||true)} onOpenHourlyRateModal={(prefill) => setIsHourlyRateModalOpen(prefill||true)} rateRevision={rateRevision} onSaveHourlyRate={saveRate} session={session} jobs={jobs} historyJobs={historyJobs} historyJobsReady={historyJobsReady} />
                         <Suspense fallback={null}>
                         <HourlyRateSettingModal key={session.user.id}
 							isOpen={isHourlyRateModalOpen}
@@ -69,7 +69,7 @@ const AppContent = () => {
                         />
                         </Suspense>
                         <Suspense fallback={null}>
-                        <JobManagementModal key={session.user.id} isOpen={isJobManagementModalOpen} onClose={() => setIsJobManagementModalOpen(false)} session={session} jobs={jobs} fetchJobs={fetchJobs} />
+                        <JobManagementModal key={session.user.id} isOpen={isJobManagementModalOpen} prefill={isJobManagementModalOpen?modal?.prefill:null} onClose={() => setIsJobManagementModalOpen(false)} session={session} jobs={jobs} fetchJobs={fetchJobs} />
                         </Suspense>
 					</>
 				)}

@@ -6,7 +6,7 @@ import {useDailyRecords} from "../features/records/useDailyRecords"
 import {deleteRecord,setJobAbsence} from "../features/records/recordRepository"
 import { storedWage } from "../utils/payroll"
 import { absenceHasWorkEvidence, attendanceForJob } from "../utils/weeklyAllowance"
-import React, { useState } from "react"
+import React, { useEffect,useLayoutEffect,useState } from "react"
 import dayjs from "dayjs"
 import {formatShiftDuration as formatDuration} from "../utils/formatDuration"
 import {formatBreakTime} from "../utils/breakTime"
@@ -19,15 +19,18 @@ import { useToast } from "../contexts/ToastContext"
 import { PencilIcon, Trash2Icon, PlusIcon } from "lucide-react"
 import {JobIdentity} from "./JobIdentity"
 
-const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, historyJobs=jobs }) => {
+const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, historyJobs=jobs,pendingTimes=[],onPendingReview,onRevisePending,noviceProps={} }) => {
 	const showConfirm = useConfirm()
 	const showToast = useToast()
 	const {dailyRecords}=useDailyRecords(session?.user?.id,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen)
 
 	const [isDailyRecordModalOpen, setIsDailyRecordModalOpen] = useState(false)
-	const [selectedRecordForEdit, setSelectedRecordForEdit] = useState(null) // 편집할 기록
+	const [pendingEdit,setPendingEdit]=useState(null),[pendingError,setPendingError]=useState("")
+ const [selectedRecordForEdit, setSelectedRecordForEdit] = useState(null) // 편집할 기록
 
  const {showModal,animateModal}=useDialogPresence(isOpen)
+ useEffect(()=>{setPendingEdit(null);setPendingError("")},[isOpen,selectedDate])
+ useLayoutEffect(()=>{if(!isOpen||!session?.user?.id)return;const owner="sigub-fairy-fsm-v1:"+session.user.id+":account";window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"day-list",blocked:true}}));return()=>window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"day-list",blocked:false}}))},[isOpen,session?.user?.id])
 
 	const handleAddRecord = () => {
 		setSelectedRecordForEdit(null) // 새 기록 추가 모드
@@ -123,12 +126,13 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 
 					{/* 근무 기록 목록 */}
 					<div className="day-record-rows space-y-6">
-						{dailyRecords.length === 0 ? (
+						{pendingTimes.map(r=><div key={r.id} className="day-record-row" data-pending-record={r.id}><div className="ledger-value-row"><JobIdentity job={jobs.find(j=>j.id===r.job_id)||{job_name:"직업 미지정"}}/><strong>급여 미계산</strong></div><p>{r.start.slice(0,5)} - {r.end.slice(0,5)}</p>{pendingEdit?.id===r.id?<form onSubmit={async e=>{e.preventDefault();const err=await onRevisePending?.(r,{start:pendingEdit.start,end:pendingEdit.end});if(err)setPendingError(err);else{setPendingEdit(null);setPendingError("")}}}><label className="payroll-field">출근<input required type="time" value={pendingEdit.start} onChange={e=>setPendingEdit(v=>({...v,start:e.target.value}))}/></label><label className="payroll-field">퇴근<input required type="time" value={pendingEdit.end} onChange={e=>setPendingEdit(v=>({...v,end:e.target.value}))}/></label>{pendingError&&<p role="alert">{pendingError}</p>}<div className="ledger-dialog-actions"><button type="button" className="sigub-secondary" onClick={()=>setPendingEdit(null)}>취소</button><button className="sigub-primary" type="submit">시간 수정 저장</button></div></form>:<div className="ledger-dialog-actions"><button type="button" className="ledger-control" onClick={()=>onPendingReview?.(r)}>급여 확인</button><button type="button" className="ledger-icon-action" aria-label="미계산 근무 수정" onClick={()=>{setPendingEdit({...r});setPendingError("")}}><PencilIcon size={16}/></button><button type="button" className="ledger-icon-action ledger-danger" aria-label="미계산 근무 삭제" onClick={()=>showConfirm("이 근무시간 기록을 삭제할까요?",async()=>{const error=await onRevisePending?.(r,null);if(error)showToast(error,"error")})}><Trash2Icon size={16}/></button></div>}</div>)}
+                        {dailyRecords.length === 0 ? (!pendingTimes.length&&(
 							<div className="text-center py-12">
 								<p className="text-medium-gray dark:text-light-gray text-lg">기록된 근무가 없습니다.</p>
 								<p className="text-sm text-medium-gray dark:text-light-gray mt-2">근무 추가로 기록을 남길 수 있습니다.</p>
 							</div>
-						) : (
+						)) : (
 							dailyRecords.map((record) => (
 								<div key={record.id} className="day-record-row bg-gray-50 dark:bg-gray-800/50 rounded-xl p-5 border border-gray-200 dark:border-gray-700 hover:shadow-md transition-all duration-200">
 									<div className="flex justify-between items-start mb-3">
@@ -210,7 +214,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 				const {conflictDates} = attendanceForJob(dailyRecords, job.id)
 				const attendanceConflict = conflictDates.size > 0
 				const protectedAbsence = dailyRecords.some(record => record.job_id === job.id && absenceHasWorkEvidence(record))
-				const hasNormalRecord = dailyRecords.some(record =>
+				const hasNormalRecord = pendingTimes.some(r=>r.job_id===job.id)||dailyRecords.some(record =>
 					record.job_id === job.id && !record.is_unexcused_absence && !record.income_only &&
 						(record.start_time || record.end_time)
 				)
@@ -290,6 +294,8 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 			</div>
 			{isDailyRecordModalOpen && (
 				<DailyRecordModal
+                    {...noviceProps}
+                    prefill={!selectedRecordForEdit&&noviceProps.noviceBeginner?{jobId:jobs[0]?.id,start:"",end:"",wageType:"hourly"}:undefined}
 					selectedDate={selectedDate}
 					isOpen={isDailyRecordModalOpen}
 					onClose={handleDailyRecordModalClose}

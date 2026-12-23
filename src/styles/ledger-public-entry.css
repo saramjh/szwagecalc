@@ -5,7 +5,7 @@ html[data-refinement=v03] .public-pitch h1{font-weight:700;letter-spacing:-.035e
 html[data-refinement=v03] .public-actions{gap:var(--space-related);margin-top:var(--space-item)}
 html[data-refinement=v03] .public-benefits>div{padding:var(--space-group) 0;gap:var(--space-item)}
 html[data-refinement=v03] .public-live-demo{border-radius:var(--radius-panel)}
-html[data-refinement=v03] .demo-chrome,.demo-caption{padding:var(--space-related) var(--space-group);gap:var(--space-related)}
+html[data-refinement=v03] .demo-chrome,html[data-refinement=v03] .demo-caption{padding:var(--space-related) var(--space-group);gap:var(--space-related)}
 @media(max-width:1000px){
  html[data-refinement=v03] .v02-workspace{grid-template-columns:var(--workspace-rail) minmax(0,1fr)}
  html[data-refinement=v03] .visual-split{grid-template-columns:minmax(0,1fr)}

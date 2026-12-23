@@ -1,3 +1,4 @@
+import {formatDurationMinutes} from "../utils/formatDuration"
 import {analyzeRecords,isAnalyticsAbsence} from "../utils/statistics"
 import {buildAnalyticsExportRows} from "../features/reports/analyticsExportModel"
 import {useAnalyticsReport} from "../features/reports/useAnalyticsReport"
@@ -8,17 +9,20 @@ import PaymentAnalytics from "../features/payroll/PaymentAnalytics"
 import {paymentRows} from "../features/payroll/paymentModel"
 import {wageReceiptsEnabled,wageReceiptRows,wageBalanceRows} from "../features/payroll/wageReceiptModel"
 import AnalyticsVisuals from "../features/reports/AnalyticsVisuals"
-import React, { useState } from "react"
+import React, { useEffect,useState } from "react"
 import { Download, TrendingUp, DollarSign, Calendar, BarChart3, Target, Share2 } from "lucide-react"
 import { useToast } from "../contexts/ToastContext"
 
-const AnalyticsModal = ({ isOpen, onClose, session, jobs=[],historyJobsReady=true }) => {
+const AnalyticsModal = ({ novicePending,noviceInsightsSelected,noviceRestoreInsight,noviceRights,isOpen, onClose, session, jobs=[],historyJobsReady=true }) => {
 	const showToast = useToast()
  const [selectedTab,setSelectedTab]=useState("overview")
+ useEffect(()=>{if(isOpen&&noviceRestoreInsight)setSelectedTab("insights")},[isOpen,noviceRestoreInsight])
+
  const [shareOpen,setShareOpen]=useState(false)
  const {selectedPeriod,setSelectedPeriod,customOpen,setCustomOpen,draft,setDraft,custom,draftError,today,periodLabel,activeBounds,openCustom,applyCustom,ready,failed,loaded,setRefresh,bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}=useAnalyticsReport(isOpen,session)
 
 
+ const pendingTimes=novicePending?.({month:activeBounds.end.slice(0,7),jobId:"all",range:activeBounds})||[]
  const exportReport = () => {
    if (!ready||(wageReceiptsEnabled&&!historyJobsReady)) return
    try {
@@ -83,7 +87,7 @@ const AnalyticsModal = ({ isOpen, onClose, session, jobs=[],historyJobsReady=tru
 								<button
 									key={tab.key}
                                     aria-label={tab.key==="productivity"?"근무 패턴":tab.key==="insights"?"인사이트":undefined}
-									onClick={() => setSelectedTab(tab.key)} aria-pressed={selectedTab===tab.key}
+									onClick={() => {setSelectedTab(tab.key);if(tab.key==="insights")noviceInsightsSelected?.()}} aria-pressed={selectedTab===tab.key}
 									className={`flex items-center space-x-1 sm:space-x-2 px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 ${
 										selectedTab === tab.key
 											? 'bg-mint-green text-white'
@@ -109,7 +113,9 @@ const AnalyticsModal = ({ isOpen, onClose, session, jobs=[],historyJobsReady=tru
                       {(overallStats.missingWages>0||overallStats.missingDurations>0)&&<p role="alert" className="visual-note">일부 기록의 임금 또는 시간이 누락되어 확인 가능한 값만 집계했습니다.</p>}
                       {overallStats.absences>0&&<p className="visual-note">근무 통계에서 결근 {overallStats.absences}건을 제외했습니다.</p>}
                       {overallStats.conflictingAbsences>0&&<p role="alert" className="visual-note">결근 표시와 근무시간 또는 임금이 함께 저장된 기록 {overallStats.conflictingAbsences}건은 통계에서 제외했습니다. 원본 기록에서 확인해 주세요.</p>}
-                      <AnalyticsVisuals tab={selectedTab} stats={{bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}} records={loaded.records} onSelect={setSelectedTab} onCalendar={onClose}/>
+                      {selectedTab==="insights"&&noviceRights?.({month:activeBounds.end.slice(0,7),jobId:"all",range:activeBounds})}
+                      {pendingTimes.length>0&&<p className="novice-pending-ledger" role="status">급여 미계산 {pendingTimes.length}건, {formatDurationMinutes(pendingTimes.reduce((a,r)=>a+r.minutes,0))}. 출퇴근 기록은 남아 있고 급여 통계에는 포함하지 않았어요.</p>}
+                      <AnalyticsVisuals pendingCount={pendingTimes.length} tab={selectedTab} stats={{bounds,overallStats,monthlyTrends,jobAnalytics,weekdayAnalysis,incomeAnalysis,productivityAnalysis}} records={loaded.records} onSelect={setSelectedTab} onCalendar={onClose}/>
                       {selectedTab==="income"&&wageReceiptsEnabled&&!historyJobsReady&&<p role="status">직업 이력을 불러오는 중이거나 확인할 수 없어요.</p>}
                       {selectedTab==="income"&&(!wageReceiptsEnabled||historyJobsReady)&&<><PaymentAnalytics jobs={jobs} records={loaded.records.filter(r=>!isAnalyticsAbsence(r)&&r.date>=bounds.start&&r.date<=bounds.end)} bounds={bounds} gross={overallStats.totalIncome}/><AdditionalReceiptSummary userId={session?.user?.id} bounds={bounds} records={loaded.records} jobs={jobs}/></>}
                       {shareOpen&&overallStats.totalRecords>0&&<WorkShareCard stats={analyzeRecords(loaded.records.filter(r=>!r.income_only),bounds,today)} onClose={()=>setShareOpen(false)}/>}

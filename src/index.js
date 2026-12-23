@@ -52,5 +52,5 @@ delete document.documentElement.dataset.sigubBoot;
 
 // Preserve explicit activation and never offer an update inside an editor.
 if (process.env.NODE_ENV === 'production' && !FIXTURE_BUILD) {
-  serviceWorkerRegistration.register({onUpdate:offerPwaUpdate})
+  if(process.env.REACT_APP_SIGUB_NOVICE_PREVIEW!=="1")serviceWorkerRegistration.register({onUpdate:offerPwaUpdate})
 }

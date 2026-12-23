@@ -7,6 +7,10 @@ export function dailyFeaturedArticle(articles,now=new Date()){
  const epoch=Math.floor(Date.UTC(2026,11,5)/86400000)
  return pool[((day-epoch)%pool.length+pool.length)%pool.length]
 }
+export function seasonalMinimumWageArticle(articles,now=new Date()){
+ const day=new Date(now.getTime()+9*3600000).toISOString().slice(0,10)
+ return day>="2026-12-01"&&day<="2027-02-28"?articles.find(t=>t.id==="minimum-wage")||null:null
+}
 export function featuredOrder(articles,featured){
  return featured?[featured,...articles.filter(t=>t.id!==featured.id)]:articles
 }

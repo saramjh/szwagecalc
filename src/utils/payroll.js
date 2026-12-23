@@ -17,11 +17,7 @@ export function calculateHourlyWage(start, end, job, rate, meal = 0) {
   return Math.round((payableMinutes * amount) / 60) + allowance
 }
 
-const MINIMUM_WAGE = {2025: 10030, 2026: 10320, 2027: 10700}
-export function minimumWageForDate(date) {
-  const year = typeof date === "string" ? Number(date.slice(0, 4)) : NaN
-  return MINIMUM_WAGE[year] ?? null
-}
+export {MINIMUM_WAGE,minimumWageForDate,minimumWage2027Notice} from "./minimumWage"
 
 export function hasUnchangedWageInputs(record, {jobId, date, start, end, wageType, fixedDailyWage}) {
   if (!record || record.job_id !== jobId || record.date !== date ||

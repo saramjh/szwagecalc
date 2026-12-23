@@ -45,7 +45,7 @@ export function useAccountWorkspace(session,showToast){
 
   useEffect(()=>{if(!userId)return;window.addEventListener("sigub-payments-changed",fetchJobs);return()=>window.removeEventListener("sigub-payments-changed",fetchJobs)},[userId,fetchJobs])
 
-  const saveHourlyRate=async(jobId,newRate,effectiveDate)=>{
+  const saveHourlyRate=async(jobId,newRate,effectiveDate,{quiet=false}={})=>{
     const token=scope.current
     if(!userId||!token||token.userId!==userId||!jobId||!effectiveDate||!Number.isFinite(Number(newRate))||Number(newRate)<=0){
       showToast("시급과 적용일을 확인해주세요.","error")
@@ -55,7 +55,7 @@ export function useAccountWorkspace(session,showToast){
     try{
       await updateHourlyRate(supabase,userId,jobId,newRate,effectiveDate)
       if(!isCurrent())return false
-      showToast("시급을 저장했어요","success")
+      if(!quiet)showToast("시급을 저장했어요","success")
       fetchJobs()
       window.dispatchEvent(new Event("work-records-changed"))
       return true

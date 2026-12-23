@@ -13,7 +13,7 @@ import {reviewSavedContexts} from "../payroll/priorWorkContext"
 
 const EMPTY_RATES=new Map()
 
-export function useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsReady=true}){
+export function useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsReady=true,novicePending}){
 	const [monthlyRecords, setMonthlyRecords] = useState([])
  const requestSequence=useRef(0)
  const invalidateReportRequest=useCallback(()=>{requestSequence.current++},[])
@@ -35,7 +35,8 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsR
   const reportKey=JSON.stringify([userId,month,revision,refresh])
   const ready=!!userId&&loadedKey===reportKey&&historyJobsReady
   const allMonthRecords=useMemo(()=>ready?monthlyRecords.filter(record=>record.date.slice(0,7)===month):[],[ready,monthlyRecords,month])
-  const allWeeklyAllowance=useMemo(()=>calculateMonthlyWeeklyAllowance(ready?monthlyRecords:[],jobs,selectedMonth),[ready,monthlyRecords,jobs,selectedMonth])
+  const adjacentPending =useMemo(()=>novicePending?.({jobId:"all",range:{start:dayjs(selectedMonth).startOf("month").subtract(8,"day").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").add(8,"day").format("YYYY-MM-DD")}})||[],[novicePending,selectedMonth])
+  const allWeeklyAllowance=useMemo(()=>calculateMonthlyWeeklyAllowance(ready?monthlyRecords:[],jobs,selectedMonth,adjacentPending),[ready,monthlyRecords,jobs,selectedMonth,adjacentPending])
   const receiptResult=useAdditionalReceipts({userId,start:month+"-01",end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD"),jobId:"all",enabled:isOpen&&premiumPersistenceEnabled})
   const visibleJobs=useMemo(()=>monthlyReportJobs(jobs,month,allMonthRecords,allWeeklyAllowance,receiptResult,wageReceiptsEnabled),[jobs,month,allMonthRecords,allWeeklyAllowance,receiptResult])
   const selectedJobFilterId=visibleJobs.some(j=>j.id===requestedJobFilterId)?requestedJobFilterId:"all"
@@ -87,7 +88,7 @@ export function useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsR
     return()=>{active=false}
   },[monthlyRecords,userId,loadedKey,reportKey,isOpen])
 
-  const weeklyAllowanceSummary=useMemo(()=>selectedJobFilterId==="all"?allWeeklyAllowance:calculateMonthlyWeeklyAllowance(ready?selectedRecords:[],jobs,selectedMonth),[selectedJobFilterId,allWeeklyAllowance,ready,selectedRecords,jobs,selectedMonth])
+  const weeklyAllowanceSummary=useMemo(()=>selectedJobFilterId==="all"?allWeeklyAllowance:calculateMonthlyWeeklyAllowance(ready?selectedRecords:[],jobs,selectedMonth,adjacentPending.filter(r=>r.job_id===selectedJobFilterId)),[selectedJobFilterId,allWeeklyAllowance,ready,selectedRecords,jobs,selectedMonth,adjacentPending])
 
  const jobBreakdowns=useMemo(()=>summarizeBreakDeductions(recordsForSelectedMonth,hourlyRatesMap),[recordsForSelectedMonth,hourlyRatesMap])
  const contextReviews=useMemo(()=>premiumPersistenceEnabled&&loadedKey===reportKey?reviewSavedContexts(recordsForSelectedMonth,selectedRecords,jobs):new Map(),[recordsForSelectedMonth,selectedRecords,jobs,loadedKey,reportKey])

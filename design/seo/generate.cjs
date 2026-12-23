@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||pat
 assert(fs.existsSync(path.join(out,'index.html')),'Build React first');
 const calculatorRoot=path.join(root,"src/features/calculator")+path.sep;
 const rightsRoot=path.join(root,'src/features/rights')+path.sep, original=Module._extensions['.js'];
-Module._extensions['.js']=(m,f)=>(f.startsWith(rightsRoot)||f.startsWith(calculatorRoot)||f===path.join(root,"src/components/WorkspaceFrame.js"))?m._compile(babel.transformSync(fs.readFileSync(f,'utf8'),{filename:f,babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx','@babel/plugin-transform-modules-commonjs']}).code,f):original(m,f);
+Module._extensions['.js']=(m,f)=>(f.startsWith(rightsRoot)||f.startsWith(calculatorRoot)||f===path.join(root,"src/components/WorkspaceFrame.js")||f===path.join(root,"src/utils/minimumWage.js"))?m._compile(babel.transformSync(fs.readFileSync(f,'utf8'),{filename:f,babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx','@babel/plugin-transform-modules-commonjs']}).code,f):original(m,f);
 const {rightsTips}=require(path.join(rightsRoot,'rightsTips.js'));
 const {RightsIndex,RightsArticle}=require(path.join(rightsRoot,'RightsEditorial.js'));
 const {dailyFeaturedArticle}=require(path.join(rightsRoot,'rightsFeatured.js'));

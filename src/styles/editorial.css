@@ -208,3 +208,12 @@ html[data-refinement=v03] .public-community-gate .editorial-masthead{width:100%}
 html[data-refinement=v03] .rights-reading-page>article,
 html[data-refinement=v03] .rights-reading-page>.rights-breadcrumb{width:100%;max-width:none;min-width:0;margin-inline:0!important;box-sizing:border-box}
 html[data-refinement=v03] .rights-reading-page>article{overflow-wrap:anywhere}
+
+html[data-refinement=v03] .editorial-v2 .editorial-chapter.editorial-wage-comparison {grid-template-columns:minmax(0,1fr)}
+html[data-refinement=v03] .editorial-v2 .editorial-wage-comparison>div {min-width:0;width:100%}
+html[data-refinement=v03] .editorial-wage-history li>span:first-child,html[data-refinement=v03] .editorial-wage-history strong {white-space:nowrap}
+html[data-refinement=v03] .editorial-wage-history {list-style:none;margin:16px 0;padding:0;display:grid;gap:8px;min-width:0;font-variant-numeric:tabular-nums}
+html[data-refinement=v03] .editorial-wage-history li {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:var(--type-label)}
+html[data-refinement=v03] .editorial-wage-history strong {font-weight:650;text-align:right;min-width:5rem}
+html[data-refinement=v03] .wage-history-track {height:10px;background:var(--tint);border-radius:2px;overflow:hidden}
+html[data-refinement=v03] .wage-history-track>span {height:100%;display:block;background:var(--accent);border-radius:2px}

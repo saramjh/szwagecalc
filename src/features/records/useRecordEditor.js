@@ -1,3 +1,4 @@
+import {SERVER_NOVICE_ENABLED} from "../onboarding/noviceServer"
 import {CONDITION_HISTORY_ENABLED,combineDatedJob} from "../jobs/jobConditionHistory"
 import {useJobCondition} from "../jobs/useJobCondition"
 import {captureWeeklyPolicy} from "../../utils/weeklyPolicyEvidence"
@@ -22,7 +23,7 @@ import {supabase} from "../../supabaseClient"
 import {useToast} from "../../contexts/ToastContext"
 import {useConfirm} from "../../contexts/ConfirmContext"
 
-export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,recordToEdit,prefill,onSaved,strictClock}){
+export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,recordToEdit,prefill,onSaved,strictClock,noviceBeginner=false,noviceRestFor,noviceWeeklyFor,noviceRestChoice,noviceRestActualMinutes=null,novicePendingOverlap,rateRevision=0}){
 	const showToast = useToast()
 	const showConfirm = useConfirm()
 
@@ -129,7 +130,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 	}, [isOpen, resetForm])
 
  const [commitRateRevision,setCommitRateRevision]=useState(0)
- const {rateKey,rateStatus,hourlyRateForDate}=useRecordRate(session?.user?.id,selectedJobId,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen,commitRateRevision)
+ const {rateKey,rateStatus,hourlyRateForDate}=useRecordRate(session?.user?.id,selectedJobId,selectedDate?dayjs(selectedDate).format("YYYY-MM-DD"):null,isOpen,rateRevision+":"+commitRateRevision)
 
 	// 현재 선택된 직업 정보 메모이제이션
 	const currentJob = useMemo(() => {
@@ -171,7 +172,10 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const shiftLength=getShiftDurationMinutes(startTime,endTime)
  const restInvalid=restValue!==null&&(!Number.isSafeInteger(restValue)||restValue<0||restValue>=shiftLength)
  const importedRest=!!prefill?.calculatorDraft&&!premiumPersistenceEnabled&&restValue!==null&&wageType==="hourly"
- const calculationJob=useMemo(()=>restValue===null||restInvalid||(!premiumPersistenceEnabled&&!importedRest)?baseJob:{...baseJob,break_time_enabled:true,...(importedRest?{break_time_paid:false}:{}),break_time_policies:[{minHours:0,maxHours:24,breakMinutes:restValue}]},[baseJob,restValue,restInvalid,importedRest])
+ const contractRest=noviceBeginner?noviceRestFor?.(recordDate,selectedJobId,shiftLength):null
+ const confirmedNoviceRest=noviceBeginner?(noviceRestChoice==="no-deduction"?0:noviceRestChoice==="contract"&&contractRest?contractRest.minutes:noviceRestChoice==="actual"&&Number.isSafeInteger(noviceRestActualMinutes)&&noviceRestActualMinutes>0&&noviceRestActualMinutes<shiftLength?noviceRestActualMinutes:null):null
+ const calculationJobBase=useMemo(()=>restValue===null||restInvalid||(!premiumPersistenceEnabled&&!importedRest)?baseJob:{...baseJob,break_time_enabled:true,...(importedRest?{break_time_paid:false}:{}),break_time_policies:[{minHours:0,maxHours:24,breakMinutes:restValue}]},[baseJob,restValue,restInvalid,importedRest])
+ const calculationJob=useMemo(()=>noviceBeginner&&confirmedNoviceRest!==null?{...calculationJobBase,break_time_enabled:true,break_time_paid:false,break_time_policies:[{minHours:0,maxHours:24,breakMinutes:confirmedNoviceRest}]}:calculationJobBase,[calculationJobBase,noviceBeginner,confirmedNoviceRest])
  const inspection=usePriorWorkContext({userId:session?.user?.id,jobId:selectedJobId,date:recordDate,start:startTime,end:endTime,history:currentJob?.premium_policy_history,defaults,editingId:recordId,holidayFact,agreedMinutes,enabled:isOpen&&premiumPersistenceEnabled&&!incomeOnly})
 	const effectiveStart = recordToEdit && (recordToEdit.start_time || "").slice(0,5)===startTime ? recordToEdit.start_time:startTime
 	const effectiveEnd = recordToEdit && (recordToEdit.end_time || "").slice(0,5)===endTime ? recordToEdit.end_time:endTime
@@ -185,6 +189,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 
  const {dailyWage:baseDailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice}=previewRecord({wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,mealAllowance:effectiveMeal,fixedDailyWage,preserveWage,preservedWage,recordId,recordToEdit})
  const wagePreviewBlocked = !incomeOnly && !preserveWage && shiftLength>0 && (
+   noviceBeginner&&confirmedNoviceRest===null ? "휴게 차감 여부를 확인하면 급여를 계산해요. 시간만 먼저 저장할 수 있어요." :
    conditionBlocked ? (condition.status==="loading"?"해당 날짜 근로조건 확인 중":"해당 날짜 근로조건이 미확인입니다. 적용 시작일과 실제 조건을 확인해 주세요.") :
    !getShiftBreakForCalculation(shiftLength,calculationJob) ? "휴게시간 규칙을 확인해 주세요." :
    wageType==="hourly"&&!(appliedRate>0) ? "이 날짜에 적용할 시급을 확인해 주세요." :
@@ -224,6 +229,10 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 			return
 		}
 
+        if(noviceBeginner){
+            if(confirmedNoviceRest===null){showToast("휴게 차감 여부를 확인하거나 시간만 저장하세요.","error");return}
+            if(novicePendingOverlap?.({date:recordDate,start:startTime,end:endTime,jobId:selectedJobId})){showToast("이미 시간만 저장한 근무와 겹쳐요.","error");return}
+        }
 		// 급여 방식별 유효성 검사
 		if (!incomeOnly&&wageType === "hourly") {
 			// 시급제 유효성 검사
@@ -277,10 +286,14 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
         if(usingConditionHistory&&!preserveWage&&restValue!==null){showToast("기록별 휴게 변경은 조건 이력에서 먼저 확인해 주세요.","error");return}
         const active=condition.value
         const conditionRef=existingWageBasis?existingCalculation.condition_history:active?{version:1,revision:active.revision,effective_date:active.effective_date}:null
-        const weeklyPolicy=active?{version:1,source:"effective_job_revision",revision:active.revision,effective_date:active.effective_date,enabled:active.weekly_enabled,minimum_hours:active.weekly_min_hours}:captureWeeklyPolicy({recordToEdit,job:currentJob,recordDate,today:dayjs().format("YYYY-MM-DD")})
+        const weeklyPolicy=noviceBeginner?noviceWeeklyFor?.(recordDate,selectedJobId)||null:active?{version:1,source:"effective_job_revision",revision:active.revision,effective_date:active.effective_date,enabled:active.weekly_enabled,minimum_hours:active.weekly_min_hours}:captureWeeklyPolicy({recordToEdit,job:currentJob,recordDate,today:dayjs().format("YYYY-MM-DD")})
         const result=buildRecord({weeklyPolicy,conditionRef,userId:session.user.id,selectedJobId,recordDate,mealAllowance:effectiveMeal,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs,...(premiumPersistenceEnabled?{additionalPayments:normalizedPayments,incomeOnly,premiumReview}:{})})
         if(result.error){showToast(result.error,"error");return}
         const newRecord=result.record
+        if(noviceBeginner&&newRecord.calculation_snapshot){
+            if(SERVER_NOVICE_ENABLED&&wageType==="hourly")newRecord.calculation_snapshot.confirmed_payroll_deduction={version:1,source:"user_confirmed_for_this_record",minutes:confirmedNoviceRest}
+            else newRecord.calculation_snapshot.preview_contract_break={scope:noviceRestChoice,contract_effective_date:noviceRestChoice==="contract"?contractRest?.effective??null:null,confirmed_payroll_deduction_minutes:confirmedNoviceRest}
+        }
         if(newRecord.calculation_snapshot&&restValue!==null&&premiumPersistenceEnabled)newRecord.calculation_snapshot.observed_break_minutes=restValue
 
 		saving.current=true
@@ -308,7 +321,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 
             // Broadcast change for screens not subscribed or throttled
             try { window.dispatchEvent(new Event('sigub-badge-record-saved')); window.dispatchEvent(new Event('work-records-changed')) } catch (_) {}
-            onSaved?.()
+            onSaved?.(newRecord)
             onClose()
             resetForm()
 		} catch (error) {
@@ -354,5 +367,5 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 	}
 
 
- return {contextReview,overlappingShift,checkingPrior,additionalPayments,setAdditionalPayments:changeAdditionalPayments,presetReview,reloadPaymentPresets,incomeOnly,setIncomeOnly,restOverride,setRestOverride,breakRows,setBreakRows,holidayFact,setHolidayFact,agreedMinutes,setAgreedMinutes,policy,auto,savedPremium,restInvalid,recheckPremium,setRecheckPremium,startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,currentJob,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,wagePreviewBlocked,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium:premiumResult,needsPremiumReview,isSaving,handleSave,handleDelete}
+ return {rateStatus,refreshRate:()=>setCommitRateRevision(v=>v+1),contractRest,confirmedNoviceRest,contextReview,overlappingShift,checkingPrior,additionalPayments,setAdditionalPayments:changeAdditionalPayments,presetReview,reloadPaymentPresets,incomeOnly,setIncomeOnly,restOverride,setRestOverride,breakRows,setBreakRows,holidayFact,setHolidayFact,agreedMinutes,setAgreedMinutes,policy,auto,savedPremium,restInvalid,recheckPremium,setRecheckPremium,startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,currentJob,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,wagePreviewBlocked,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium:premiumResult,needsPremiumReview,isSaving,handleSave,handleDelete}
 }

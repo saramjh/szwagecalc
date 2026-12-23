@@ -1,9 +1,12 @@
+import {useEffect,useLayoutEffect,useState} from "react"
+import {useToast} from "../contexts/ToastContext"
 import {recordEditorJobs} from "../features/records/recordEditorJobs"
 import {useRecordEditor} from "../features/records/useRecordEditor"
 import {useDialogPresence} from "./hooks/useDialogPresence"
 import {JobChoice,JobIdentity} from "./JobIdentity"
 import {formatDurationMinutes} from "../utils/formatDuration"
 import ClockInput from "./ClockInput"
+import InlineKnownRate from "../features/onboarding/InlineKnownRate"
 import AutomaticPremiumFields from "../features/payroll/AutomaticPremiumFields"
 import AdditionalPaymentFields from "../features/payroll/AdditionalPaymentFields"
 import {paymentTotals,normalizeAdditionalPayments} from "../features/payroll/additionalPayments"
@@ -18,11 +21,22 @@ import "react-datepicker/dist/react-datepicker.css"
 import { getJobChipStyle } from "../constants/JobColors"
 import { formatBreakTime } from "../utils/breakTime"
 
-const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs:activeJobs, historyJobs=activeJobs, recordToEdit, size = "medium", prefill, onSaved }) => {
+const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs:activeJobs, historyJobs=activeJobs, recordToEdit, size = "medium", prefill, onSaved, onRecordTimeOnly, guideInRecord, noviceBeginner=false, noviceRestFor, noviceWeeklyFor, novicePendingOverlap, noviceTimeSave, onSaveHourlyRate, rateRevision=0 }) => {
  const jobs=React.useMemo(()=>recordEditorJobs(activeJobs,historyJobs,recordToEdit),[activeJobs,historyJobs,recordToEdit])
  const {showModal,animateModal}=useDialogPresence(isOpen)
- const {contextReview,overlappingShift,checkingPrior,additionalPayments,setAdditionalPayments,presetReview,reloadPaymentPresets,incomeOnly,setIncomeOnly,restOverride,setRestOverride,breakRows,setBreakRows,holidayFact,setHolidayFact,agreedMinutes,setAgreedMinutes,policy,auto,restInvalid,recheckPremium,setRecheckPremium,startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,wagePreviewBlocked,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium,savedPremium,needsPremiumReview,isSaving,handleSave,handleDelete}=useRecordEditor({selectedDate,isOpen,onClose,session,jobs,recordToEdit,prefill,onSaved,strictClock:document.documentElement.dataset.refinement==="v03"})
+ useLayoutEffect(()=>{if(!isOpen||!session?.user?.id)return;const owner="sigub-fairy-fsm-v1:"+session.user.id+":account";window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"record-modal",blocked:true}}));return()=>window.dispatchEvent(new CustomEvent("sigub-guide-toast-block",{detail:{owner,source:"record-modal",blocked:false}}))},[isOpen,session?.user?.id])
+ const [noviceRestChoice,setNoviceRestChoice]=useState("")
+ const [restMinutes,setRestMinutes]=useState(""),[restMinutesConfirmed,setRestMinutesConfirmed]=useState(null)
+ const [rateFormOpen,setRateFormOpen]=useState(false),[inlineRateBusy,setInlineRateBusy]=useState(false)
+ const showToast=useToast()
+ const [timeOnlyBusy,setTimeOnlyBusy]=useState(false)
+ const [timeOnlyError,setTimeOnlyError]=useState("")
+ const [guideConfirmed,setGuideConfirmed]=useState({start:null,end:null})
+ const isNoviceRecord=noviceBeginner&&!recordToEdit
+ const {rateStatus,refreshRate,contractRest,confirmedNoviceRest,contextReview,overlappingShift,checkingPrior,additionalPayments,setAdditionalPayments,presetReview,reloadPaymentPresets,incomeOnly,setIncomeOnly,restOverride,setRestOverride,breakRows,setBreakRows,holidayFact,setHolidayFact,agreedMinutes,setAgreedMinutes,policy,auto,restInvalid,recheckPremium,setRecheckPremium,startTime,setStartTime,endTime,setEndTime,mealAllowance,setMealAllowance,notes,setNotes,recordId,selectedJobId,setSelectedJobId,wageType,setWageType,fixedDailyWage,setFixedDailyWage,resetForm,recordDate,existingCalculation,lockedHourly,appliedRate,preserveWage,legalMinimum,imported,importConfirmed,setImportConfirmed,dailyWage,wagePreviewBlocked,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice,appliedPremium,savedPremium,needsPremiumReview,isSaving,handleSave,handleDelete}=useRecordEditor({selectedDate,isOpen,onClose,session,jobs,recordToEdit,prefill,onSaved,noviceBeginner:isNoviceRecord,noviceRestFor,noviceWeeklyFor,noviceRestChoice,noviceRestActualMinutes:restMinutesConfirmed,novicePendingOverlap,rateRevision,strictClock:document.documentElement.dataset.refinement==="v03"})
 
+    useEffect(()=>{setNoviceRestChoice("");setTimeOnlyError("");setGuideConfirmed({start:null,end:null});setRestMinutes("");setRestMinutesConfirmed(null);setRateFormOpen(false);setInlineRateBusy(false)},[recordDate,selectedJobId,isOpen])
+    useEffect(()=>{if(appliedRate>0)setRateFormOpen(false)},[appliedRate])
     if (!showModal) return null
     const hasImportedBreak=!!imported&&!premiumPersistenceEnabled&&imported.version===1&&wageType==="hourly"
     const importBlocked=!!imported&&(!importConfirmed||(hasImportedBreak&&restInvalid))
@@ -41,18 +55,51 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs:activeJ
         full: "max-w-full",
     }[size]
 
+    async function savePending(){
+      if(timeOnlyBusy||inlineRateBusy||!startTime||!endTime)return
+      setTimeOnlyBusy(true);setTimeOnlyError("")
+      try{
+        const error=await noviceTimeSave?.({date:recordDate,start:startTime,end:endTime,jobId:selectedJobId})
+        if(error)setTimeOnlyError(error);else {onClose();if(!guideInRecord)showToast("근무시간을 저장했어요.","success")}
+      }catch{setTimeOnlyError("근무시간을 저장하지 못했어요. 다시 시도해 주세요.")}
+      finally{setTimeOnlyBusy(false)}
+    }
     if(document.documentElement.dataset.refinement==="v03"){
       const duration=getShiftDurationMinutes(startTime,endTime)
       const validDuration=Number.isFinite(duration)&&duration>0
+      const needOnlyTime=isNoviceRecord&&(confirmedNoviceRest===null||!!wagePreviewBlocked)
       const currentJob=jobs.find(j=>j.id===selectedJobId)
+      const guidedEditor=guideInRecord&&isNoviceRecord&&!incomeOnly
+      const startConfirmed=Boolean(parseHHmm(startTime)&&guideConfirmed.start===startTime)
+      const endConfirmed=Boolean(parseHHmm(endTime)&&guideConfirmed.end===endTime)
+      const guideReady=guidedEditor&&validDuration&&startConfirmed&&endConfirmed
+      const timeStage=startConfirmed?"end":"start"
+      const changeGuideClock=(field,setter,value)=>{if(guidedEditor)setGuideConfirmed(prev=>({...prev,[field]:null}));setter(value)}
+      const confirmGuideClock=(field,value)=>setGuideConfirmed(prev=>prev[field]===value?prev:{...prev,[field]:value})
+      const hasRate=appliedRate>0
+      const canEnterRate=isNoviceRecord&&wageType==="hourly"&&rateStatus.status==="missing"&&typeof onSaveHourlyRate==="function"
+      const rateEntryOpen=isNoviceRecord&&rateFormOpen&&!hasRate
+      const actualRestValid=restMinutes!==""&&Number.isSafeInteger(Number(restMinutes))&&Number(restMinutes)>0&&Number(restMinutes)<duration
+      const guidePhase=!guidedEditor?null:!guideReady?"time-"+timeStage:rateEntryOpen?"rate-entry":canEnterRate?"rate-choice":hasRate&&confirmedNoviceRest===null?(noviceRestChoice==="actual"?"rest-minutes":"rest-choice"):"save"
+      const guideCopy={
+       "time-start":"출근 시간을 먼저 적어요.","time-end":"이제 퇴근 시간을 적어요.",
+       "rate-choice":"시급을 알고 있으면 입력해요. 모르면 시간만 저장해도 돼요.",
+       "rate-entry":"알고 있는 시간당 시급을 적어요.",
+       "rate-date":"이 시급으로 일하기 시작한 날을 확인해요.",
+       "rate-save":"적용 시작일이 맞으면 시급 저장을 눌러요.",
+       "rest-choice":"이번 근무의 휴게 차감 여부를 아는 만큼 확인해요. 모르면 시간만 저장해요.",
+       "rest-minutes":"이번 근무에서 실제로 급여에서 빠진 시간을 입력하고 확인해요.",
+       save:needOnlyTime?"조건을 모르면 시간만 저장을 눌러요.":"확인한 근로조건과 함께 저장을 눌러요."
+      }
+      const guideNote=phase=> <div className="fairy-native-record-note" data-record-guide-stage={phase} role="status" id="fairy-native-record-copy"><span data-fairy-record-perch aria-hidden="true"/><p>{guideCopy[phase]}{phase.startsWith("time-")&&<small className="fairy-confirm-hint">입력 후 다른 칸을 누르거나 Enter로 확인해요. 시간 선택기는 완료를 눌러요.</small>}</p></div>
       return createPortal(<div className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex justify-center items-center z-layer-modal ledger-dialog-overlay ${animateModal?"opacity-100 pointer-events-auto":"opacity-0 pointer-events-none"}`}>
-        <div role="dialog" aria-modal="true" aria-labelledby="shift-editor-title" className="ledger-dialog-panel ledger-record-editor shift-editor">
+        <div role="dialog" aria-modal="true" aria-labelledby="shift-editor-title" data-fairy-record-guide={guidedEditor?"true":undefined} className={"ledger-dialog-panel ledger-record-editor shift-editor"+(isNoviceRecord?" novice-native-editor":"")}>
           <header className="shift-header">
             <div><h2 id="shift-editor-title">{recordToEdit?"근무기록 편집":"새 근무기록"}</h2><p>{dayjs(selectedDate).format("YYYY년 M월 D일")}</p></div>
             <button type="button" className="shift-close" aria-label="닫기" onClick={onClose}><span aria-hidden="true">×</span></button>
           </header>
           <div className="shift-body">
-            <section className="shift-section">
+            <section className={isNoviceRecord&&jobs.length===1?"shift-section novice-single-job":"shift-section"}>
               <h3>어디에서 일했나요?</h3>
               {jobs[0]?.is_deleted?<div className="archived-record-job"><JobIdentity job={{...jobs[0],job_name:jobs[0].job_name+" (종료된 직업)"}} variant="plain"/><p className="shift-hint">기존 기록을 수정합니다. 직업은 변경할 수 없어요.</p></div>:<div className="shift-job-options" role="group" aria-label="직업 선택">
                 {jobs.length?jobs.map(job=><JobChoice key={job.id} job={job} selected={selectedJobId===job.id} onClick={()=>setSelectedJobId(job.id)}/>):<p>{recordToEdit?"기존 직업 정보를 확인할 수 없어요.":"직업을 먼저 추가해 주세요."}</p>}
@@ -61,35 +108,53 @@ const DailyRecordModal = ({ selectedDate, isOpen, onClose, session, jobs:activeJ
             {premiumPersistenceEnabled&&!recordToEdit&&<div className="shift-segment record-kind" role="group" aria-label="기록 종류"><button type="button" aria-pressed={!incomeOnly} onClick={()=>setIncomeOnly(false)}>근무기록</button><button type="button" aria-pressed={incomeOnly} onClick={()=>setIncomeOnly(true)}>추가 수입만 기록</button></div>}
             {!incomeOnly&&<><section className="shift-section">
               <h3>언제 일했나요?</h3>
+              {guidePhase?.startsWith("time-")&&guideNote(guidePhase)}
               <div className="shift-time-pair">
-                <div className="shift-field"><label htmlFor="startTime">출근</label><ClockInput id="startTime" value={startTime} onChange={setStartTime}/></div>
-                <div className="shift-field"><label htmlFor="endTime">퇴근</label><ClockInput id="endTime" value={endTime} onChange={setEndTime}/></div>
+                <div className="shift-field" data-fairy-record-target={guidedEditor&&!guideReady&&timeStage==="start"?"time-start":undefined}><label htmlFor="startTime">출근</label><ClockInput id="startTime" value={startTime} onChange={value=>changeGuideClock("start",setStartTime,value)} onConfirm={guidedEditor?value=>confirmGuideClock("start",value):undefined}/></div>
+                <div className="shift-field" data-fairy-record-target={guidedEditor&&!guideReady&&timeStage==="end"?"time-end":undefined}><label htmlFor="endTime">퇴근</label><ClockInput id="endTime" value={endTime} onChange={value=>changeGuideClock("end",setEndTime,value)} onConfirm={guidedEditor?value=>confirmGuideClock("end",value):undefined}/></div>
               </div>
+              {isNoviceRecord&&!validDuration&&!timeError&&<p className="shift-hint" role="status">{startTime&&!endTime?"퇴근 시간도 입력하면 저장할 수 있어요.":!startTime&&endTime?"출근 시간도 입력하면 저장할 수 있어요.":"출근과 퇴근 시간만 입력하면 저장할 수 있어요."}</p>}
               {timeError?<p className="shift-warning" role="alert">출근·퇴근 시간이 같아요. 다른 시간을 선택해 주세요.</p>:validDuration&&<p className="shift-time-detail" aria-live="polite">출퇴근 간격 <b>{formatDurationMinutes(duration)}</b>{endTime<startTime?" · 퇴근 시간은 다음 날입니다":""}</p>}
             </section>
-            <section className="shift-section">
-              <div className="shift-section-title"><h3>급여 방식</h3><div className="shift-segment" role="group" aria-label="급여 방식"><button type="button" aria-pressed={wageType==="hourly"} onClick={()=>setWageType("hourly")}>시급</button><button type="button" aria-pressed={wageType==="daily"} onClick={()=>setWageType("daily")}>일급</button></div></div>
-              <div className="shift-money-pair">
+            <section className="shift-section" hidden={isNoviceRecord&&(!validDuration||(guidedEditor&&!guideReady))}>
+              <div className="shift-section-title"><h3>{isNoviceRecord?"급여 조건":"급여 방식"}</h3><div hidden={isNoviceRecord} className="shift-segment" role="group" aria-label="급여 방식"><button type="button" aria-pressed={wageType==="hourly"} onClick={()=>setWageType("hourly")}>시급</button><button type="button" aria-pressed={wageType==="daily"} onClick={()=>setWageType("daily")}>일급</button></div></div>
+              {guidePhase==="rate-choice"&&guideNote(guidePhase)}
+              <div className="shift-money-pair" hidden={rateEntryOpen}>
                 <div className="shift-field"><label htmlFor={wageType==="hourly"?"hourlyRateDisplay":"fixedDailyWage"}>{wageType==="hourly"?(lockedHourly?"저장 당시 시급":recordToEdit&&preserveWage?"등록 시급":"등록 시급"):"일급"}</label>
-                  {wageType==="hourly"?<input id="hourlyRateDisplay" readOnly value={appliedRate>0?appliedRate.toLocaleString()+"원":"미확인"}/>:<div className="shift-money-input"><input id="fixedDailyWage" type="number" inputMode="numeric" min="0" value={fixedDailyWage||""} onChange={e=>setFixedDailyWage(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div>}
+                  {wageType==="hourly"?<>{isNoviceRecord&&!hasRate?<p id="hourlyRateDisplay" className="novice-rate-status" role="status">{rateStatus.status==="loading"?"확인 중":"미확인"}</p>:<input id="hourlyRateDisplay" readOnly value={hasRate?appliedRate.toLocaleString()+"원":"미확인"}/>}
+                    {canEnterRate&&!rateEntryOpen&&<button type="button" className="sigub-secondary novice-known-rate-action" data-fairy-record-target={guidePhase==="rate-choice"?"rate-choice":undefined} onClick={()=>setRateFormOpen(true)}>시급을 알고 있어요</button>}
+                    {!hasRate&&!rateEntryOpen&&["error","ambiguous"].includes(rateStatus.status)&&<button type="button" className="sigub-secondary" onClick={refreshRate}>시급 다시 확인</button>}
+                  </>:<div className="shift-money-input"><input id="fixedDailyWage" type="number" inputMode="numeric" min="0" value={fixedDailyWage||""} onChange={e=>setFixedDailyWage(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div>}
                 </div>
-                {!premiumPersistenceEnabled&&<div className="shift-field"><label htmlFor="mealAllowance">식대 (선택)</label><div className="shift-money-input"><input id="mealAllowance" type="number" min="0" inputMode="numeric" value={mealAllowance||""} onChange={e=>setMealAllowance(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div></div>}
+                {!isNoviceRecord&&!premiumPersistenceEnabled&&<div className="shift-field"><label htmlFor="mealAllowance">식대 (선택)</label><div className="shift-money-input"><input id="mealAllowance" type="number" min="0" inputMode="numeric" value={mealAllowance||""} onChange={e=>setMealAllowance(Math.max(0,parseInt(e.target.value)||0))} placeholder="0"/><span>원</span></div></div>}
               </div>
-              {wageType==="hourly"&&legalMinimum!==null&&<p className={Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?"shift-warning":"shift-hint"}>{recordDate.slice(0,4)}년 최저임금 {legalMinimum.toLocaleString()}원/시간{Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?" · 설정 시급이 기준보다 낮습니다. 적용 대상 및 임금 구성을 확인하세요.":""}</p>}
+              {rateEntryOpen&&<InlineKnownRate key={selectedJobId+":"+recordDate} userId={session?.user?.id} jobId={selectedJobId} recordDate={recordDate} onSaveRate={onSaveHourlyRate} onCancel={()=>setRateFormOpen(false)} onBusy={setInlineRateBusy} refreshRate={refreshRate} guideTarget={guidePhase==="rate-entry"} guideNote={guideNote}/>}
+              {(guidePhase==="rest-choice"||guidePhase==="rest-minutes")&&guideNote(guidePhase)}
+              {isNoviceRecord&&<div className="novice-shift-contract">
+                {contractRest?<p>저장한 계약 조건: {contractRest.minutes}분 차감, {contractRest.effective}부터. 실제 휴게시간을 기록한 것은 아니에요.</p>:<p>이 날짜에 적용되는 계약 휴게를 아직 모릅니다.</p>}
+                <label htmlFor="noviceRestChoice">이 근무에서 급여가 어떻게 계산되나요?</label><select id="noviceRestChoice" data-fairy-record-target={guidePhase==="rest-choice"?"rest-choice":undefined} value={noviceRestChoice} onChange={e=>{setNoviceRestChoice(e.target.value);setRestMinutesConfirmed(null);setRestMinutes("")}}>
+                  <option value="">아직 몰라요</option>{contractRest&&<option value="contract">계약 조건 적용</option>}<option value="no-deduction">급여 차감 없음</option><option value="actual">차감 시간 직접 입력</option>
+                </select>
+                {noviceRestChoice==="actual"&&<div className="novice-actual-rest"><label htmlFor="novice-actual-rest">이번 근무에서 급여에서 빠진 시간 (분)</label><div className="novice-actual-rest-line"><input id="novice-actual-rest" type="number" inputMode="numeric" min="1" max={Math.max(1,duration-1)} value={restMinutes} data-fairy-record-target={guidePhase==="rest-minutes"?"rest-minutes":undefined} onChange={e=>{setRestMinutes(e.target.value);setRestMinutesConfirmed(null)}}/><button type="button" className="sigub-secondary" disabled={!actualRestValid} onClick={()=>setRestMinutesConfirmed(Number(restMinutes))}>{restMinutesConfirmed!==null?"확인됨":"확인"}</button></div><p className="shift-hint">이번 기록에만 적용해요. 직업의 계약 조건은 바꾸지 않아요.</p></div>}
+              </div>}
+              {!isNoviceRecord&&wageType==="hourly"&&legalMinimum!==null&&<p className={Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?"shift-warning":"shift-hint"}>{recordDate.slice(0,4)}년 최저임금 {legalMinimum.toLocaleString()}원/시간{Number(appliedRate)>0&&Number(appliedRate)<legalMinimum?" · 설정 시급이 기준보다 낮습니다. 적용 대상 및 임금 구성을 확인하세요.":""}</p>}
               {recordToEdit&&preserveWage&&!existingCalculation&&<p className="shift-hint">과거 계산 근거가 저장되지 않아 기존 임금액을 유지합니다.</p>}
               {wagePreviewBlocked&&<p className="shift-warning" role="status">{wagePreviewBlocked}</p>}
-              {!wagePreviewBlocked&&!premiumPersistenceEnabled&&validDuration&&<dl className="shift-break"><div><dt>쉬는 시간 {hasImportedBreak&&restOverride!==""?"(이번 기록 설정)":"(직업 설정)"}</dt><dd>{formatBreakTime(breakTimeInfo.breakMinutes)}{breakTimeInfo.breakMinutes>0?(breakTimeInfo.isPaid?" · 급여 포함":" · 급여 제외"):""}</dd></div><div><dt>급여 계산</dt><dd>{wageType==="daily"?"일급에 영향 없음":breakTimeInfo.breakMinutes===0?"차감 없음":breakTimeInfo.isPaid?"포함 "+breakTimeWageDiff.breakTimePaid.toLocaleString()+"원":"−"+breakTimeWageDiff.wageDifference.toLocaleString()+"원"}</dd></div></dl>}
+              {!wagePreviewBlocked&&!premiumPersistenceEnabled&&validDuration&&<dl className="shift-break"><div><dt>쉬는 시간 {isNoviceRecord?"(이 근무의 급여 차감)":hasImportedBreak&&restOverride!==""?"(이번 기록 설정)":"(직업 설정)"}</dt><dd>{isNoviceRecord&&breakTimeInfo.breakMinutes===0?"급여 차감 없음":formatBreakTime(breakTimeInfo.breakMinutes)}{breakTimeInfo.breakMinutes>0?(breakTimeInfo.isPaid?" · 급여 포함":" · 급여 제외"):""}</dd></div><div><dt>급여 계산</dt><dd>{wageType==="daily"?"일급에 영향 없음":breakTimeInfo.breakMinutes===0?"차감 없음":breakTimeInfo.isPaid?"포함 "+breakTimeWageDiff.breakTimePaid.toLocaleString()+"원":"−"+breakTimeWageDiff.wageDifference.toLocaleString()+"원"}</dd></div></dl>}
             </section>
             {!wagePreviewBlocked&&premiumPersistenceEnabled&&validDuration&&<AutomaticPremiumFields wageType={wageType} policy={policy} auto={auto} saved={savedPremium} applied={appliedPremium} restOverride={restOverride} setRestOverride={setRestOverride} breakMinutes={breakTimeInfo.breakMinutes} breakRows={breakRows} setBreakRows={setBreakRows} holidayFact={holidayFact} setHolidayFact={setHolidayFact} agreedMinutes={agreedMinutes} setAgreedMinutes={setAgreedMinutes} restInvalid={restInvalid} base={dailyWage-paymentTotals(normalizeAdditionalPayments(additionalPayments)||[]).total} additionalPayments={additionalPayments}/>}
             {contextReview&&<p className="shift-warning" role="status">{contextReview==="changed"?"이전 근무기록이 달라져 저장된 수당을 다시 확인해야 해요.":"저장 당시 수당 계산 조건을 현재 기록으로 확인할 수 없어요."} 기존 급여는 유지됩니다.</p>}{(recordToEdit?.premium_review||contextReview==="changed")&&preserveWage&&!recheckPremium&&<button type="button" className="sigub-secondary" onClick={()=>setRecheckPremium(true)}>{contextReview==="changed"?"저장된 수당 다시 계산":"미확인 수당 다시 계산"}</button>}{recheckPremium&&appliedPremium&&<p className="shift-warning" role="status">다시 계산한 총액: {(recordToEdit?.daily_wage||0).toLocaleString()}원 → {dailyWage.toLocaleString()}원. 저장해야 반영됩니다.</p>}{needsPremiumReview&&<p className="shift-warning" role="status">기존 수당을 잃지 않도록 바뀐 근무 상황의 계산 조건을 확인해 주세요.</p>}</>}
             {premiumPersistenceEnabled&&<AdditionalPaymentFields rows={additionalPayments} onChange={setAdditionalPayments} date={recordDate} presetReview={!recordToEdit&&presetReview} onReloadPresets={!recordToEdit?reloadPaymentPresets:null}/>}
-            <section className="shift-section shift-note"><label htmlFor="notes">메모 (선택)</label><textarea id="notes" rows="2" placeholder="근무 관련 메모" value={notes||""} onChange={e=>setNotes(e.target.value)}/></section>
+            <section hidden={isNoviceRecord} className="shift-section shift-note"><label htmlFor="notes">메모 (선택)</label><textarea id="notes" rows="2" placeholder="근무 관련 메모" value={notes||""} onChange={e=>setNotes(e.target.value)}/></section>
             {!wagePreviewBlocked&&showRecalculationNotice&&!recheckPremium&&<p className="shift-warning" role="status">근무 조건 변경으로 임금이 다시 계산됩니다. 기존 {(recordToEdit?.daily_wage||0).toLocaleString()}원 → {dailyWage.toLocaleString()}원</p>}
             {importReview}
           </div>
           <footer className="shift-footer">
-            <div className="shift-total" aria-live="polite"><div><span>{incomeOnly?"추가 수입":recordToEdit&&preserveWage&&!appliedPremium?"저장된 급여":"총 예상 지급액"}</span>{currentJob&&<JobIdentity job={currentJob} variant="plain"/>}{auto?.status==="pending"&&!savedPremium&&!incomeOnly&&<small className="shift-hint">미확인 수당 제외</small>}</div><strong>{wagePreviewBlocked ? "계산 보류" : <>{dailyWage.toLocaleString()}<small>원</small></>}</strong></div>
-            <div className="shift-actions">{recordId?<button type="button" className="shift-danger" onClick={handleDelete} disabled={isSaving}>삭제</button>:<button type="button" className="shift-reset" onClick={resetForm} disabled={isSaving}>초기화</button>}<div><button type="button" className="sigub-secondary" onClick={onClose} disabled={isSaving}>취소</button><button type="button" className="sigub-primary" onClick={handleSave} disabled={isSaving||needsPremiumReview||overlappingShift||checkingPrior||!currentJob||!!wagePreviewBlocked||importBlocked} aria-busy={isSaving}>{isSaving?"저장 중":"저장"}</button></div></div>
+            {timeOnlyError&&<p role="alert">{timeOnlyError}</p>}
+            {!isNoviceRecord&&!recordToEdit&&onRecordTimeOnly&&<button type="button" className="sigub-secondary" onClick={onRecordTimeOnly}>시급 없이 시간만 기록</button>}
+            <div className="shift-total" aria-live="polite"><div><span>{incomeOnly?"추가 수입":recordToEdit&&preserveWage&&!appliedPremium?"저장된 급여":"총 예상 지급액"}</span>{currentJob&&<JobIdentity job={currentJob} variant="plain"/>}{auto?.status==="pending"&&!savedPremium&&!incomeOnly&&<small className="shift-hint">미확인 수당 제외</small>}</div><strong>{(wagePreviewBlocked||(isNoviceRecord&&!validDuration)) ? (isNoviceRecord?(!validDuration?"시간 입력 전":"급여 미계산"):"계산 보류") : <>{dailyWage.toLocaleString()}<small>원</small></>}</strong></div>
+            {guidePhase==="save"&&guideNote("save")}
+            <div className="shift-actions">{recordId?<button type="button" className="shift-danger" onClick={handleDelete} disabled={isSaving}>삭제</button>:<button type="button" className="shift-reset" onClick={()=>{setGuideConfirmed({start:null,end:null});setRateFormOpen(false);setNoviceRestChoice("");setRestMinutes("");setRestMinutesConfirmed(null);resetForm()}} disabled={isSaving}>초기화</button>}<div><button type="button" className="sigub-secondary" onClick={onClose} disabled={isSaving}>취소</button>{needOnlyTime?<button type="button" className="sigub-primary" data-fairy-record-target={guidePhase==="save"?"save":undefined} onClick={savePending} disabled={!validDuration||timeOnlyBusy||inlineRateBusy||isSaving}>{timeOnlyBusy?"저장 중":"시간만 저장"}</button>:<button type="button" className="sigub-primary" data-fairy-record-target={guidePhase==="save"?"save":undefined} onClick={handleSave} disabled={isSaving||timeOnlyBusy||inlineRateBusy||needsPremiumReview||overlappingShift||checkingPrior||!currentJob||!!wagePreviewBlocked||importBlocked||(isNoviceRecord&&!validDuration)} aria-busy={isSaving}>{isSaving?"저장 중":"저장"}</button>}</div></div>
           </footer>
         </div>
       </div>,document.body)

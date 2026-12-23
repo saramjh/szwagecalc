@@ -126,3 +126,12 @@ html[data-refinement=v03] .rate-date-row{display:flex;align-items:center;justify
 html[data-refinement=v03] .rate-date-row input{width:auto;max-width:65%;min-width:0;min-height:var(--control-height);font-size:var(--type-control);background:var(--sheet)!important;border:1px solid var(--line)}
 html[data-refinement=v03] .rate-minimum{font-size:var(--type-caption);line-height:var(--leading-label);color:var(--muted);margin:0}
 html[data-refinement=v03] .rate-minimum-warning{border-left:3px solid var(--notice-error);padding-left:var(--space-2);color:var(--ink)}
+
+@media(max-width:700px){
+ html[data-refinement=v03] .guide-start-heading{align-items:stretch;justify-content:flex-start}
+ html[data-refinement=v03] .guide-start-heading>h3{flex:0 0 100%;min-width:0}
+ html[data-refinement=v03] .guide-start-heading>button{flex:1 1 calc(50% - var(--space-2));min-width:0;max-width:100%;height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center;align-items:center}
+ html[data-refinement=v03] .guide-start-heading>.guide-demo-toggle{flex-basis:100%}
+ html[data-refinement=v03] .guide-start-heading>.guide-demo-toggle svg{flex-shrink:0}
+}
+@media(max-width:420px){html[data-refinement=v03] .guide-start-heading>button{flex-basis:100%}}

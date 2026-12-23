@@ -1,10 +1,11 @@
+import {pendingWeeklyProgress} from "../features/reports/pendingWeekImpact"
 import {JobIdentity} from "./JobIdentity"
 import React from "react"
 import { getCurrentWeekProgress, formatWeekRange } from "../utils/weeklyAllowance"
 import { Calendar, AlertTriangle } from "lucide-react"
 import dayjs from "dayjs"
 
-const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) => {
+const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date(), pendingTimes=[] }) => {
   // 주휴수당이 활성화된 직업들만 필터링
   const enabledJobs = jobs
   
@@ -16,7 +17,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date() }) =
   const currentMonthIndex = dayjs(selectedDate).month(); // Get the 0-indexed month of the selected date
 
   const weekProgresses = enabledJobs.map(job => {
-    const progress = getCurrentWeekProgress(workRecords, job, selectedDate)
+    const progress = pendingWeeklyProgress(getCurrentWeekProgress(workRecords, job, selectedDate),pendingTimes,job.id)
     return { job, progress }
   }).filter(({ progress }) => {
     // Only include progress if the allowance is attributed to the current month being viewed

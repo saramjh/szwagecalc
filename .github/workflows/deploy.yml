@@ -51,6 +51,7 @@ jobs:
           # 커스텀 도메인을 위한 PUBLIC_URL 설정
           PUBLIC_URL: /
           REACT_APP_SIGUB_FIXTURE: "0"
+          REACT_APP_SIGUB_SERVER_NOVICE: "1"
           REACT_APP_SIGUB_PAYROLL_V2: "0"
           REACT_APP_SIGUB_SERVER_BADGES: "1"
           REACT_APP_SIGUB_QA_LOCAL: "0"

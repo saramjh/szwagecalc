@@ -3,6 +3,7 @@ import {ChevronLeft,ChevronRight,ArrowUpRight,ArrowRight,Search,X,Clock3,Receipt
 import AcquisitionCta from './AcquisitionCta'
 import {articleProfile,indexProfile} from './acquisitionProfiles'
 import {rightsTips,nextTip} from "./rightsTips"
+import {MINIMUM_WAGE} from "../../utils/minimumWage"
 import {dailyFeaturedArticle} from "./rightsFeatured"
 import {searchRightsArticles} from "./rightsSearch"
 import {RIGHTS_PAGE_SIZE,rightsPagePath,rightsPageSlice,rightsPageNumbers} from "./rightsPagination"
@@ -87,7 +88,10 @@ export function RightsIndex({navigate,publicLinks=false,featuredId,initialPage=1
    {!results.length&&<div className="rights-search-empty"><strong>일치하는 글이 없습니다.</strong><p>다른 단어나 더 짧은 검색어로 찾아보세요. 아직 작성되지 않은 주제도 있습니다.</p><button type="button" onClick={()=>{setQuery("");setCategory("전체");setCaseOnly(false);resetPage();searchRef.current?.focus()}}>전체 아티클 보기</button></div>}</div><RightsPagination page={currentPage} total={totalPages} publicLinks={publicLinks&&unfiltered} onChange={changePage}/></section>
 }
 
-function MinimumWageComparison(){return <section className="editorial-chapter editorial-wage-comparison"><span aria-hidden="true" className="editorial-chapter-no">↗</span><div><h2>연도별 최저임금 비교</h2><div className="editorial-table-scroll"><table><caption>시간급과 단순 환산 금액(세전)</caption><thead><tr><th>적용 연도</th><th>시간급</th><th>8시간 기준</th><th>209시간 기준</th></tr></thead><tbody><tr><th scope="row">2026년</th><td>10,320원</td><td>82,560원</td><td>2,156,880원</td></tr><tr><th scope="row">2027년</th><td>10,700원</td><td>85,600원</td><td>2,236,300원</td></tr></tbody></table></div><p>2027년 1월 1일부터 시간당 10,700원입니다. 209시간 기준 월 환산액은 주 40시간 근로와 유급 주휴를 전제로 한 고시 기준이며, 실제 임금은 근로시간과 공제에 따라 달라집니다.</p><a className="editorial-tool-link" href="/hourly-pay/">내 근무시간으로 시급 계산하기 <ArrowUpRight size={15}/></a></div></section>}
+function MinimumWageComparison(){
+ const rows=Object.entries(MINIMUM_WAGE),latest=MINIMUM_WAGE[2027]
+ return <section className="editorial-chapter editorial-wage-comparison"><div><h2>2017년부터 2027년까지, 최저임금의 변화</h2><p>명목 시간급은 지난 10년간 65.4% 올랐어요. 아래 막대는 0원부터 2027년 10,700원까지 같은 기준으로 표시했어요.</p><ul className="editorial-wage-history" aria-label="연도별 명목 최저임금 시간급">{rows.map(([year,wage])=><li key={year}><span>{year}년</span><span className="wage-history-track" aria-hidden="true"><span style={{width:(100*wage/latest)+"%"}}/></span><strong>{wage.toLocaleString("ko-KR")}원</strong></li>)}</ul><p>2018년 16.4%, 2019년 10.9% 인상 이후 인상폭은 작아졌고, 2027년은 3.7% 인상됐어요. 물가를 반영하지 않은 금액이므로 구매력이 같은 비율로 늘었다는 뜻은 아닙니다.</p><h2>같은 시간 일하면 얼마가 달라질까요?</h2><div className="editorial-table-scroll"><table><caption>시간급과 단순 환산 금액(세전)</caption><thead><tr><th>적용 연도</th><th>시간급</th><th>8시간 기준</th><th>209시간 기준</th></tr></thead><tbody>{[2026,2027].map(y=><tr key={y}><th scope="row">{y}년</th><td>{MINIMUM_WAGE[y].toLocaleString("ko-KR")}원</td><td>{(MINIMUM_WAGE[y]*8).toLocaleString("ko-KR")}원</td><td>{(MINIMUM_WAGE[y]*209).toLocaleString("ko-KR")}원</td></tr>)}</tbody></table></div><p>시간급 기준 4시간 근무는 1,520원, 8시간 근무는 3,040원 차이입니다. 209시간 기준 월 환산액은 주 40시간 근로와 유급 주휴를 전제로 한 고시 금액이며, 실제 임금은 근로시간과 공제에 따라 달라집니다.</p><a className="editorial-tool-link" href="/hourly-pay/">내 근무시간으로 시급 계산하기 <ArrowUpRight size={15}/></a></div></section>
+}
 export function RightsArticle({tip,navigate,publicLinks=false,discussion=null,guest=false,onStart}){
  const index=rightsTips.findIndex(t=>t.id===tip.id)
  const related=rightsTips.filter(x=>x.id!==tip.id&&x.category===tip.category).sort((a,b)=>Number(b.topic===tip.topic)-Number(a.topic===tip.topic)||a.id.localeCompare(b.id)).slice(0,4)

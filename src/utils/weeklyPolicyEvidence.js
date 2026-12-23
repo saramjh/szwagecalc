@@ -1,4 +1,5 @@
 import dayjs from "./dayjsUtils"
+import {FIXTURE_BUILD} from "../app/runtime"
 
 const validDay=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&dayjs(value).isValid()&&dayjs(value).format("YYYY-MM-DD")===value
 export function readWeeklyPolicy(record){
@@ -7,6 +8,10 @@ export function readWeeklyPolicy(record){
  if(p.source==="effective_job_revision"){
   const h=s.condition_history
   if(h?.version!==1||!Number.isSafeInteger(p.revision)||p.revision<1||p.revision!==h.revision||p.effective_date!==h.effective_date||!validDay(p.effective_date)||p.effective_date>record.date)return null
+ }else if(p.source==="confirmed_job_fact"){
+  if(!Number.isSafeInteger(p.revision)||p.revision<1||!validDay(p.effective_date)||p.effective_date>record.date)return null
+ }else if(p.source==="preview_confirmed_job_condition"){
+  if(!FIXTURE_BUILD||!validDay(p.effective_date)||p.effective_date>record.date)return null
  }else if(p.source!=="job_setting_at_record"||p.captured_on!==record.date)return null
  return p
 }

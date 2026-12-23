@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react"
 import { ChevronLeft,ChevronRight,X,ArrowUpRight,BookOpen,Pause,Play } from "lucide-react"
 import { rightsTips,reviewedAt,nextTip } from "./rightsTips"
+import {seasonalMinimumWageArticle} from "./rightsFeatured"
 import { useModalManager } from "../../utils/modalManager"
 import RightsVerticalFeed from "./RightsVerticalFeed"
 const ROTATION_MS=7000
@@ -12,7 +13,8 @@ function CompactRightsNote({compact=false,onOpenArticle}){
   if(!compact)return 0
   try{
    const saved=sessionStorage.getItem("sigub-rights-index")
-   return saved!==null&&/^\d+$/.test(saved)?Number(saved)%rightsTips.length:Math.floor(Math.random()*rightsTips.length)
+   const seasonal=seasonalMinimumWageArticle(rightsTips)
+   return saved!==null&&/^\d+$/.test(saved)?Number(saved)%rightsTips.length:seasonal?rightsTips.indexOf(seasonal):Math.floor(Math.random()*rightsTips.length)
   }catch{return 0}
  })
  useEffect(()=>{if(compact&&document.documentElement.dataset.demo!=="true")try{sessionStorage.setItem("sigub-rights-index",String(index))}catch{}},[compact,index])
