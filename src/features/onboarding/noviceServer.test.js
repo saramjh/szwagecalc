@@ -1,5 +1,5 @@
-jest.mock("../../supabaseClient",()=>({supabase:{}}))
 import {loadNoviceSnapshot,normalizePending,saveServerPending,deleteServerPending,markServerGuide,saveMissingServerRate,saveServerFacts,inspectServerPending,reviewServerPending,commitServerPending} from "./noviceServer"
+jest.mock("../../supabaseClient",()=>({supabase:{}}))
 const u="10000000-0000-4000-8000-000000000001",v="10000000-0000-4000-8000-000000000002",j="20000000-0000-4000-8000-000000000001",id="50000000-0000-4000-8000-000000000001",confirm="60000000-0000-4000-8000-000000000001"
 const raw={id,user_id:u,job_id:j,date:"2026-12-23",start_time:"09:00:00",end_time:"13:00:00",revision:1}
 const snapshot=normalizePending(raw,u)

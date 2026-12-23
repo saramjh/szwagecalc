@@ -21,14 +21,14 @@ test("week includes adjacent month records, multiple jobs and no unrelated days"
 test("unpriced week uses existing section as a guide and restores chart after explicit wage",()=>{
  const onPendingReview=jest.fn(),pending={id:"p",job_id:"job-b",date:"2026-11-02",start:"09:00",end:"13:00",minutes:240}
  const props={month:"2026-11-01",records:[],jobs:[],pendingTimes:[pending],pendingFollowup:{date:pending.date,count:1,hasRate:false},onPendingReview}
- const {container,rerender}=render(<WeeklyIncome {...props}/>)
- expect(container.querySelector(".ledger-week-chart")).toBeNull()
+ const {rerender}=render(<WeeklyIncome {...props}/>)
+ expect(screen.queryByLabelText("일별 기록 임금")).toBeNull()
  expect(screen.getByText("시간만 남긴 근무 1건, 4시간.")).toBeTruthy()
- expect(container.querySelector("[data-week-total]")).toBeNull()
+ expect(screen.queryByText("0원")).toBeNull()
  fireEvent.click(screen.getByText("알게 된 근로조건 입력"))
  expect(onPendingReview).toHaveBeenCalledWith(pending.date,"job-b")
  rerender(<WeeklyIncome {...props} pendingTimes={[]} pendingFollowup={null} records={[{id:"paid",date:pending.date,daily_wage:48000}]} />)
- expect(container.querySelectorAll(".ledger-week-day")).toHaveLength(7)
+ expect(screen.getAllByRole("button",{name:/기록 임금/})).toHaveLength(7)
  expect(screen.getByText("48,000원")).toBeTruthy()
  expect(screen.queryByText("알게 된 근로조건 입력")).toBeNull()
 })
