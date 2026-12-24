@@ -50,14 +50,6 @@ html[data-refinement=v03] .rights-article-page article{max-width:720px;min-width
 html[data-refinement=v03] .rights-article-page article h1{margin:var(--space-3) 0 var(--space-5)}
 html[data-refinement=v03] .rights-search{max-width:720px}
 html[data-refinement=v03] .rights-article-index{max-width:720px}
-html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-3)!important;overscroll-behavior:contain}
-html[data-refinement=v03] .ledger-dialog-panel{max-height:calc(100dvh - 2 * var(--space-3))!important;min-width:0;max-width:min(100%, 560px);margin:0!important;color:var(--ink);border-radius:var(--radius)!important}
-html[data-refinement=v03] .ledger-dialog-panel:not(:has(>.flex-1.overflow-y-auto)){padding:var(--space-4)!important}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-heading{align-items:center;gap:var(--space-2);border-bottom:1px solid var(--line);padding-bottom:var(--space-2);margin-bottom:var(--space-4)}
-html[data-refinement=v03] .ledger-dialog-heading h2{font-size:var(--type-section)!important;color:var(--ink)!important;line-height:1.4;min-width:0}
-html[data-refinement=v03] .ledger-dialog-heading>button{display:grid;place-items:center;flex:0 0 var(--control-height);min-height:var(--control-height);color:var(--muted)!important}
-html[data-refinement=v03] .ledger-dialog-panel :is(input,select,textarea){min-width:0;max-width:100%;border-color:var(--line);color:var(--ink);font-size:var(--type-body);box-shadow:none}
-html[data-refinement=v03] .ledger-dialog-panel button:not(.sigub-clock-line button){min-height:36px}
 html[data-refinement=v03] .ledger-dialog-panel :is(button.bg-mint-green,button.bg-mint-green-dark),html[data-refinement=v03] .analytics-page .analytics-footer button.bg-mint-green{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:var(--control-radius)!important}
 html[data-refinement=v03] .ledger-dialog-panel :is(.shadow,.shadow-sm,.shadow-lg,.shadow-md){box-shadow:none}
 html[data-refinement=v03] .ledger-dialog-panel :is(.bg-gray-50,.bg-white):not(button){background:var(--soft)}
@@ -71,9 +63,6 @@ html[data-refinement=v03] .ledger-loading{color:var(--muted);padding:var(--space
  html[data-refinement=v03] .ledger-period-today{font-size:var(--type-label)}
  html[data-refinement=v03] .ledger-week-day{padding:2px;grid-template-rows:76px auto auto}
  html[data-refinement=v03] .ledger-week-date{font-size:clamp(11px,3.5vw,var(--type-label));white-space:nowrap}
- html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-2)!important}
- html[data-refinement=v03] .ledger-dialog-panel{max-height:calc(100dvh - 2 * var(--space-2))!important}
- html[data-refinement=v03] .ledger-dialog-panel:not(:has(>.flex-1.overflow-y-auto)){padding:var(--space-3)!important}
 }
 @media(prefers-reduced-motion:reduce){html[data-refinement=v03] .ledger-week-stack{transition:none}}
 html[data-refinement=v03] :is(.ledger-allowance,.ledger-allowance-summary){background:var(--sheet)!important;background-image:none!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;box-shadow:none!important}

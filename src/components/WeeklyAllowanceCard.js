@@ -17,7 +17,7 @@ const WeeklyAllowanceCard = ({ workRecords, jobs, selectedDate = new Date(), pen
   const currentMonthIndex = dayjs(selectedDate).month(); // Get the 0-indexed month of the selected date
 
   const weekProgresses = enabledJobs.map(job => {
-    const progress = pendingWeeklyProgress(getCurrentWeekProgress(workRecords, job, selectedDate),pendingTimes,job.id)
+    const progress = pendingWeeklyProgress(getCurrentWeekProgress(workRecords, job, selectedDate),pendingTimes,job.id,undefined,undefined,job)
     return { job, progress }
   }).filter(({ progress }) => {
     // Only include progress if the allowance is attributed to the current month being viewed

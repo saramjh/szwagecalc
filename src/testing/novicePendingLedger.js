@@ -53,6 +53,13 @@ export function inspectNovicePending(input,user,job,choices={}){
   const found=d.hourly_rate_history.filter(x=>owner(x,user,job)&&x.effective_date<=r.date&&(!x.end_date||x.end_date>=r.date))
   const rate=found.length===1&&Number.isSafeInteger(Number(found[0].hourly_rate))&&Number(found[0].hourly_rate)>0?found[0]:null
   const c=choices[r.id],base={...r,rate:rate?{id:rate.id,amount:Number(rate.hourly_rate),effective:rate.effective_date,end:rate.end_date||null}:null}
+  if(c?.kind==="fixed"){
+   if(!Number.isSafeInteger(c.amount)||c.amount<=0||c.amount>100000000)return {...base,wageType:"daily",status:"fixed-unknown"}
+   try{assertInterval(d,r,r.id)}catch(err){return {...base,status:err.message}}
+   const out=buildRecord({userId:user,selectedJobId:job,recordDate:r.date,wageType:"daily",startTime:r.start,endTime:r.end,effectiveStart:r.start,effectiveEnd:r.end,calculationJob:{id:job,break_time_enabled:false,break_time_paid:false,break_time_policies:[]},appliedRate:null,appliedRateId:null,mealAllowance:0,fixedDailyWage:c.amount,notes:"",preserveWage:false})
+   if(out.error)return {...base,status:"unsupported"}
+   return {...base,wageType:"daily",status:"ready",gross:out.record.daily_wage,prepared:{id:"pay-"+r.id,...out.record}}
+  }
   if(!rate)return {...base,status:found.length>1?"rate-conflict":"rate-unknown"}
   if(!c||!["deduct","no-deduction"].includes(c.kind))return {...base,status:"deduction-unknown"}
   const minutes=c.kind==="no-deduction"?0:c.minutes

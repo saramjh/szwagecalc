@@ -1,25 +1,4 @@
-
-/* R33: shared paper/ink/forest dialog language. Existing functional owners. */
-html[data-refinement=v03] .ledger-dialog-panel{--dialog-inset:var(--space-panel);background:var(--sheet)!important;color:var(--ink)!important;border:1px solid var(--line);font-family:var(--ledger-font)}
-html[data-refinement=v03] .ledger-dialog-panel:is(.ledger-record-list,.ledger-rate-editor,.ledger-job-editor,.shift-editor){display:flex;flex-direction:column;width:min(100%,520px);padding:0!important;overflow:hidden;scrollbar-gutter:auto}
-html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading,.shift-header){flex-shrink:0;margin:0!important;padding:var(--space-3) var(--dialog-inset)!important;min-height:var(--control-height);border-bottom:2px solid var(--ink);background:var(--sheet);gap:var(--space-3)}
-html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading,.shift-header) h2{color:var(--ink)!important;font-size:var(--type-section)!important;line-height:var(--leading-title);font-weight:700;letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}
-html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading>button,.shift-close){width:var(--control-height);height:var(--control-height);flex:0 0 var(--control-height);border:0!important;border-radius:var(--radius-control);background:var(--soft)!important;color:var(--ink)!important;box-shadow:none;font-size:24px;line-height:1}
-html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-body,.shift-body){min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--space-4) var(--dialog-inset)!important;scrollbar-gutter:stable both-edges;scrollbar-width:thin;scroll-padding-block:var(--space-3)}
-html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-footer,.shift-footer){flex-shrink:0;background:var(--sheet);border-top:1px solid var(--line);padding:var(--space-3) var(--dialog-inset)!important}
-html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-body,.shift-body) label:not(.job-identity-choice){color:var(--muted)!important;font-weight:550}
-html[data-refinement=v03] .ledger-dialog-panel :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea){font-variant-numeric:tabular-nums}
-html[data-refinement=v03] .ledger-dialog-panel input[type=checkbox]{accent-color:var(--accent)}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action{display:grid;place-items:center;width:var(--control-height);height:var(--control-height);padding:0;flex:0 0 var(--control-height);color:var(--muted)!important;background:transparent!important;border-radius:var(--radius-control);box-shadow:none}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action:hover:not(:disabled){background:var(--soft)!important}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action.ledger-danger:not(:disabled){color:var(--notice-error)!important}
-html.dark[data-refinement=v03] .ledger-dialog-panel .ledger-icon-action.ledger-danger:not(:disabled){color:#e6a49a!important}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions{gap:var(--space-2);margin:0!important}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions>button+button{margin:0!important}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions>button:disabled{opacity:.45;cursor:not-allowed}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-actions>button.ledger-destructive-action{background:var(--notice-error)!important;color:white!important;border:1px solid var(--notice-error)!important}
-html[data-refinement=v03] .ledger-confirm-title{font-size:var(--type-section);font-weight:700;letter-spacing:-.025em;margin:0 0 var(--space-2);color:var(--ink)}
-html[data-refinement=v03] .ledger-confirm-panel .ledger-confirm-message{font-size:var(--type-label);line-height:var(--leading-body);color:var(--muted)!important;margin:0 0 var(--space-4)}
+/* Day review and record list content only. Shared dialog geometry lives in ledger-dialog-shell.css. */
 /* Day review: primary record and wage precede supporting policy details. */
 html[data-refinement=v03] .day-dialog-body{display:flex;flex-direction:column;gap:var(--space-5)}
 html[data-refinement=v03] .day-dialog-body>*{margin:0!important;min-width:0;flex-shrink:0}
@@ -60,7 +39,6 @@ html[data-refinement=v03] .ledger-policy-panel :is(label,h4,h5,p,ul){color:var(-
 html[data-refinement=v03] .ledger-policy-explanation{background:transparent!important;border:0!important;border-left:2px solid var(--line)!important;border-radius:0!important;padding:var(--space-2)!important}
 html[data-refinement=v03] .ledger-policy-explanation :is(h5,p,ul){color:var(--muted)!important}
 html[data-refinement=v03] .ledger-policy-rules{max-height:none!important;overflow:visible!important}
-@media(max-height:480px){html[data-refinement=v03] .ledger-dialog-panel :is(.ledger-dialog-heading,.shift-header,.ledger-dialog-footer,.shift-footer){padding-block:var(--space-2)!important}}
 
 /* Read-only version metadata, kept outside the actionable menu groups. */
 html[data-refinement=v03] .sigub-profile-menu .sigub-app-version{border-top:1px solid var(--line);margin:0;padding:var(--space-related) var(--space-group);text-align:right;font-size:var(--type-caption);color:var(--muted);font-variant-numeric:tabular-nums}

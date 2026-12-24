@@ -2,7 +2,7 @@ import dayjs from "./dayjsUtils"
 import {pendingWeeklyProgress} from "../features/reports/pendingWeekImpact"
 import {extraBeyondMeal} from "../features/payroll/additionalPayments"
 import {premiumBreakdown} from "../features/payroll/premiumSnapshot"
-import {weeklyEvidence} from "./weeklyPolicyEvidence"
+import {weeklyEvidence,weeklyEstimateRequested} from "./weeklyPolicyEvidence"
 import {recordedBreakBasis} from "./payroll"
 import {getShiftBreakForCalculation} from "./breakTime"
 import {CONDITION_HISTORY_ENABLED} from "../features/jobs/jobConditionHistory"
@@ -76,8 +76,12 @@ export function calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor)
       needsAttendanceReview:true,attendanceConflictDates:[...conflictDates].sort(),reviewKind:"attendance",reviewDates:[...conflictDates].sort(),reason:"근무와 결근 기록이 충돌해 추정 보류"}
   }
   const condition=weeklyEvidence(weeklyRecords,job.id,confirmedWeeklyFor)
-  if(condition.status==="unknown")return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:condition.reason,reviewKind:condition.reviewKind,reviewDates:condition.reviewDates,
-    legacyReferenceAmount:legacyReference(weeklyRecords,job,absenceDates)}
+  // Missing calculation evidence is not a reason to re-enable a deliberately
+  // excluded estimate. Preserve historical snapshots and real attendance conflicts.
+  const hold=(kind,dates,reason,extra={})=>kind!=="attendance"&&dates?.length&&dates.every(date=>!weeklyEstimateRequested(job,date,confirmedWeeklyFor))
+    ?{...empty,status:"excluded",eligible:null,allowanceAmount:null,historicalEvidenceMissing:true,reason:"장부 주휴 추정을 제외했어요. 당시 근거는 그대로 유지해요."}
+    :{...empty,status:"unknown",eligible:null,allowanceAmount:null,reviewKind:kind,reviewDates:dates,reason,...extra}
+  if(condition.status==="unknown")return hold(condition.reviewKind,condition.reviewDates,condition.reason,{legacyReferenceAmount:legacyReference(weeklyRecords,job,absenceDates)})
   if(condition.status==="empty")return {...empty,status:"empty",reason:"해당 직업 근무일 없음"}
   if(condition.status==="disabled")return {...empty,status:"disabled",reason:"당시 저장된 주휴 추정 설정이 꺼져 있었어요."}
   const minHours=condition.minimumHours
@@ -98,9 +102,9 @@ export function calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor)
     
     const premium=premiumBreakdown(record)
     // Never substitute today's job policy for verified historical evidence.
-    if(record.calculation_snapshot?.version===2&&!premium)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"저장된 가산 계산 근거 확인 필요",reviewKind:"record",reviewDates:[record.date]}
+    if(record.calculation_snapshot?.version===2&&!premium)return hold("record",[record.date],"저장된 가산 계산 근거 확인 필요")
     const basis=recordedBreakBasis(record)
-    if(!basis)return {...empty,status:"unknown",eligible:null,allowanceAmount:null,reason:"당시 휴게와 시급 근거를 확인할 수 없어요.",reviewKind:"record",reviewDates:[record.date]}
+    if(!basis)return hold("record",[record.date],"당시 휴게와 시급 근거를 확인할 수 없어요.")
     totalWorkHours += premium?premium.workMinutes/60:(basis.span-basis.breakMinutes)/60
     totalWage += premium?premium.inputs.rate*premium.workMinutes/60:Number(record.daily_wage||0)-Number(record.meal_allowance||0)-extraBeyondMeal(record) // 식대 및 가산분 제외
     workDaysSet.add(record.date) // 중복 날짜 제거
@@ -238,9 +242,9 @@ export function calculateMonthlyWeeklyAllowance(records, jobs, monthDate, pendin
     
     // 직업별 주휴수당 계산
     for (const job of jobs) {
-      const allowanceResult = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor),pendingTimes,job.id,weekStart.format("YYYY-MM-DD"),weekEnd.format("YYYY-MM-DD"))
+      const allowanceResult = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor),pendingTimes,job.id,weekStart.format("YYYY-MM-DD"),weekEnd.format("YYYY-MM-DD"),job,confirmedWeeklyFor)
       if(allowanceResult.legacyReferenceAmount>0)legacyReferenceWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),amount:allowanceResult.legacyReferenceAmount})
-      if(allowanceResult.status==="unknown")pendingWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),weekEnd:weekEnd.format("YYYY-MM-DD"),reason:allowanceResult.reason})
+      if(allowanceResult.status==="unknown")pendingWeeks.push({jobId:job.id,weekStart:weekStart.format("YYYY-MM-DD"),weekEnd:weekEnd.format("YYYY-MM-DD"),reason:allowanceResult.reason,reviewKind:allowanceResult.reviewKind,reviewDates:allowanceResult.reviewDates})
       
       if (allowanceResult.needsAttendanceReview) pendingJobs.push({jobId:job.id, jobName:job.job_name, dates:allowanceResult.attendanceConflictDates})
       if (allowanceResult.eligible && allowanceResult.allowanceAmount > 0) {

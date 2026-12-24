@@ -1,7 +1,7 @@
 import {readRecordPages} from '../records/readRecordPages'
 import {wageReceiptsEnabled} from "../payroll/wageReceiptModel"
 import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
-const JOB_FIELDS="id, job_name, description, payday, color, break_time_enabled, break_time_paid, break_time_policies, weekly_allowance_enabled, weekly_allowance_min_hours"
+const JOB_FIELDS="id, job_name, description, payday, color, break_time_enabled, break_time_paid, break_time_policies, weekly_allowance_enabled, weekly_allowance_min_hours, weekly_estimate_preference, weekly_estimate_preference_since"
 
 // Preserve the original owner-scoped initialization and mutation contracts.
 export async function ensureProfile(client,user,isCurrent){

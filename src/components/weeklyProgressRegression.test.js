@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom"
 import {makeCalculationSnapshot} from "../utils/payroll"
 import {captureWeeklyPolicy} from "../utils/weeklyPolicyEvidence"
 import React from 'react'
@@ -72,4 +73,47 @@ test("partial known monthly allowance retains its amount and directly links hist
   fireEvent.click(screen.getByRole("button",{name:"A 주휴수당 설정 확인 (합계 미포함)"}))
   expect(onReview).toHaveBeenLastCalledWith({jobId:"A",kind:"weekly",date:"2026-12-07"})
  }finally{jest.useRealTimers()}
+})
+
+test("OFF job has no weekly fairy target, even with missing historical fact and pending wage; another job keeps its own lead",()=>{
+ jest.useFakeTimers('modern');jest.setSystemTime(new Date('2026-12-22T12:00:00'))
+ try{
+  const missing=id=>({...rec(id,"2026-12-21"),calculation_snapshot:null})
+  const pending=[{id:"p1",job_id:"A",date:"2026-12-22",start:"09:00",end:"13:00",minutes:240}]
+  const onReview=jest.fn(),off={...job("A"),weekly_allowance_enabled:false,weekly_estimate_preference:"off"}
+  const {rerender}=render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing("A"),missing("B")]} jobs={[off,job("B")]} pendingTimes={pending} onReview={onReview}/>)
+  expect(screen.queryByRole("button",{name:/A 주휴수당|A 미계산/})).toBeNull()
+  expect(screen.getByRole("button",{name:"B 주휴수당 설정 확인"})).toHaveAttribute("data-context-fairy","weekly-B-weekly-2026-12-21")
+  fireEvent.click(screen.getByRole("button",{name:"B 주휴수당 설정 확인"}))
+  expect(onReview).toHaveBeenCalledWith({jobId:"B",kind:"weekly",date:"2026-12-21"})
+  rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing("A")]} jobs={[off]} pendingTimes={pending} onReview={onReview}/>)
+  expect(screen.queryByRole("button",{name:/주휴수당 설정 확인|미계산 근무의 급여 확인/})).toBeNull()
+  expect(screen.queryByText(/주휴수당 추정/)).toBeNull()
+  const dated=(day,id)=>id==='A'?{version:1,source:'confirmed_job_fact',revision:1,effective_date:'2026-12-20',enabled:false,minimum_hours:15}:null
+  rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing("A")]} jobs={[job("A")]} confirmedWeeklyFor={dated} pendingTimes={pending} onReview={onReview}/>)
+  expect(screen.queryByRole("button",{name:/주휴수당 설정 확인|미계산 근무의 급여 확인/})).toBeNull()
+ }finally{jest.useRealTimers()}
+})
+
+test.each([false,true,null])("untouched legacy default %s is unconfirmed, not OFF; explicit choice changes only that job",(legacy)=>{
+ const row={...rec("A","2026-12-21"),calculation_snapshot:null}
+ const unknown={...job("A"),weekly_allowance_enabled:legacy,weekly_estimate_preference:null}
+ const onReview=jest.fn()
+ const {rerender}=render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[row]} jobs={[unknown]} onReview={onReview}/>)
+ expect(screen.getByRole("button",{name:"A 주휴수당 설정 확인"})).toBeTruthy()
+ rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[row]} jobs={[{...unknown,weekly_estimate_preference:"off"}]} onReview={onReview}/>)
+ expect(screen.queryByRole("button",{name:"A 주휴수당 설정 확인"})).toBeNull()
+ rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[row]} jobs={[{...unknown,weekly_estimate_preference:"on"}]} onReview={onReview}/>)
+ expect(screen.getByRole("button",{name:"A 주휴수당 설정 확인"})).toBeTruthy()
+})
+
+test('OFF suppresses weekly-only missing historical calculation evidence after confirming ON, without touching old wages',()=>{
+ const row={...rec('A','2026-12-21'),calculation_snapshot:null}
+ const dated=(day,id)=>id==='A'?{version:1,source:'confirmed_job_fact',revision:1,effective_date:'2026-12-20',enabled:true,minimum_hours:15}:null
+ const onReview=jest.fn(),on={...job('A'),weekly_estimate_preference:'on'}
+ const {rerender}=render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[row]} jobs={[on]} confirmedWeeklyFor={dated} onReview={onReview}/>)
+ expect(screen.getByRole('button',{name:'A 당시 근무기록 확인'})).toBeTruthy()
+ rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[row]} jobs={[{...on,weekly_estimate_preference:'off'}]} confirmedWeeklyFor={dated} onReview={onReview}/>)
+ expect(screen.queryByRole('button',{name:'A 당시 근무기록 확인'})).toBeNull()
+ expect(row.daily_wage).toBe(80000)
 })

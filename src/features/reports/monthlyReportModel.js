@@ -94,3 +94,17 @@ export function monthlyReportJobs(jobs,month,monthRecords,weeklySummary,receiptR
  }
  return jobs.filter(job=>!job.is_deleted||relevant.has(job.id))
 }
+
+// One direct action in the existing withheld estimate message. Base-pay pending
+// records already have a separate existing wage guide, so do not duplicate it.
+export function weeklyReportReviewActions(pendingWeeks=[],jobs=[]){
+ const actions=new Map()
+ for(const row of pendingWeeks){
+  if(row.reviewKind==="payroll")continue
+  const job=jobs.find(j=>j.id===row.jobId);if(!job)continue
+  const kind=row.reviewKind==="weekly"&&!job.is_deleted?"weekly":row.reviewKind==="attendance"?"attendance":"record"
+  const date=row.reviewDates?.[0]||row.weekStart,key=job.id+":"+kind
+  if(!actions.has(key)||date<actions.get(key).date)actions.set(key,{job,jobId:job.id,kind,date,reason:row.reason})
+ }
+ return [...actions.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.jobId.localeCompare(b.jobId))
+}

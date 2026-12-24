@@ -80,17 +80,11 @@ html[data-refinement=v03] .analytics-visuals .job-chart-row b{font-variant-numer
  html[data-refinement=v03] .analytics-visuals .chart-reading{padding:var(--space-2) 0;margin-top:var(--space-2)}
 }
 /* A composed record editor and restrained management list. */
-html[data-refinement=v03] .shift-section h3{font-weight:700;color:var(--ink)}
-html[data-refinement=v03] .shift-footer{background:var(--sheet);border-top:1px solid var(--line)}
-html[data-refinement=v03] .shift-total{padding:var(--space-3);border-radius:var(--radius-control);background:var(--brand-forest);color:var(--brand-on-forest)}
-html[data-refinement=v03] .shift-total>div,html[data-refinement=v03] .shift-total>div small{color:var(--brand-on-forest-muted)}
-html[data-refinement=v03] .shift-total>strong,html[data-refinement=v03] .shift-total>strong small{color:var(--brand-on-forest)}
 html[data-refinement=v03] .job-ledger-list{max-height:none;padding:0;margin:0;overflow:visible}
 html[data-refinement=v03] .job-ledger-list .job-ledger-entry{background:transparent!important;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none!important;margin:0!important}
 html[data-refinement=v03] .job-ledger-entry>div{padding:var(--space-3) 0;border:0}
 html[data-refinement=v03] .job-ledger-entry>div:first-child{padding-bottom:var(--space-1)}
 html[data-refinement=v03] .job-ledger-entry>div:nth-child(2){padding-top:var(--space-1)}
-@media(max-height:480px){html[data-refinement=v03] .shift-total{padding:var(--space-2)}}
 /* First visit: the product itself is the visual. No simulated screenshot or
    decorative marketing assets. The actual playable fixture remains intact. */
 html[data-refinement=v03] .public-hero{grid-template-columns:minmax(0,1fr) minmax(0,460px);column-gap:var(--space-12);row-gap:var(--space-6);align-items:start;padding-block:var(--space-8)}

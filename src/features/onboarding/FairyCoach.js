@@ -12,7 +12,7 @@ const steps={
  stats:{query:'.v02-nav [aria-label="통계 분석"]',title:"어떤 조건을 더 볼 수 있나요?",body:"통계를 눌러 보세요. 기간별 기록과 확인할 조건을 볼 수 있어요."},
  insights:{query:'.analytics-page button[aria-label="인사이트"]',title:"인사이트는 뭐예요?",body:"인사이트를 눌러 보세요. 기록만으로 알 수 없는 조건을 따로 찾아볼 수 있어요."},
  "followup-entry":{query:"[data-fairy-pending-review]",title:"시간은 저장됐어요",body:"나중에 시급이나 휴게조건을 알게 되면 캘린더 아래 주간 기록 임금의 이 미계산 항목을 눌러요. 근무시간을 다시 입력할 필요 없어요."},
- "followup-review":{query:".payroll-page [data-coach-followup-action], .payroll-page [data-coach-pay-open], .payroll-page [data-coach-pay-guide]",title:"나중에 여기에서 조건을 입력해요",body:"이 날짜에 적용된 시급과 시작일을 확인해 저장해요. 지금 모르면 입력은 나중에 해도 돼요."},
+ "followup-review":{query:".payroll-page [data-coach-followup-action], .payroll-page [data-coach-pay-open], .payroll-page [data-coach-pay-guide]",title:"나중에 여기에서 조건을 입력해요",body:"시간당 시급 또는 이 근무의 정해진 금액을 골라요. 모르면 입력은 나중에 해도 돼요."},
  "followup-question":{query:"[data-coach-late-question] [data-coach-late-field], [data-coach-late-question] .ledger-dialog-actions",preferred:"[data-coach-late-question] [data-coach-late-field]",title:"알게 된 조건만 입력해요",body:"시급과 실제 적용 시작일을 확인해요. 아직 모르면 이 질문을 건너뛰어도 근무시간은 남아요."},
  "followup-question-confirm":{query:"[data-coach-late-question] [data-coach-late-submit]",title:"적용일을 확인해요",body:"확인하고 저장하면 시급 이력에 추가해요. 미계산 근무의 급여는 아직 바뀌지 않아요."},
  "followup-question-skip":{query:"[data-coach-late-question] [data-coach-late-skip]",title:"입력은 나중에 해도 돼요",body:"저장하지 않은 값만 건너뛰어요. 전에 저장한 기록은 그대로예요."},
@@ -66,12 +66,13 @@ function chooseCoachPlacement(r,bw,bh,w,top,bottom,toast,avoid,labels=[]){
 // A separate, non-intercepting guide cursor has a real hotspot INSIDE the
 // original control. The character follows the hotspot, not a decorative line.
 const payCopy={
- open:{title:"기존 기록에 급여를 넣으려면",body:"시급을 입력한 뒤 이 버튼에서 실제 차감 여부와 기록을 골라 확인해요."},
+ open:{title:"기존 기록에 급여를 넣으려면",body:"시급 또는 이 근무에 받기로 한 금액을 확인해요."},
+ "fixed-amount":{title:"이번 근무 금액만 입력해요",body:"시간으로 다시 계산하지 않고 확인한 금액을 저장해요."},
  rest:{title:"실제 차감부터 확인해요",body:"이 근무에서 급여에서 제외한 시간이 있었는지 눌러 확인해요."},
  deduction:{title:"해당 근무의 차감만 확인",body:"급여에서 빼지 않았다면 차감하지 않았어요를 골라요. 모르면 비워도 돼요."},
  minutes:{title:"차감 시간은 분 단위로",body:"실제 급여에서 빠진 시간만 입력해요."},
  select:{title:"적용할 근무를 골라요",body:"계산된 기본 급여를 확인하고 선택해요. 선택하지 않은 근무는 바뀌지 않아요."},
- preview:{title:"선택한 기록 확인",body:"저장하기 전에 시급, 차감 시간, 합계를 다시 볼 수 있어요."},
+ preview:{title:"선택한 기록 확인",body:"저장하기 전에 이 근무의 금액과 합계를 다시 확인해요."},
  save:{title:"확인한 급여만 저장",body:"이 버튼을 누른 기록만 기존 근무시간에 급여가 붙어요. 다른 기록은 그대로예요."},
  unknown:{title:"아직은 급여를 계산할 수 없어요",body:"나중에 위에서 시급을 입력한 뒤 이곳에 돌아와 차감과 기록을 선택하세요. 지금은 나중에 눌러요."}
 }
@@ -157,7 +158,11 @@ export default function FairyCoach({step,onNext,onBack,onPause,onFinish,complete
    const hot=native?(target.querySelector('.sigub-clock-picker input[type=time]')||target.querySelector('.sigub-clock-line input')||target):target
    const hr=hot.getBoundingClientRect()
    const hl=clamp(hr.left,1,w-1),ht=clamp(hr.top,Math.max(1,boundTop),Math.min(h-1,boundBottom)),hrr=clamp(hr.right,hl,w-1),hb=clamp(hr.bottom,ht,Math.min(h-1,boundBottom))
-   const hotspot={left:hl,top:ht,width:hrr-hl,height:hb-ht}
+   const choices=target.matches("[role=group]")?[...target.querySelectorAll("button")].filter(visible):[]
+   const a=choices[0]?.getBoundingClientRect(),b=choices[1]?.getBoundingClientRect()
+   const same=a&&b&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)
+   const neutral=a&&b?(same?{left:(a.right+b.left)/2-1,top:r.top+r.height/2-1,width:2,height:2}:{left:r.left+r.width/2-1,top:(a.bottom+b.top)/2-1,width:2,height:2}):null
+   const hotspot=neutral||{left:hl,top:ht,width:hrr-hl,height:hb-ht}
    let next
    if(native||inline){
     const pr=perch?.getBoundingClientRect()

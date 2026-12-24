@@ -43,19 +43,6 @@ html[data-refinement=v03] .ledger-control:not(:disabled):hover{background:var(--
 html[data-refinement=v03] .sigub-profile-menu{padding:var(--space-item);border-radius:var(--radius-panel);box-shadow:var(--overlay-shadow);transform-origin:top right;animation:ledger-menu-in var(--motion-route) var(--ease-settle) both}
 html[data-refinement=v03] .sigub-profile-group button{padding:var(--space-related) var(--space-group);gap:var(--space-group);min-height:var(--control-height);border-radius:calc(var(--radius-panel) - var(--space-item))}
 @keyframes ledger-menu-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
-/* A page has one scroll owner; a form overlay retains the existing close lifecycle. */
-html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-group)!important;transition:opacity var(--motion-dialog) var(--ease-state)!important}
-html[data-refinement=v03] .ledger-dialog-panel{
- border-radius:var(--radius-panel)!important;max-height:calc(100dvh - 2 * var(--space-group))!important;
- transition:transform var(--motion-dialog) var(--ease-settle),opacity var(--motion-dialog) var(--ease-state)!important;
- box-shadow:var(--overlay-shadow)!important;overscroll-behavior:contain;
-}
-html[data-refinement=v03] .ledger-dialog-overlay.opacity-0 .ledger-dialog-panel{transform:translateY(8px) scale(.985)!important}
-html[data-refinement=v03] .ledger-dialog-overlay.opacity-100 .ledger-dialog-panel{transform:none!important}
-html[data-refinement=v03] .ledger-dialog-panel .ledger-dialog-heading{gap:var(--space-related);padding-bottom:var(--space-group);margin-bottom:var(--space-4)}
-html[data-refinement=v03] .ledger-dialog-panel :is(input,textarea,select){border-radius:var(--radius-control)!important}
-html[data-refinement=v03] .ledger-dialog-panel .v02-record-action-group{gap:var(--space-related)}
-html[data-refinement=v03] .ledger-dialog-panel button:active{transform:scale(var(--press-scale))!important;transition-duration:var(--motion-press)!important}
 html[data-refinement=v03] .ledger-toast{bottom:var(--space-4);max-width:calc(100vw - 2 * var(--site-gutter));width:max-content;padding:var(--space-group) var(--space-4);border-radius:var(--radius-control);font-size:var(--type-control);box-shadow:var(--overlay-shadow);animation:ledger-toast-in var(--motion-route) var(--ease-settle) both}
 html[data-refinement=v03] .ledger-toast[data-toast-type=success]{background:var(--notice-success)!important;color:white!important}
 html[data-refinement=v03] .ledger-toast[data-toast-type=error]{background:var(--notice-error)!important;color:white!important}
@@ -121,7 +108,7 @@ html[data-refinement=v03] .novice-preview {padding: 12px 14px; margin: 8px 0 12p
 html[data-refinement=v03] .novice-preview h2, html[data-refinement=v03] .novice-preview h3 {font-size:1rem;font-weight:750; margin:0;}
 html[data-refinement=v03] .novice-preview p {margin:0;}
 html[data-refinement=v03] .novice-preview form {display:grid; gap:8px}
-html[data-refinement=v03] .novice-preview .ledger-dialog-actions {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html[data-refinement=v03] .novice-preview .ledger-dialog-actions:not(.pending-review-actions) {display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:stretch}
 html[data-refinement=v03] .novice-preview > .sigub-primary,html[data-refinement=v03] .novice-preview > .sigub-secondary {justify-self:start;}
 .novice-wizard-overlay {position:fixed;inset:0;z-index:1000;background:#18281ed0;display:grid;place-items:center;padding:16px;}
 .novice-wizard {width:min(100%,440px);background:var(--sheet,#fff);color:var(--ink,#202923);border:1px solid var(--line,#dbe1db);border-radius:14px;padding:18px;display:grid;gap:12px;max-height:calc(100dvh - 32px);overflow:auto}
@@ -157,14 +144,13 @@ html[data-refinement=v03] .novice-preview > .sigub-primary,html[data-refinement=
 }
 .novice-wizard .novice-top {flex-wrap:wrap}
 .novice-wizard .payroll-field input,.novice-preview .payroll-field input,.novice-preview .payroll-field select {box-sizing:border-box; max-width:100%;min-width:0}
-.novice-preview .ledger-dialog-actions {display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:390px){.novice-wizard .payroll-two-fields{grid-template-columns:minmax(0,1fr)}}
 
-.fairy-coach-layer{position:fixed;inset:0;pointer-events:none;z-index:990}
-.fairy-coach-ring{position:fixed;pointer-events:none;box-sizing:border-box;border:2px solid #289f75;border-radius:10px;box-shadow:0 0 0 2px #fff,0 0 0 4px #289f7540;}
-.fairy-coach-card{position:fixed;box-sizing:border-box;width:min(310px,calc(100vw - 16px));max-height:calc(100dvh - 135px);overflow:auto;pointer-events:auto;padding:10px;color:var(--ink,#202923);background:#fff;border:1px solid #bdcfc5;border-radius:12px;box-shadow:0 5px 18px #18281e25;}
+.fairy-coach-layer{position:fixed;inset:0;pointer-events:none;z-index:990;overflow:hidden;isolation:isolate}
+.fairy-coach-ring{position:fixed;pointer-events:none;box-sizing:border-box;border:2px solid #65bf94;border-radius:11px;box-shadow:0 0 0 1px #ffffffb8,0 0 0 200vmax rgba(18,36,27,.30);z-index:0}
+.fairy-coach-card{position:fixed;box-sizing:border-box;width:min(268px,calc(100vw - 16px));max-height:calc(100dvh - 135px);overflow:auto;pointer-events:none;padding:11px 13px;color:var(--ink,#202923);background:#fff;border:1px solid #d2dfd6;border-radius:12px;box-shadow:0 3px 14px #17241d18;z-index:3}
 .dark .fairy-coach-card{background:#222825;color:#f5f6f4;border-color:#566b60}
-.fairy-coach-copy{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;gap:8px}
+.fairy-coach-copy{display:block}
 .fairy-coach-copy img{width:44px;height:44px;object-fit:contain}
 .fairy-coach-copy h2,.fairy-coach-copy p{margin:0;overflow-wrap:anywhere}
 .fairy-coach-copy h2{font-size:1rem;line-height:1.25}
@@ -214,7 +200,6 @@ html[data-refinement=v03] .v02-grid .calendar-cell:has(.novice-pending-day):has(
 .novice-pay-row label{display:grid;gap:4px;min-width:0}
 .novice-pay-row input:not([type=checkbox]),.novice-pay-row select{width:100%;box-sizing:border-box;min-width:0;min-height:44px}
 .novice-pay-row .novice-pay-check{grid-template-columns:20px minmax(0,1fr);align-items:center;min-height:44px;overflow-wrap:anywhere}
-.novice-pay-review .ledger-dialog-actions{display:flex;flex-wrap:wrap;gap:6px}
 
 html[data-refinement=v03] [data-condition-followup] {scroll-margin-block-start:64px;scroll-margin-block-end:80px}
 html[data-refinement=v03] .ledger-week-pending {display:grid;gap:8px;padding-block:var(--space-2);font-size:var(--type-label);color:var(--muted)}
@@ -229,15 +214,11 @@ html[data-refinement=v03] .ledger-week-pending-row > span:last-child {max-width:
 
 
 /* The highlighted original element, not the speech bubble, owns the next action. */
-.fairy-coach-layer{overflow:hidden;isolation:isolate}
-.fairy-coach-ring{border:2px solid #3d9e78;border-radius:11px;box-shadow:0 0 0 2px rgba(255,255,255,.88),0 0 0 200vmax rgba(18,36,27,.30);z-index:0}
 .fairy-coach-tether{position:fixed;inset:0;width:100%;height:100%;color:#29976e;pointer-events:none;z-index:1}
 .fairy-coach-avatar{position:fixed;display:grid;place-items:center;z-index:2;pointer-events:none;will-change:transform}
 .fairy-coach-avatar .fairy-motion{width:100%;height:100%;filter:drop-shadow(0 3px 3px #17241d40)}
 .fairy-coach-avatar img{width:100%;height:100%;object-fit:contain;display:block;animation:fairy-alive 3.2s ease-in-out infinite;transform-origin:50% 75%}
 .fairy-coach-avatar .fairy-motion[data-reaction=point]{animation:fairy-point .48s ease-out 1}
-.fairy-coach-card{z-index:3;width:min(268px,calc(100vw - 16px));padding:11px 13px;border-color:#d2dfd6;border-radius:12px;box-shadow:0 3px 14px #17241d18}
-.fairy-coach-copy{display:block}
 .fairy-coach-copy h2{font-size:.94rem;color:var(--ink,#202923);font-weight:650}
 .dark .fairy-coach-copy h2{color:#f5f6f4}
 .fairy-coach-copy p{font-size:.83rem;line-height:1.45}
@@ -257,12 +238,9 @@ html[data-refinement=v03] .ledger-week-pending-row > span:last-child {max-width:
 @media(prefers-reduced-motion:reduce){.fairy-coach-avatar img,.fairy-coach-avatar .fairy-motion[data-reaction],.fairy-coach-copy>div{animation:none!important;transform:none!important}}
 
 /* Other dates remain tappable; only the small dismissal links accept events. */
-.fairy-coach-card{pointer-events:none}
 .fairy-coach-card button{pointer-events:auto;min-height:44px}
 .fairy-coach-copy h2,.fairy-coach-copy p,.fairy-native-record-note p{word-break:keep-all;overflow-wrap:anywhere}
 html[data-refinement=v03] .novice-native-editor [hidden],html[data-refinement=v03] .novice-native-editor .novice-single-job{display:none!important}
-.fairy-coach-ring{border-color:#65bf94;box-shadow:0 0 0 1px #ffffffb8,0 0 0 200vmax rgba(18,36,27,.30)}
-.fairy-coach-layer[data-native=true] .fairy-coach-ring{box-shadow:0 0 0 2px #3d9e7829}
 
 .fairy-native-record-note .fairy-motion img{animation:fairy-alive 3.8s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.fairy-native-record-note .fairy-motion img{animation:none!important}}
@@ -332,7 +310,6 @@ html[data-refinement=v03] .ledger-weekly-status-row,html[data-refinement=v03] .l
 html[data-refinement=v03] .ledger-weekly-status-action {grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;width:100%;min-height:44px;padding:6px 10px;box-sizing:border-box;gap:8px;color:var(--accent);font-size:var(--type-meta);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
 html[data-refinement=v03] .ledger-weekly-status-action .job-identity-label,html[data-refinement=v03] .ledger-weekly-status-row .job-identity-label {max-width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-refinement=v03] .ledger-weekly-progress-result {white-space:nowrap}
-html[data-refinement=v03] [data-job-section=weekly] .ledger-control[aria-pressed=true] {background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:650}
 
 html[data-refinement=v03] .payment-composition-followup > .novice-preview {border:0;padding:0;margin:0;gap:12px}
 html[data-refinement=v03] .payment-composition-grid + .payment-composition-followup {border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
@@ -352,21 +329,15 @@ html[data-refinement=v03] .ledger-weekly-income .ledger-period-week > button {mi
 html[data-refinement=v03] .ledger-week-pending-row {gap:4px 8px}
 html[data-refinement=v03] .ledger-week-pending-row > span:last-child {white-space:nowrap}
 
-html[data-refinement=v03] [data-job-section=weekly] {max-width:420px}
-html[data-refinement=v03] [data-job-section=weekly] .weekly-focus-heading {padding:12px 16px!important;margin:0!important}
-html[data-refinement=v03] .weekly-focus-body {display:grid;gap:16px;padding:16px!important}
+html[data-refinement=v03] .weekly-focus-body {display:grid;gap:var(--space-4)}
 html[data-refinement=v03] .weekly-focus-context {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:var(--type-label);font-variant-numeric:tabular-nums}
 html[data-refinement=v03] .weekly-focus-field,.weekly-focus-fields {display:grid;gap:8px;min-width:0}
 html[data-refinement=v03] .weekly-focus-field h3 {font-weight:650;font-size:var(--type-body);margin:0}
-html[data-refinement=v03] .weekly-focus-choice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
-html[data-refinement=v03] .weekly-focus-choice > button {min-height:44px!important;white-space:normal;word-break:keep-all;padding:6px 8px}
 html[data-refinement=v03] .weekly-focus-threshold {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:var(--type-label)}
 html[data-refinement=v03] .weekly-focus-threshold span {display:flex;align-items:center;gap:4px}
 html[data-refinement=v03] .weekly-focus-threshold input {width:68px;min-height:44px;padding:6px 8px}
-html[data-refinement=v03] .weekly-focus-footer {border-top:1px solid var(--line);padding:12px 16px!important}
 html[data-refinement=v03] .weekly-focus-footer p {font-size:var(--type-meta);color:var(--muted);margin:0 0 8px}
 html[data-refinement=v03] .weekly-focus-footer .ledger-dialog-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-html[data-refinement=v03] .weekly-focus-footer button {min-height:44px!important}
 html[data-refinement=v03] .novice-review-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 html[data-refinement=v03] .novice-review-heading h4{margin:0;font-weight:650}
 html[data-refinement=v03] .novice-review-heading span{color:var(--muted);font-size:var(--type-meta)}
@@ -377,6 +348,7 @@ html[data-refinement=v03] .novice-job-review > :is(.ledger-control,.sigub-primar
 html[data-refinement=v03] .fairy-native-record-note {padding:0;gap:6px;grid-template-columns:40px minmax(0,1fr)}
 html[data-refinement=v03] .fairy-native-record-note p {position:relative;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:var(--type-label);line-height:1.4}
 html[data-refinement=v03] .fairy-native-record-note p:before {content:"";position:absolute;width:8px;height:8px;left:-5px;top:12px;transform:rotate(45deg);background:var(--soft);border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+html[data-refinement=v03] [data-record-guide-stage]:is([data-record-guide-stage=save],[data-record-guide-stage=time-end]) p:before{left:auto;right:-5px;border:0;border-top:1px solid var(--line);border-right:1px solid var(--line)}
 .context-fairy-speech{position:fixed;display:flex;align-items:center;min-height:40px;color:var(--ink);background:var(--sheet);border:1px solid var(--accent);border-radius:10px;box-sizing:border-box;padding:6px 9px;font-size:12px;line-height:1.4;font-weight:500;word-break:keep-all;overflow-wrap:anywhere;z-index:3;box-shadow:0 3px 10px #14201920}
 .context-fairy-speech:after{content:"";position:absolute;width:8px;height:8px;background:var(--sheet);transform:rotate(45deg);border-color:var(--accent);border-style:solid;border-width:0}
 .context-fairy-speech[data-tail=bottom]:after{bottom:-5px;left:calc(50% - 4px);border-right-width:1px;border-bottom-width:1px}
@@ -387,3 +359,13 @@ html[data-refinement=v03] .weekly-focus-perch{display:block;min-height:46px;min-
 html[data-refinement=v03] .weekly-focus-footer .weekly-focus-perch{margin-bottom:4px}
 html[data-refinement=v03] .ledger-weekly-income .ledger-period-week{grid-template-columns:44px minmax(76px,max-content) 44px;justify-content:center}
 html[data-refinement=v03] .ledger-weekly-income .ledger-period-week.has-today{grid-template-columns:44px minmax(76px,max-content) 44px auto}
+
+
+/* Focus is deliberately moved to these non-interactive report containers by
+   the pending-review link; the actual interactive control owns the fairy ring. */
+html[data-refinement=v03] .novice-job-review[tabindex="-1"]:focus,html[data-refinement=v03] [data-condition-followup][tabindex="-1"]:focus{outline:none}
+html[data-refinement=v03] .novice-pay-review .pending-review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+html[data-refinement=v03] .novice-pay-review .pending-review-actions:has(>button:nth-child(3))>button:first-child{grid-column:1/-1}
+html[data-refinement=v03] .novice-pay-review .pending-review-actions>button{width:100%;min-width:0;min-height:var(--control-height);white-space:normal;word-break:keep-all;align-self:stretch}
+
+html[data-refinement=v03] .novice-pay-review .pending-review-actions>button:disabled{opacity:.45;cursor:not-allowed}

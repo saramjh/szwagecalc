@@ -2,7 +2,7 @@ import {pendingMonthAllowance} from "../features/reports/pendingWeekImpact"
 import {useEffect,useRef} from "react"
 import {formatDurationMinutes} from "../utils/formatDuration"
 import {useMonthlyReport} from "../features/reports/useMonthlyReport"
-import {formatDuration,formatTotalHours,recordBreakSummary} from "../features/reports/monthlyReportModel"
+import {formatDuration,formatTotalHours,recordBreakSummary,weeklyReportReviewActions} from "../features/reports/monthlyReportModel"
 import PeriodControl from "./PeriodControl"
 import {paymentsForRecord,paymentName,receiptLabel} from "../features/payroll/additionalPayments"
 import AdditionalReceiptSummary from "../features/payroll/AdditionalReceiptSummary"
@@ -20,7 +20,7 @@ import { formatWeekRange } from "../utils/weeklyAllowance"
 
 dayjs.locale('ko')
 
-const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,noviceFirstEmpty=false,onFirstRecord,novicePending,confirmedWeeklyFor,noviceAbandonRights,noviceRights,isOpen, selectedMonth, session, jobs, historyJobsReady=true, onMonthChange }) => {
+const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,onWeeklyReview,noviceFirstEmpty=false,onFirstRecord,novicePending,confirmedWeeklyFor,noviceAbandonRights,noviceRights,isOpen, selectedMonth, session, jobs, historyJobsReady=true, onMonthChange }) => {
  const {visibleJobs,receiptResult,totalGrossIncome,totalWorkHours,totalMealAllowance,totalBreakMinutes,totalWageDifference,unknownBreakRecords,contextReviews,jobBreakdowns,weeklyAllowanceSummary,recordsForSelectedMonth,selectedJobFilterId,setSelectedJobFilterId,loadedKey,failedKey,reportKey,setRefresh}=useMonthlyReport({isOpen,selectedMonth,session,jobs,historyJobsReady,novicePending,confirmedWeeklyFor})
 
  useEffect(()=>{
@@ -49,6 +49,10 @@ const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,no
     const adjacentPending=novicePending?.({jobId:selectedJobFilterId,range:{start:dayjs(selectedMonth).startOf("month").subtract(8,"day").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").add(8,"day").format("YYYY-MM-DD")}})||[]
     const holdAllowance=pendingTimes.length>0||pendingMonthAllowance(adjacentPending,workMonth,selectedJobFilterId)
     const pendingWeekly=weeklyAllowanceSummary.pendingWeeks?.length||0
+    const weeklyActions=weeklyReportReviewActions(weeklyAllowanceSummary.pendingWeeks,jobs)
+    const weeklyAction=weeklyActions[0]
+    const weeklyActionLabel=weeklyAction&&({weekly:"주휴수당 설정 확인",record:"당시 주휴 계산 근거 확인",attendance:"근무와 결근 기록 확인"})[weeklyAction.kind]
+
     const recordedGross=totalGrossIncome+(weeklyAllowanceSummary.totalAllowance||0)
     const reportTotal = (
         <div className="payroll-total-row flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
@@ -132,12 +136,12 @@ const MonthlyReportModal = ({ conditionReviewRequest,onConditionReviewArrived,no
 
                 {premiums.records>0&&<section className="payroll-preview payroll-premium-summary" aria-label="저장된 가산수당"><h3>가산수당</h3><p className="shift-hint">계산 근거를 저장한 {premiums.records}건 기준 · 나머지 {premiums.unclassified}건은 미분류</p><dl className="payroll-breakdown">{[["야간",premiums.night],["연장",premiums.overtime],["휴일",premiums.holiday],["가산 합계",premiums.night+premiums.overtime+premiums.holiday]].map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{amount.toLocaleString()}원</dd></div>)}</dl><p className="shift-hint">위 기록 임금에 이미 포함되어 있습니다.</p>{contextReviews?.size>0&&<p className="shift-warning" role="status">수당 재확인 필요 {contextReviews.size}건 · 일별 상세 내역에서 날짜를 확인하세요. 저장된 급여는 변경하지 않았습니다.</p>}</section>}
 
-                {pendingWeekly>0&&<p className="shift-hint" role="status">미계산 근무 또는 당시 조건이 미확인인 직업별 주휴 추정 {pendingWeekly}건만 합계에서 제외했어요.</p>}
+                {pendingWeekly>0&&(weeklyAction&&onWeeklyReview?<button type="button" className="ledger-control ledger-weekly-amount-action ledger-report-weekly-review" data-context-fairy={"report-weekly-"+weeklyAction.jobId+"-"+weeklyAction.kind+"-"+weeklyAction.date} aria-label={reportJobName(weeklyAction.job)+" "+weeklyActionLabel} onClick={()=>onWeeklyReview({jobId:weeklyAction.jobId,kind:weeklyAction.kind,date:weeklyAction.date})}>{reportJobName(weeklyAction.job)} {weeklyActionLabel}{weeklyActions.length>1?" 외 "+(weeklyActions.length-1)+"건":""}<span aria-hidden="true"> &gt;</span></button>:<p className="shift-hint" role="status">미계산 근무 또는 당시 조건이 미확인인 직업별 주휴 추정 {pendingWeekly}건만 합계에서 제외했어요.</p>)}
                 {weeklyAllowanceSummary.legacyReferenceTotal>0&&<p className="shift-hint">현재 설정으로 본 이전 기록 참고액 {weeklyAllowanceSummary.legacyReferenceTotal.toLocaleString()}원 ({weeklyAllowanceSummary.legacyReferenceWeeks.length}건). 당시 근로조건을 확인한 금액이 아니며 합계에 넣지 않았어요.</p>}
-                <div ref={conditionReviewRef}><WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0} followup={noviceRights?.({month:workMonth,jobId:selectedJobFilterId,sourceRecords:recordsForSelectedMonth,embedded:true})}/></div>
+                <div ref={conditionReviewRef}><WageComposition records={recordsForSelectedMonth} gross={totalGrossIncome} weekly={weeklyAllowanceSummary.totalAllowance||0} followup={noviceRights?.({month:workMonth,jobId:selectedJobFilterId,sourceRecords:recordsForSelectedMonth,embedded:true,weeklyReviewJobIds:weeklyActions.map(a=>a.jobId)})}/></div>
                 <AdditionalReceiptSummary userId={session?.user?.id} bounds={{start:dayjs(selectedMonth).startOf("month").format("YYYY-MM-DD"),end:dayjs(selectedMonth).endOf("month").format("YYYY-MM-DD")}} jobId={selectedJobFilterId} records={recordsForSelectedMonth} jobs={jobs} receiptResult={receiptResult}/>
                 {selectedJob?.is_deleted&&<p className="shift-hint">종료된 직업의 과거 기록입니다. {wageReceiptsEnabled?"월급 수령 내역도 계속 관리할 수 있어요.":"기존 근무기록을 확인하고 수정할 수 있어요."}</p>}
-                {(pendingWeekly>0||holdAllowance)?<p className="shift-hint">미계산 근무 또는 미확인 주휴 조건이 있어 이달 예상 실수령액을 계산하지 않았어요.</p>:selectedJob&&(wageReceiptsEnabled||recordsForSelectedMonth.length>0||weeklyAllowanceSummary.totalAllowance>0)?<PaymentStatement key={session?.user?.id+":"+selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
+                {(pendingWeekly>0||holdAllowance)?<p className="shift-hint">{pendingWeekly>0?"미계산 근무 또는 미확인 주휴 조건이 있어 이달 예상 실수령액을 계산하지 않았어요.":"미계산 근무가 있어 이달 예상 실수령액을 계산하지 않았어요."}</p>:selectedJob&&(wageReceiptsEnabled||recordsForSelectedMonth.length>0||weeklyAllowanceSummary.totalAllowance>0)?<PaymentStatement key={session?.user?.id+":"+selectedJob.id+":"+workMonth} job={selectedJob} workMonth={workMonth} recordedGross={recordedGross} userId={session?.user?.id}/>:<p className="shift-hint">직업별 예상 실수령액을 확인하려면 직업을 선택하세요.</p>}
 
 				{/* 🎯 Etos 디자인: 직업별 휴게시간 차감 요약 */}
 				{jobBreakdowns.length > 0 && (

@@ -10,7 +10,7 @@ import {guideMove,initialGuide,restoreGuide,tourRoutes} from "./guideMachine.mjs
 import {supabase} from "../../supabaseClient"
 import {FIXTURE_BUILD,NOVICE_DEMO_FRAME} from "../../app/runtime"
 import {guideLocal,guideSession} from "./guideStorage"
-import {readWeeklyPolicy} from "../../utils/weeklyPolicyEvidence"
+import {readWeeklyPolicy,weeklyEstimateRequested,weeklyFactForPreference} from "../../utils/weeklyPolicyEvidence"
 import {minimumWageForDate,minimumWage2027Notice} from "../../utils/payroll"
 export const novicePreview=NOVICE_DEMO_FRAME||(FIXTURE_BUILD&&process.env.REACT_APP_SIGUB_NOVICE_PREVIEW==="1"&&["novice-preview","novice-returning"].includes(new URLSearchParams(window.location.search).get("scenario")))
 const prefix="sigub-fairy-fsm-v1:"
@@ -38,8 +38,10 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
  const beginner=enabled&&(SERVER_NOVICE_ENABLED?(server.enrolled||!server.hasPaid):(NOVICE_DEMO_FRAME||new URLSearchParams(window.location.search).get("scenario")==="novice-preview"))
  const pendingRecords=SERVER_NOVICE_ENABLED?(server.pending||[]):beginner?jobs.flatMap(j=>supabase.novicePending(userId,j.id)):[]
  const lastSavedId=useRef(null)
+ const pendingAttempt=useRef(null)
  const jobState=id=>state.jobs?.[id]||{}
  const datedJobSetting=(id,day,field)=>(jobState(id).jobSettingsHistory||[]).filter(r=>r.effective<=day&&r[field]).sort((a,b)=>a.effective.localeCompare(b.effective)).at(-1)
+ const weeklyFor=(day,id)=>{const v=weeklyFactForPreference(jobs.find(j=>j.id===id),day,datedJobSetting(id,day,"weekly"));return v?{version:1,source:SERVER_NOVICE_ENABLED?"confirmed_job_fact":"preview_confirmed_job_condition",...(SERVER_NOVICE_ENABLED?{revision:v.revision}:{}),effective_date:v.effective,enabled:v.weekly.enabled,minimum_hours:v.weekly.minHours}:null}
  useEffect(()=>{if(!enabled||SERVER_NOVICE_ENABLED)return;const update=()=>setData({key:scopeKey,value:safeRead(guideLocal,scopeKey)||{}});window.addEventListener("sigub-preview-job-conditions-saved",update);return()=>window.removeEventListener("sigub-preview-job-conditions-saved",update)},[enabled,scopeKey])
  const [batchMessage,setBatchMessage]=useState("")
  const [,refreshPending]=useState(0)
@@ -123,12 +125,12 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
  const setDate=field("date"),setStart=field("start"),setEnd=field("end"),setNewRate=field("rate"),setEffective=field("effective"),setRest=field("rest"),setWeekly=field("weekly")
  function time(d=today(),guided=false,routine=false){send({type:"time",date:d,mode:routine?"routine":guided?"guided":"initial"})}
  function restFor(date,jobId,minutes){
-  if(!beginner||!jobs.some(j=>j.id===jobId)||!date)return null
+  if(!enabled||!jobs.some(j=>j.id===jobId)||!date)return null
   const flat=(jobState(jobId).restHistory||[]).filter(r=>r.effective<=date&&Number.isSafeInteger(r.minutes)&&r.minutes>=0).sort((a,b)=>a.effective.localeCompare(b.effective)).at(-1)||null
   const dated=datedJobSetting(jobId,date,"rest")
   if(!dated||(flat&&flat.effective>dated.effective))return flat
-  const {enabled,paid,policies}=dated.rest
-  if(!enabled||paid)return {minutes:0,effective:dated.effective}
+  const {enabled:restEnabled,paid,policies}=dated.rest
+  if(!restEnabled||paid)return {minutes:0,effective:dated.effective}
   const policy=policies?.find(r=>minutes/60>=r.minHours&&minutes/60<r.maxHours)
   return policy?{minutes:policy.breakMinutes,effective:dated.effective}:null
  }
@@ -136,22 +138,39 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
   return [...(jobState(id).restHistory||[]).filter(r=>r.effective!==effective),{minutes,effective,source:"contract"}]
  }
  function pending({month,range,jobId="all"}){
-  if(!beginner)return []
+  if(!enabled)return []
   return pendingRecords.filter(r=>(jobId==="all"||r.job_id===jobId)&&(range?r.date>=range.start&&r.date<=range.end:r.date.startsWith(month)))
  }
- function overlapPending({date,start,end,jobId}){
+ function overlapPending({date,start,end,jobId,excludeId}){
   const origin=(d,t)=>new Date(d+"T"+t.slice(0,5)+":00").getTime()
   const begin=origin(date,start),finish=begin+duration(start,end)*60000
-  return pendingRecords.some(r=>{if(r.job_id!==jobId)return false;const a=origin(r.date,r.start);return a<finish&&a+r.minutes*60000>begin})
+  return pendingRecords.some(r=>{if(r.job_id!==jobId||r.id===excludeId)return false;const a=origin(r.date,r.start);return a<finish&&a+r.minutes*60000>begin})
  }
  async function saveTimeFromNative({date,start,end,jobId}){
   const minutes=duration(start,end)
-  if(!beginner||!jobs.some(j=>j.id===jobId)||minutes<=0||!date)return "출근과 퇴근 시간을 확인해 주세요."
-  if(overlapPending({date,start,end,jobId}))return "같은 직업의 다른 근무기록과 시간이 겹쳐요."
-  if(await checkWorkRecordOverlap(supabase,userId,null,{user_id:userId,job_id:jobId,date,start_time:start,end_time:end}))return "이미 급여를 기록한 근무시간과 겹쳐요."
-  if(overlapPending({date,start,end,jobId}))return "같은 직업의 다른 근무기록과 시간이 겹쳐요."
-  const record={id:SERVER_NOVICE_ENABLED?window.crypto.randomUUID():"pending-"+(window.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2,8)),date,start,end}
-  try{if(SERVER_NOVICE_ENABLED){const receipt=await saveServerPending(supabase,userId,jobId,record);server.applyPendingReceipt(receipt);markServerGuide(supabase,null).catch(()=>{});}else{supabase.addNovicePending(userId,jobId,record);refreshPending(n=>n+1)}lastSavedId.current=record.id}catch(err){return err?.message==="overlap"||err?.code==="23P01"?"같은 직업의 다른 근무기록과 시간이 겹쳐요.":err?.message?.includes("attendance_conflict")?"결근 기록을 확인해 주세요.":"저장 결과를 확인하지 못했어요. 다시 확인해 주세요."}
+  if(!enabled||!jobs.some(j=>j.id===jobId)||minutes<=0||!date)return "출근과 퇴근 시간을 확인해 주세요."
+  const key=JSON.stringify([userId,jobId,date,start,end])
+  const prior=SERVER_NOVICE_ENABLED&&pendingAttempt.current?.key===key?pendingAttempt.current.record:null
+  const excludeId=prior?.id
+  const same=prior&&pendingRecords.find(r=>r.id===prior.id&&r.job_id===jobId&&r.date===date&&r.start===start&&r.end===end)
+  if(!same){
+   if(overlapPending({date,start,end,jobId,excludeId}))return "같은 직업의 다른 근무기록과 시간이 겹쳐요."
+   if(await checkWorkRecordOverlap(supabase,userId,null,{user_id:userId,job_id:jobId,date,start_time:start,end_time:end}))return "이미 급여를 기록한 근무시간과 겹쳐요."
+   if(overlapPending({date,start,end,jobId,excludeId}))return "같은 직업의 다른 근무기록과 시간이 겹쳐요."
+  }
+  const record=prior||{id:SERVER_NOVICE_ENABLED?window.crypto.randomUUID():"pending-"+(window.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2,8)),date,start,end}
+  if(SERVER_NOVICE_ENABLED)pendingAttempt.current={key,record}
+  try{
+   if(SERVER_NOVICE_ENABLED){
+    const receipt=same||await saveServerPending(supabase,userId,jobId,record)
+    server.applyPendingReceipt(receipt);pendingAttempt.current=null
+    markServerGuide(supabase,null).catch(()=>{})
+   }else{supabase.addNovicePending(userId,jobId,record);refreshPending(n=>n+1)}
+   lastSavedId.current=record.id
+  }catch(err){
+   if(SERVER_NOVICE_ENABLED)server.reload()
+   return err?.message==="overlap"||err?.code==="23P01"?"같은 직업의 다른 근무기록과 시간이 겹쳐요.":err?.message?.includes("attendance_conflict")?"결근 기록을 확인해 주세요.":"저장 결과를 확인하지 못했어요. 다시 확인해 주세요."
+  }
   reactAs("ack")
   if(view==="tour-calendar")guideTo("tour-followup-entry",date,jobId)
   return null
@@ -165,10 +184,12 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
   const rate=savedRate>0?{amount:savedRate,effective:day}:matched
   const contractRest=restFor(day,id,record?.minutes)?.minutes
   const observed=record?.snapshot?.observed_break_minutes
-  const contractRecorded=(SERVER_NOVICE_ENABLED?Boolean(record?.weeklyConfirmed):Boolean(record?.snapshot?.weekly_policy))||Boolean(datedJobSetting(id,day,"weekly"))||jobState(id).conditions?.weekly==="checked"
+  const contractRecorded=(SERVER_NOVICE_ENABLED?Boolean(record?.weeklyConfirmed):Boolean(record?.snapshot?.weekly_policy))||Boolean(weeklyFor(day,id))||jobState(id).conditions?.weekly==="checked"
   const verifiedDeduction=record?.snapshot?.confirmed_payroll_deduction?.minutes??record?.snapshot?.preview_contract_break?.confirmed_payroll_deduction_minutes
   const coveredRest=contractRest!=null||(typeof observed==="number"&&observed>=0)||(typeof verifiedDeduction==="number"&&verifiedDeduction>=0)
-  return {rate,reference:versions.find(r=>r.effective>day)||versions.at(-1),record,contractRest,observed,verifiedDeduction,coveredRest,contractRecorded,next:(!record?.native&&!rate&&Array.isArray(rateMap[id]))?(onDate.length>1?"rate-conflict":versions.length?"date-gap":"rate"):record?.native&&!contractRecorded?"conditions":!record&&!rate?(versions.length?"date-gap":"rate"):null}
+  const weeklyRequested=weeklyEstimateRequested(jobs.find(j=>j.id===id),day,weeklyFor)
+  const needsWeekly=weeklyRequested&&!contractRecorded&&(!record?.native||record.wageType==="hourly")
+  return {rate,reference:versions.find(r=>r.effective>day)||versions.at(-1),record,contractRest,observed,verifiedDeduction,coveredRest,contractRecorded,weeklyRequested,needsWeekly,next:(!record?.native&&!rate&&Array.isArray(rateMap[id]))?(onDate.length>1?"rate-conflict":versions.length?"date-gap":"rate"):record?.native&&needsWeekly?"conditions":!record&&!rate?(versions.length?"date-gap":"rate"):null}
  }
  function configure(s,amount){send({type:"open-question",question:"rate",scope:s,date:s?.date||activeRecord?.date||today(),amount})}
  function choose(s,r){
@@ -230,7 +251,7 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
    onCancel={()=>{reactAs("reassure");if(lateQuestion)guideTo("tour-followup-return");else completeScoped("이 질문만 건너뛰었어요. 전에 저장한 조건은 그대로예요.")}}/> }
  const panel=wizardOpen?createPortal(<WizardShell view={view} dismiss={dismiss} blocked={blocked} reaction={reaction}>
   {notice&&view!=="rate"&&<p className="shift-hint" role="status">{notice}</p>}
-  {view==="start"&&<><button type="button" className="sigub-primary novice-main" onClick={()=>{guideTo("tour-calendar");reactAs("ack")}}>일단 근무시간부터 기록할래요</button><button type="button" className="sigub-secondary" onClick={()=>{reactAs("ack");choose(null,activeRecord)}}>아는 근로조건부터 설정할래요</button></>}
+  {view==="start"&&<><button type="button" className="sigub-primary novice-main" onClick={()=>{guideTo("tour-calendar");reactAs("ack")}}>일단 근무시간부터 기록할래요</button><button type="button" className="sigub-secondary" onClick={()=>{reactAs("ack");choose(null,activeRecord)}}>시급부터 설정할래요</button></>}
   {view==="time"&&<form onSubmit={patch}><h2 id="novice-heading">언제 일했나요?</h2><div className="payroll-fields payroll-two-fields">
     <label className="payroll-field">근무일<input required type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
     <label className="payroll-field">출근<input required type="time" value={start} onChange={e=>setStart(e.target.value)}/></label>
@@ -250,14 +271,15 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
   onNext={()=>coach==="followup-review"?guideTo("tour-followup-return"):coach==="followup-return"?guideTo("tour-payroll"):send({type:"back",view:coach==="date"?"tour-payroll-nav":"tour-payroll-stats"})}
   onBack={()=>guideTo(({"followup-review":"tour-followup-entry","followup-apply":"tour-followup-review","followup-return":"tour-followup-entry",amount:"tour-calendar",stats:"tour-payroll",insights:"tour-payroll-stats",right:"tour-analytics",done:"tour-analytics"})[coach]||"tour-calendar")}/>,document.body):null
  function scopedFacts({month,jobId="all",range,sourceRecords}){
-   if(!enabled||(SERVER_NOVICE_ENABLED&&!beginner))return {inRange:[],open:[],unpriced:[]}
-   const all=sourceRecords?[...pendingRecords,...asActual(sourceRecords)]:records
+   if(!enabled)return {inRange:[],open:[],unpriced:[]}
+   const all=SERVER_NOVICE_ENABLED&&!beginner?pendingRecords:sourceRecords?[...pendingRecords,...asActual(sourceRecords)]:records
    const inRange=all.filter(r=>(jobId==="all"||r.job_id===jobId)&&(range?r.date>=range.start&&r.date<=range.end:r.date.startsWith(month)))
    const open=inRange.filter(r=>facts(r).next)
    return {inRange,open,unpriced:inRange.filter(r=>!r.native)}
  }
- const rights=({month,jobId="all",range,sourceRecords,embedded=false})=>{
-   const {open,unpriced}=scopedFacts({month,jobId,range,sourceRecords})
+ const rights=({month,jobId="all",range,sourceRecords,embedded=false,weeklyReviewJobIds=[]})=>{
+   const {open:allOpen,unpriced}=scopedFacts({month,jobId,range,sourceRecords})
+   const open=allOpen.filter(r=>!(embedded&&r.native&&weeklyReviewJobIds.includes(r.job_id)&&facts(r).next==="conditions"))
    const period=range||{start:month+"-01",end:dayjs(month+"-01").endOf("month").format("YYYY-MM-DD")}
    const groups=jobs.map(j=>({j,unpriced:unpriced.filter(r=>r.job_id===j.id),open:open.filter(r=>r.job_id===j.id)})).filter(x=>x.unpriced.length||x.open.length)
    if(!groups.length)return batchMessage?<p className="novice-pending-ledger" role="status">{batchMessage}</p>:null
@@ -266,28 +288,26 @@ export function useNovicePreview(jobs,userId,navigate,route,workRecords=[],recor
     {groups.map(({j,unpriced,open})=>{
       const record=unpriced.find(r=>facts(r).next)||unpriced[0]||open[0]
       const f=facts(record),matched=f.rate
-      const targeted=lateGuide&&j.id===guideJobId
+            const targeted=lateGuide&&j.id===guideJobId
       const scopeFor={month:record.date.slice(0,7),jobId:j.id,filterJobId:jobId,date:record.date,recordId:record.id,route,resume:view==="tour-insights"?"tour-done":targeted?"tour-followup-apply":null}
       return <div className="novice-job-review" key={j.id} data-review-job={j.id} tabIndex={-1}>
        <div className="novice-review-heading"><h4>{j.job_name}</h4>{unpriced.length>0&&<span>미계산 {unpriced.length}건</span>}</div>
        <p className="shift-hint">{dayjs(record.date).format("M/D")} {record.start?.slice(0,5)} - {record.end?.slice(0,5)}</p>
        {!record.native&&!matched&&f.reference&&<p className="shift-hint">저장한 시급 {money(f.reference.amount)} ({f.reference.effective}부터)</p>}
 
-       {!record.native&&["rate","date-gap"].includes(f.next)&&<button type="button" className="sigub-primary" data-context-fairy={"report-rate-"+j.id} data-coach-rights-action={route==="analytics"?"true":undefined} data-coach-followup-action={route==="payroll"&&targeted?"true":undefined} onClick={()=>choose(scopeFor,record)}>{f.next==="date-gap"?"시급 적용일 확인":"시급 확인"}</button>}
        {f.next==="rate-conflict"&&<p role="alert">이 날짜에 적용되는 시급 이력이 겹쳐 있어요. 시급 설정을 확인해 주세요.</p>}
        {record.native&&f.next==="conditions"&&<><button type="button" className="sigub-secondary" data-context-fairy={"report-conditions-"+j.id} data-coach-rights-action={route==="analytics"?"true":undefined} onClick={()=>{if(onOpenJobManagement){if(lateGuide)dismiss(route,true);onOpenJobManagement({jobId:j.id,section:"conditions",effective:record.date})}else choose(scopeFor,record)}}>근무일과 주휴 확인</button></>}
-       {beginner&&unpriced.some(r=>facts(r).rate)&&<PendingPayReview key={[route,j.id,period.start,period.end,userId].join(":")} user={userId} job={j.id} period={period} serverRows={SERVER_NOVICE_ENABLED?unpriced:null} rateMap={rateMap} guideActive={route==="payroll"&&targeted&&(view==="tour-followup-apply"||view==="tour-followup-open"||(view==="tour-followup-review"&&Boolean(matched)))} onGuideOpen={()=>{if(targeted)guideTo("tour-followup-open",record.date,j.id)}} onGuideClose={()=>{if(targeted)guideTo("tour-followup-return",record.date,j.id)}} complete={count=>{
+       {unpriced.length>0&&<PendingPayReview key={[route,j.id,period.start,period.end,userId].join(":")} user={userId} job={j.id} period={period} serverRows={SERVER_NOVICE_ENABLED?unpriced:null} rateMap={rateMap} rateAction={!matched&&["rate","date-gap"].includes(f.next)?{recordId:record.id,label:f.next==="date-gap"?"시급 적용일 확인":"시간당 시급",analytics:route==="analytics"}:null} onChooseRate={r=>choose({...scopeFor,date:r.date,recordId:r.id,month:r.date.slice(0,7)},r)} guideEntry={route==="payroll"&&targeted} guideActive={route==="payroll"&&targeted&&(view==="tour-followup-apply"||view==="tour-followup-open"||view==="tour-followup-review")} onGuideOpen={()=>{if(targeted)guideTo("tour-followup-open",record.date,j.id)}} onGuideClose={()=>{if(targeted)guideTo("tour-followup-return",record.date,j.id)}} complete={count=>{
         if(SERVER_NOVICE_ENABLED)server.reload();else refreshPending(n=>n+1);setBatchMessage(j.job_name+": 선택한 "+count+"건의 기본 급여를 장부에 저장했어요. 나머지 기록은 그대로예요.")
         window.dispatchEvent(new Event("work-records-changed"));window.dispatchEvent(new Event("sigub-novice-pay-promoted"))
         if(targeted){persist({followupLearned:true,followupApplied:true});guideTo("tour-followup-return",record.date,j.id)}
        }}/>}
-       {onOpenJobManagement&&unpriced.length>0&&<button type="button" className="ledger-control" data-context-fairy={"report-conditions-"+j.id} onClick={()=>{if(lateGuide)dismiss(route,true);onOpenJobManagement({jobId:j.id,section:"conditions",effective:record.date})}}>휴게/주휴 설정</button>}
       </div>
     })}
    </section>
  }
  useEffect(()=>{if(scope?.route&&scope.route!==route)send({type:"abandon-scope"});setBatchMessage("")},[scope?.route,route])
- return {enabled,beginner,firstEmpty,serverBlocked:SERVER_NOVICE_ENABLED&&!serverReady,serverError:server.status==="error",retryServer:server.reload,followupReviewDate:(lateGuide||lateQuestion)&&route==="payroll"?g.followupDate:null,onFollowupOpened:(date,id)=>{const row=pendingRecords.find(r=>r.job_id===id&&r.date===date)||pendingRecords.find(r=>r.date===date)||pendingRecords[0];if(enabled&&row&&(view==="tour-followup-entry"||(!scope&&route==="calendar")))guideTo("tour-followup-review",row.date,row.job_id)},pendingFollowup:pendingRecords.length?{count:pendingRecords.length,date:pendingRecords.map(r=>r.date).sort()[0],jobId:pendingRecords.slice().sort((a,b)=>a.date.localeCompare(b.date))[0]?.job_id,hasRate:pendingRecords.every(r=>Boolean(facts(r).rate))}:null,showFirstAction:firstEmpty&&view==="home"&&!scope,beginFirst:()=>guideTo("tour-calendar"),pending,reviewCount:args=>{const {open,unpriced=[]}=scopedFacts(args);return new Set([...open,...unpriced].map(r=>r.id)).size},reviewLabel:args=>{const {open,unpriced=[]}=scopedFacts(args);const count=new Set([...open,...unpriced].map(r=>r.id)).size;return !open.length&&unpriced.length?"급여 확인할 기록 "+count+"건":count>open.length?"확인할 기록 "+count+"건":"확인할 근로조건 "+count+"건"},revisePending:async(record,change)=>{if(!beginner||!jobs.some(j=>j.id===record.job_id))return "근무기록을 확인할 수 없어요.";try{if(SERVER_NOVICE_ENABLED){if(change===null){await deleteServerPending(supabase,record.job_id,record);server.applyPendingReceipt(null,[record.id])}else{const receipt=await saveServerPending(supabase,userId,record.job_id,{...record,...change},record.revision);server.applyPendingReceipt(receipt)}}else{supabase.reviseNovicePending(userId,record.job_id,record.id,change);refreshPending(n=>n+1)}return null}catch(e){if(SERVER_NOVICE_ENABLED)server.reload();return e.message==="overlap"||e.code==="23P01"?"같은 직업의 근무시간과 겹쳐요.":e.message?.includes("attendance")?"결근 기록을 먼저 확인해 주세요.":e.code==="40001"?"기록이 바뀌었어요. 다시 불러온 뒤 확인해 주세요.":SERVER_NOVICE_ENABLED?"수정 결과를 확인하지 못했어요. 다시 확인해 주세요.":"출퇴근 시간을 확인해 주세요."}},restFor,weeklyFor:(day,id)=>{const v=datedJobSetting(id,day,"weekly");return v?{version:1,source:SERVER_NOVICE_ENABLED?"confirmed_job_fact":"preview_confirmed_job_condition",...(SERVER_NOVICE_ENABLED?{revision:v.revision}:{}),effective_date:v.effective,enabled:v.weekly.enabled,minimum_hours:v.weekly.minHours}:null},overlapPending,saveTimeFromNative,abandonRights:()=>{if(scope)send({type:"abandon-scope"});else if(lateGuide)dismiss(route,true)},reopen:()=>send({type:"reopen",view:state.pausedStep?.startsWith("tour-followup-")?(pendingRecords.length?"tour-followup-entry":"tour-calendar"):state.pausedStep}),card:panel,view,guideInRecord,saveNativeWage,openTimeFromCalendar:d=>time(d,view==="tour-calendar",view!=="tour-calendar"),onInsightsSelected,restoreInsight:view==="tour-insights"||view==="tour-done"||scope?.resume==="tour-done",time,rights:args=>(["rate","date-gap","conditions"].includes(view))&&scope&&scope.route===route&&(scope.filterJobId||scope.jobId)===args.jobId&&(args.range?scope.date>=args.range.start&&scope.date<=args.range.end:scope.month===args.month)?<section className="payroll-preview novice-preview" aria-label="확인할 근로조건" data-coach-late-question={lateQuestion?"true":undefined} data-fairy-followup-inline={lateQuestion?"true":undefined}><div className="fairy-native-record-note" id={lateQuestion?"fairy-followup-copy":undefined} role={lateQuestion?"status":undefined}>{lateQuestion?<span data-fairy-record-perch aria-hidden="true"/>:<FairyPortrait reaction="point"/>}<p>{jobs.find(j=>j.id===scope.jobId)?.job_name}: {lateQuestion?(confirmUnknown?"입력만 건너뛰어요. 기록은 그대로예요.":review?"금액과 시작일을 확인해요.":"계약서나 채용 공고에서 시급을 확인해요."):<>{scope.date} 근무기록에서 이 조건만 확인해요. 저장하거나 건너뛰면 같은 화면으로 돌아와요.</>}</p></div>{question()}</section>:rights(args)}
+ return {enabled,beginner,firstEmpty,serverBlocked:SERVER_NOVICE_ENABLED&&!serverReady,serverError:server.status==="error",retryServer:server.reload,followupReviewDate:(lateGuide||lateQuestion)&&route==="payroll"?g.followupDate:null,onFollowupOpened:(date,id)=>{const row=pendingRecords.find(r=>r.job_id===id&&r.date===date)||pendingRecords.find(r=>r.date===date)||pendingRecords[0];if(enabled&&row&&(view==="tour-followup-entry"||(!scope&&route==="calendar")))guideTo("tour-followup-review",row.date,row.job_id)},pendingFollowup:pendingRecords.length?{count:pendingRecords.length,date:pendingRecords.map(r=>r.date).sort()[0],jobId:pendingRecords.slice().sort((a,b)=>a.date.localeCompare(b.date))[0]?.job_id,hasRate:pendingRecords.every(r=>Boolean(facts(r).rate))}:null,showFirstAction:firstEmpty&&view==="home"&&!scope,beginFirst:()=>guideTo("tour-calendar"),pending,reviewCount:args=>{const {open,unpriced=[]}=scopedFacts(args);return new Set([...open,...unpriced].map(r=>r.id)).size},reviewLabel:args=>{const {open,unpriced=[]}=scopedFacts(args);const count=new Set([...open,...unpriced].map(r=>r.id)).size;return !open.length&&unpriced.length?"급여 확인할 기록 "+count+"건":count>open.length?"확인할 기록 "+count+"건":"확인할 근로조건 "+count+"건"},revisePending:async(record,change)=>{if(!enabled||!jobs.some(j=>j.id===record.job_id))return "근무기록을 확인할 수 없어요.";try{if(SERVER_NOVICE_ENABLED){if(change===null){await deleteServerPending(supabase,record.job_id,record);server.applyPendingReceipt(null,[record.id])}else{const receipt=await saveServerPending(supabase,userId,record.job_id,{...record,...change},record.revision);server.applyPendingReceipt(receipt)}}else{supabase.reviseNovicePending(userId,record.job_id,record.id,change);refreshPending(n=>n+1)}return null}catch(e){if(SERVER_NOVICE_ENABLED)server.reload();return e.message==="overlap"||e.code==="23P01"?"같은 직업의 근무시간과 겹쳐요.":e.message?.includes("attendance")?"결근 기록을 먼저 확인해 주세요.":e.code==="40001"?"기록이 바뀌었어요. 다시 불러온 뒤 확인해 주세요.":SERVER_NOVICE_ENABLED?"수정 결과를 확인하지 못했어요. 다시 확인해 주세요.":"출퇴근 시간을 확인해 주세요."}},restFor,weeklyFor,overlapPending,saveTimeFromNative,abandonRights:()=>{if(scope)send({type:"abandon-scope"});else if(lateGuide)dismiss(route,true)},reopen:()=>send({type:"reopen",view:state.pausedStep?.startsWith("tour-followup-")?(pendingRecords.length?"tour-followup-entry":"tour-calendar"):state.pausedStep}),card:panel,view,guideInRecord,saveNativeWage,openTimeFromCalendar:d=>time(d,view==="tour-calendar",view!=="tour-calendar"),onInsightsSelected,restoreInsight:view==="tour-insights"||view==="tour-done"||scope?.resume==="tour-done",time,rights:args=>(["rate","date-gap","conditions"].includes(view))&&scope&&scope.route===route&&(scope.filterJobId||scope.jobId)===args.jobId&&(args.range?scope.date>=args.range.start&&scope.date<=args.range.end:scope.month===args.month)?<section className="payroll-preview novice-preview" aria-label="확인할 근로조건" data-coach-late-question={lateQuestion?"true":undefined} data-fairy-followup-inline={lateQuestion?"true":undefined}><div className="fairy-native-record-note" id={lateQuestion?"fairy-followup-copy":undefined} role={lateQuestion?"status":undefined}>{lateQuestion?<span data-fairy-record-perch aria-hidden="true"/>:<FairyPortrait reaction="point"/>}<p>{jobs.find(j=>j.id===scope.jobId)?.job_name}: {lateQuestion?(confirmUnknown?"입력만 건너뛰어요. 기록은 그대로예요.":review?"금액과 시작일을 확인해요.":"계약서나 채용 공고에서 시급을 확인해요."):<>{scope.date} 근무기록에서 이 조건만 확인해요. 저장하거나 건너뛰면 같은 화면으로 돌아와요.</>}</p></div>{question()}</section>:rights(args)}
 }
 function WizardShell({view,dismiss,children,blocked,reaction}){
  const first=useRef(null)
@@ -308,7 +328,7 @@ function WizardShell({view,dismiss,children,blocked,reaction}){
    <div className="novice-fairy-turn">
     <div className="novice-fairy-portrait" aria-hidden="true"><FairyPortrait key={view+reaction} reaction={reaction}/></div>
     <div className="novice-fairy-bubble">
-     {view==="start"?<><h2 id="novice-heading">근로조건을 알고 있나요?</h2><p>일한 시간을 남기면 받을 급여와 챙겨볼 권리를 살펴볼 수 있어요. 처음에는 아는 것만으로 충분해요.</p></>:<p>{view==="time"?"출근하고 퇴근한 시간만 알려주세요.":view==="saved"?"시간을 남겼으니 급여는 나중에 확인해도 괜찮아요.":view==="known-rest"?"계약서에 없는 내용은 비워도 괜찮아요.":tourRoutes[view]?"지금 보이는 화면에서 바로 할 수 있어요.":"모르는 조건은 비워도 괜찮아요. 아는 것만 알려주세요."}</p>}
+     {view==="start"?<><h2 id="novice-heading">근로조건을 알고 있나요?</h2><p>시급이나 정해진 금액은 근무기록에서 입력할 수 있어요. 아직 모르면 시간만 남겨도 돼요.</p></>:<p>{view==="time"?"출근하고 퇴근한 시간만 알려주세요.":view==="saved"?"시간을 남겼으니 급여는 나중에 확인해도 괜찮아요.":view==="known-rest"?"계약서에 없는 내용은 비워도 괜찮아요.":tourRoutes[view]?"지금 보이는 화면에서 바로 할 수 있어요.":"모르는 조건은 비워도 괜찮아요. 아는 것만 알려주세요."}</p>}
     </div>
    </div>
    <fieldset className="novice-wizard-step" disabled={blocked}>{children}</fieldset>

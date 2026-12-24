@@ -18,6 +18,7 @@ import './styles/ledger-surfaces.css';
 import './styles/ledger-public-entry.css';
 import './styles/ledger-dialog-shell.css';
 import './styles/ledger-record-editor.css';
+import './styles/ledger-choice-controls.css';
 import './styles/ledger-period-editorial.css';
 import './styles/ledger-day-review-feedback.css';
 import './styles/editorial.css';

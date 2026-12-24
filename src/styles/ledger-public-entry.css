@@ -24,8 +24,6 @@ html[data-refinement=v03] .demo-chrome,html[data-refinement=v03] .demo-caption{p
  html[data-refinement=v03] .v02-weekdays{padding-bottom:var(--space-item)}
  html[data-refinement=v03] .v02-legend{margin-top:var(--space-item);gap:var(--space-item)}
  html[data-refinement=v03] .rights-note-compact{gap:var(--space-item);padding-inline:var(--space-item);min-height:42px}
- html[data-refinement=v03] .ledger-dialog-overlay{padding:var(--space-related)!important}
- html[data-refinement=v03] .ledger-dialog-panel{max-height:calc(100dvh - 2 * var(--space-related))!important}
  html[data-refinement=v03] .ledger-toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
  html[data-refinement=v03] .payroll-page .payroll-body{gap:var(--space-section)}
  html[data-refinement=v03] .analytics-page .analytics-page-content{padding:var(--space-group) 0!important}

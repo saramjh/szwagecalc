@@ -172,10 +172,11 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
  const shiftLength=getShiftDurationMinutes(startTime,endTime)
  const restInvalid=restValue!==null&&(!Number.isSafeInteger(restValue)||restValue<0||restValue>=shiftLength)
  const importedRest=!!prefill?.calculatorDraft&&!premiumPersistenceEnabled&&restValue!==null&&wageType==="hourly"
- const contractRest=noviceBeginner?noviceRestFor?.(recordDate,selectedJobId,shiftLength):null
- const confirmedNoviceRest=noviceBeginner?(noviceRestChoice==="no-deduction"?0:noviceRestChoice==="contract"&&contractRest?contractRest.minutes:noviceRestChoice==="actual"&&Number.isSafeInteger(noviceRestActualMinutes)&&noviceRestActualMinutes>0&&noviceRestActualMinutes<shiftLength?noviceRestActualMinutes:null):null
+ const hourlyNovice=noviceBeginner&&wageType==="hourly"
+ const contractRest=hourlyNovice?noviceRestFor?.(recordDate,selectedJobId,shiftLength):null
+ const confirmedNoviceRest=hourlyNovice?(noviceRestChoice==="no-deduction"?0:noviceRestChoice==="contract"&&contractRest?contractRest.minutes:noviceRestChoice==="actual"&&Number.isSafeInteger(noviceRestActualMinutes)&&noviceRestActualMinutes>0&&noviceRestActualMinutes<shiftLength?noviceRestActualMinutes:null):null
  const calculationJobBase=useMemo(()=>restValue===null||restInvalid||(!premiumPersistenceEnabled&&!importedRest)?baseJob:{...baseJob,break_time_enabled:true,...(importedRest?{break_time_paid:false}:{}),break_time_policies:[{minHours:0,maxHours:24,breakMinutes:restValue}]},[baseJob,restValue,restInvalid,importedRest])
- const calculationJob=useMemo(()=>noviceBeginner&&confirmedNoviceRest!==null?{...calculationJobBase,break_time_enabled:true,break_time_paid:false,break_time_policies:[{minHours:0,maxHours:24,breakMinutes:confirmedNoviceRest}]}:calculationJobBase,[calculationJobBase,noviceBeginner,confirmedNoviceRest])
+ const calculationJob=useMemo(()=>!recordToEdit&&wageType==="daily"?{...calculationJobBase,break_time_enabled:false,break_time_paid:false,break_time_policies:[]}:hourlyNovice&&confirmedNoviceRest!==null?{...calculationJobBase,break_time_enabled:true,break_time_paid:false,break_time_policies:[{minHours:0,maxHours:24,breakMinutes:confirmedNoviceRest}]}:calculationJobBase,[calculationJobBase,recordToEdit,wageType,hourlyNovice,confirmedNoviceRest])
  const inspection=usePriorWorkContext({userId:session?.user?.id,jobId:selectedJobId,date:recordDate,start:startTime,end:endTime,history:currentJob?.premium_policy_history,defaults,editingId:recordId,holidayFact,agreedMinutes,enabled:isOpen&&premiumPersistenceEnabled&&!incomeOnly})
 	const effectiveStart = recordToEdit && (recordToEdit.start_time || "").slice(0,5)===startTime ? recordToEdit.start_time:startTime
 	const effectiveEnd = recordToEdit && (recordToEdit.end_time || "").slice(0,5)===endTime ? recordToEdit.end_time:endTime
@@ -189,11 +190,11 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 
  const {dailyWage:baseDailyWage,timeError,breakTimeInfo,breakTimeWageDiff,showRecalculationNotice}=previewRecord({wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,mealAllowance:effectiveMeal,fixedDailyWage,preserveWage,preservedWage,recordId,recordToEdit})
  const wagePreviewBlocked = !incomeOnly && !preserveWage && shiftLength>0 && (
-   noviceBeginner&&confirmedNoviceRest===null ? "휴게 차감 여부를 확인하면 급여를 계산해요. 시간만 먼저 저장할 수 있어요." :
-   conditionBlocked ? (condition.status==="loading"?"해당 날짜 근로조건 확인 중":"해당 날짜 근로조건이 미확인입니다. 적용 시작일과 실제 조건을 확인해 주세요.") :
+   hourlyNovice&&confirmedNoviceRest===null ? "휴게 차감 여부를 확인하면 급여를 계산해요. 시간만 먼저 저장할 수 있어요." :
+   conditionBlocked&&wageType==="hourly" ? (condition.status==="loading"?"해당 날짜 근로조건 확인 중":"해당 날짜 근로조건이 미확인입니다. 적용 시작일과 실제 조건을 확인해 주세요.") :
    !getShiftBreakForCalculation(shiftLength,calculationJob) ? "휴게시간 규칙을 확인해 주세요." :
    wageType==="hourly"&&!(appliedRate>0) ? "이 날짜에 적용할 시급을 확인해 주세요." :
-   wageType==="daily"&&!(fixedDailyWage>0) ? "일급을 입력해 주세요." : null
+   wageType==="daily"&&(!Number.isSafeInteger(fixedDailyWage)||fixedDailyWage<=0||fixedDailyWage>100000000) ? "이번 근무 금액을 입력해 주세요." : null
  )
  const savedPremium=preserveWage?premiumBreakdown(recordToEdit):null
  const auto= premiumPersistenceEnabled&&!incomeOnly&&wageType==="hourly"&&!restInvalid?automaticPremium({policy,date:recordDate,start:startTime,end:endTime,rate:appliedRate,breakMinutes:breakTimeInfo.breakMinutes,paidBreak:breakTimeInfo.isPaid,breaks:breakRows.map(b=>({start:b.start,minutes:Number(b.minutes)})),holidayFact,prior:inspection?.prior,priorReason:inspection?.reason,agreedMinutes}):null
@@ -230,7 +231,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 		}
 
         if(noviceBeginner){
-            if(confirmedNoviceRest===null){showToast("휴게 차감 여부를 확인하거나 시간만 저장하세요.","error");return}
+            if(hourlyNovice&&confirmedNoviceRest===null){showToast("휴게 차감 여부를 확인하거나 시간만 저장하세요.","error");return}
             if(novicePendingOverlap?.({date:recordDate,start:startTime,end:endTime,jobId:selectedJobId})){showToast("이미 시간만 저장한 근무와 겹쳐요.","error");return}
         }
 		// 급여 방식별 유효성 검사
@@ -257,8 +258,8 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 			}
 		} else if (!incomeOnly&&wageType === "daily") {
 			// 일급제 유효성 검사
-			if (!preserveWage && fixedDailyWage <= 0) {
-				showToast("일급을 입력해주세요.", "error")
+			if (!preserveWage && (!Number.isSafeInteger(fixedDailyWage)||fixedDailyWage<=0||fixedDailyWage>100000000)) {
+				showToast("이번 근무 금액을 입력해 주세요.", "error")
 				return
 			}
 			// 시간 입력 검사 (일급제에서도 근무시간 기록)
@@ -279,7 +280,7 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
 			}
 		}
 
-        if(conditionBlocked&&!preserveWage){
+        if(conditionBlocked&&wageType==="hourly"&&!preserveWage){
           showToast(condition.status==="loading"?"해당 날짜 근로조건 확인 중입니다.":condition.status==="error"?"해당 날짜 근로조건을 읽지 못했어요. 다시 열어 주세요.":"해당 날짜 근로조건이 미확인입니다. 먼저 적용 시작일과 실제 조건을 확인해 주세요.","error");return
         }
         // Date-scoped verified revisions cannot be replaced by a current form/import override.
@@ -287,11 +288,11 @@ export function useRecordEditor({selectedDate,isOpen,onClose,session,jobs,record
         const active=condition.value
         const conditionRef=existingWageBasis?existingCalculation.condition_history:active?{version:1,revision:active.revision,effective_date:active.effective_date}:null
         const datedWeekly=!recordToEdit?noviceWeeklyFor?.(recordDate,selectedJobId):null
-        const weeklyPolicy=noviceBeginner?noviceWeeklyFor?.(recordDate,selectedJobId)||null:active?{version:1,source:"effective_job_revision",revision:active.revision,effective_date:active.effective_date,enabled:active.weekly_enabled,minimum_hours:active.weekly_min_hours}:datedWeekly||captureWeeklyPolicy({recordToEdit,job:currentJob,recordDate,today:dayjs().format("YYYY-MM-DD")})
+        const weeklyPolicy=noviceBeginner?noviceWeeklyFor?.(recordDate,selectedJobId)||null:active?{version:1,source:"effective_job_revision",revision:active.revision,effective_date:active.effective_date,enabled:active.weekly_enabled,minimum_hours:active.weekly_min_hours}:datedWeekly||((recordToEdit||["on","off"].includes(currentJob.weekly_estimate_preference))?captureWeeklyPolicy({recordToEdit,job:recordToEdit?currentJob:{...currentJob,weekly_allowance_enabled:currentJob.weekly_estimate_preference==="on"},recordDate,today:dayjs().format("YYYY-MM-DD")}):null)
         const result=buildRecord({weeklyPolicy,conditionRef,userId:session.user.id,selectedJobId,recordDate,mealAllowance:effectiveMeal,notes,wageType,startTime,endTime,effectiveStart,effectiveEnd,calculationJob,appliedRate,appliedRateId,preserveWage,preservedWage,fixedDailyWage,recordToEdit,premiumInputs,...(premiumPersistenceEnabled?{additionalPayments:normalizedPayments,incomeOnly,premiumReview}:{})})
         if(result.error){showToast(result.error,"error");return}
         const newRecord=result.record
-        if(noviceBeginner&&newRecord.calculation_snapshot){
+        if(hourlyNovice&&newRecord.calculation_snapshot){
             if(SERVER_NOVICE_ENABLED&&wageType==="hourly")newRecord.calculation_snapshot.confirmed_payroll_deduction={version:1,source:"user_confirmed_for_this_record",minutes:confirmedNoviceRest}
             else newRecord.calculation_snapshot.preview_contract_break={scope:noviceRestChoice,contract_effective_date:noviceRestChoice==="contract"?contractRest?.effective??null:null,confirmed_payroll_deduction_minutes:confirmedNoviceRest}
         }

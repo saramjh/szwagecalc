@@ -1,4 +1,5 @@
 import {CONDITION_HISTORY_ENABLED} from "../features/jobs/jobConditionHistory"
+import {weeklyFactForPreference} from "../utils/weeklyPolicyEvidence"
 import WeeklyConditionFocus from "../features/jobs/WeeklyConditionFocus"
 import JobConditionHistoryEditor from "../features/jobs/JobConditionHistoryEditor"
 import {useJobEditor,colorPresets} from "../features/jobs/useJobEditor"
@@ -60,7 +61,7 @@ const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs 
   }catch{}
  }
 
- const {premiumDraft,setPremiumDraft,deductionDraft,setDeductionDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}=useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob})
+ const {premiumDraft,setPremiumDraft,deductionDraft,setDeductionDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyPreference,chooseWeeklyPreference,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}=useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob})
  useEffect(()=>{
   if(!SERVER_NOVICE_ENABLED||!isOpen||!editingJob?.id||!session?.user?.id)return
   let live=true;const id=editingJob.id;setFactHeads(null)
@@ -82,13 +83,14 @@ const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs 
   return()=>cancelAnimationFrame(frame)
  },[focusRequest,viewMode,showModal,settingsGuide])
  const showJobGuide=settingsGuide&&Boolean(focusRequest)&&viewMode==="edit"&&!CONDITION_HISTORY_ENABLED
- const jobStage=!effective?"date":!checked.rest?"rest":!checked.weekly?"weekly":"save"
+ const datedWeekly=weeklyFactForPreference(editingJob,effective,actual.jobs?.[editingJob?.id]?.jobSettingsHistory?.filter(r=>r.effective<=effective&&r.weekly).sort((a,b)=>a.effective.localeCompare(b.effective)).at(-1))
+ const jobStage=!effective?"date":!checked.rest?"rest":weeklyPreference!=="off"&&datedWeekly?.weekly.enabled!==false&&!checked.weekly?"weekly":"save"
  const jt=key=>showJobGuide&&jobStage===key?{"data-fairy-job-target":key}:{}
  const jobNote=(key,copy)=>showJobGuide&&jobStage===key?<div className="fairy-native-record-note" id="fairy-job-copy"><span data-fairy-job-perch data-fairy-record-perch aria-hidden="true"/><p>{copy}</p></div>:null
  const refined=document.documentElement.dataset.refinement==="v03"
 	if (!showModal||(!isOpen&&lastWeeklyFocus.current)) return null
  const targetedWeekly=prefill?.section==="weekly"&&jobs.find(j=>j.id===prefill.jobId&&!j.is_deleted)
- if(isOpen&&targetedWeekly&&(SERVER_NOVICE_ENABLED||FIXTURE_BUILD)&&validConditionDate(prefill.reviewDate))return <WeeklyConditionFocus key={session?.user?.id+":"+targetedWeekly.id+":"+prefill.reviewDate} job={targetedWeekly} userId={session?.user?.id} reviewDate={prefill.reviewDate} onClose={onClose}/>
+ if(isOpen&&targetedWeekly&&(SERVER_NOVICE_ENABLED||FIXTURE_BUILD)&&validConditionDate(prefill.reviewDate))return <WeeklyConditionFocus key={session?.user?.id+":"+targetedWeekly.id+":"+prefill.reviewDate} job={targetedWeekly} userId={session?.user?.id} reviewDate={prefill.reviewDate} onClose={onClose} fetchJobs={fetchJobs}/>
 
 	return (
     <>
@@ -206,17 +208,17 @@ const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs 
 												
 												{/* 주휴수당 정책 */}
 												<div className={`job-policy-label flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-													job.weekly_allowance_enabled 
+													job.weekly_estimate_preference==="on"
 														? 'bg-mint-green/10 dark:bg-mint-green/20 text-mint-green-dark dark:text-mint-green border border-mint-green/30'
 														: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'
 												}`}>
-													{job.weekly_allowance_enabled ? (
+													{job.weekly_estimate_preference==="on" ? (
 														<Target className="w-3 h-3" />
 													) : (
 														<XCircle className="w-3 h-3" />
 													)}
-													<span className="break-keep">주휴수당</span>
-													{job.weekly_allowance_enabled && (
+													<span className="break-keep">{job.weekly_estimate_preference==="on"?"주휴 추정 사용":job.weekly_estimate_preference==="off"?"주휴 추정 제외":"주휴 미확인"}</span>
+													{job.weekly_estimate_preference==="on" && (
 														<span className="break-keep">
 															({job.weekly_allowance_min_hours || 15}h+)
 														</span>
@@ -328,26 +330,16 @@ const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs 
 						{/* 🎯 이토스 디자인: 주휴수당 정책 설정 */}
 						<div className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
 							<div className="space-y-4">
-								<div className="flex items-center justify-between">
-									<div>
-										<h4 className="text-base font-semibold text-dark-navy dark:text-white">주휴수당</h4>
-										<p className="text-sm text-medium-gray dark:text-light-gray">계약서의 소정근로일과 소정근로시간을 확인하세요. 장부 추정 설정은 실제 지급 권리를 바꾸지 않아요.</p>
-									</div>
-									<button
-										role="switch" aria-label="주휴수당" aria-checked={weeklyAllowanceEnabled} onClick={() => setWeeklyAllowanceEnabled(!weeklyAllowanceEnabled)}
-										className={`ledger-switch relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ease-in-out ${
-											weeklyAllowanceEnabled ? 'bg-mint-green' : 'bg-gray-300 dark:bg-gray-600'
-										}`}
-									>
-										<span
-											className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ease-in-out ${
-												weeklyAllowanceEnabled ? 'translate-x-6' : 'translate-x-1'
-											}`}
-										/>
-									</button>
-								</div>
-								
-								{weeklyAllowanceEnabled && (
+                                <div>
+                                    <h4 className="text-base font-semibold text-dark-navy dark:text-white">주휴수당 추정</h4>
+                                    <p className="text-sm text-medium-gray dark:text-light-gray">장부에서 추정할지 선택하세요. 실제 지급 권리를 바꾸지 않아요.</p>
+                                </div>
+                                <div className="weekly-preference-choice" role="group" aria-label="주휴수당 추정 설정" {...(weeklyPreference===null?jt("weekly"):{})}>
+                                  {[[null,"잘 모르겠어요"],["on","추정 사용"],["off","추정하지 않음"]].map(([value,label])=><button key={value??"unknown"} type="button" className="ledger-control" aria-pressed={weeklyPreference===value} onClick={()=>{chooseWeeklyPreference(value);setChecked(v=>({...v,weekly:false}))}}>{label}</button>)}
+                                </div>
+                                {weeklyPreference===null&&<p className="shift-hint">미확인 상태예요. 독립 프리랜서 등 추정이 필요 없는 일이면 추정하지 않음을 선택해요. <a className="ledger-inline-link" href="/rights/worker/" target="_blank" rel="noreferrer">적용 기준</a></p>}
+                                {weeklyPreference==="off"&&<p className="shift-hint">주휴수당 추정 안내를 멈춰요. 법정 지급 여부는 별개예요.</p>}
+								{weeklyPreference==="on" && (
 									<div className="ledger-policy-panel bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 space-y-3">
 										<div>
 											<label className="block text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
@@ -378,7 +370,7 @@ const JobManagementModal = ({ isOpen, prefill,onClose, session, jobs, fetchJobs 
 									</div>
 								)}
                                 {jobNote("weekly","주휴 추정 설정과 계약에서 정한 근무 조건을 확인해요.")}
-                                {settingsGuide&&editingJob&&<label className="job-condition-receipt"><input {...jt("weekly")} data-confirm-condition="weekly" type="checkbox" checked={checked.weekly} onChange={e=>setChecked(v=>({...v,weekly:e.target.checked}))}/> 근무일과 주휴 추정 설정을 확인했어요.</label>}
+                                {settingsGuide&&editingJob&&weeklyPreference!==null&&<label className="job-condition-receipt"><input {...jt("weekly")} data-confirm-condition="weekly" type="checkbox" checked={checked.weekly} onChange={e=>setChecked(v=>({...v,weekly:e.target.checked}))}/> 근무일과 주휴 추정 설정을 확인했어요.</label>}
 							</div>
 						</div>
 						

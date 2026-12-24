@@ -1,0 +1,14 @@
+/* Shared choice control geometry/states. Call-site aliases are semantic
+   selectors for existing UI automation; do not restyle them in other sheets. */
+html[data-refinement=v03] :is(.shift-pay-choice,.pending-pay-choice,.weekly-focus-choice,.weekly-preference-choice){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);min-width:0;width:100%
+}
+html[data-refinement=v03] :is(.shift-pay-choice,.pending-pay-choice,.weekly-focus-choice,.weekly-preference-choice)>button.ledger-control{
+ min-width:0;min-height:var(--control-height);height:auto;box-sizing:border-box;padding:6px 8px;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--type-control);line-height:1.35
+}
+html[data-refinement=v03] :is(.shift-pay-choice,.pending-pay-choice,.weekly-focus-choice,.weekly-preference-choice)>button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent);font-weight:650}
+html[data-refinement=v03] :is(.shift-pay-choice,.pending-pay-choice,.weekly-focus-choice,.weekly-preference-choice)>button:disabled{opacity:.45;cursor:not-allowed}
+html[data-refinement=v03] .shift-pay-choice{margin:var(--space-item) 0 0}
+html[data-refinement=v03] .pending-pay-choice{margin:var(--space-item) 0}
+html[data-refinement=v03] .weekly-preference-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:360px){html[data-refinement=v03] .weekly-preference-choice{grid-template-columns:1fr}}

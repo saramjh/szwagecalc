@@ -1,3 +1,4 @@
+import dayjs from "../../utils/dayjsUtils"
 import {FIXTURE_BUILD} from "../../app/runtime"
 import {CONDITION_HISTORY_ENABLED} from "./jobConditionHistory"
 import {premiumPersistenceEnabled} from "../payroll/premiumSnapshot"
@@ -35,6 +36,9 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
 	
 	// 주휴수당 정책 상태
 	const [weeklyAllowanceEnabled, setWeeklyAllowanceEnabled] = useState(true)
+ const [weeklyPreference,setWeeklyPreference]=useState(null)
+ const [weeklyPreferenceTouched,setWeeklyPreferenceTouched]=useState(false)
+ const chooseWeeklyPreference=value=>{if(value!==weeklyPreference)setWeeklyPreferenceTouched(true);setWeeklyPreference(value);if(value!==null)setWeeklyAllowanceEnabled(value==="on")}
 	const [weeklyAllowanceMinHours, setWeeklyAllowanceMinHours] = useState(15)
 
 	const [reservedJobs,setReservedJobs]=useState(null)
@@ -60,7 +64,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
    const timer=setTimeout(()=>{
       setPremiumDraft(null);setDeductionDraft(null);setEditingJob(null);setNewJobName("");setNewJobDescription("");setNewPayday("")
       setNewColor(colorPresets[0].value);setBreakTimeEnabled(true);setBreakTimePaid(false)
-      setBreakTimePolicies(DEFAULT_BREAK_POLICIES);setWeeklyAllowanceEnabled(true);setWeeklyAllowanceMinHours(15)
+      setBreakTimePolicies(DEFAULT_BREAK_POLICIES);setWeeklyAllowanceEnabled(true);setWeeklyPreference(null);setWeeklyPreferenceTouched(false);setWeeklyAllowanceMinHours(15)
       setPaydayError("");setViewMode("list")
    },300)
    return()=>clearTimeout(timer)
@@ -115,7 +119,9 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
 			break_time_enabled: breakTimeEnabled,
 			break_time_paid: breakTimePaid,
 			break_time_policies: breakTimePolicies,
-			weekly_allowance_enabled: weeklyAllowanceEnabled,
+			weekly_allowance_enabled: weeklyPreference===null?(editingJob?.weekly_allowance_enabled??true):weeklyAllowanceEnabled,
+            weekly_estimate_preference:weeklyPreference,
+            weekly_estimate_preference_since:weeklyPreferenceTouched?dayjs().format("YYYY-MM-DD"):editingJob?.weekly_estimate_preference_since??null,
 			weekly_allowance_min_hours: weeklyAllowanceMinHours,
             ...(premiumPersistenceEnabled&&deductionDraft?{deduction_policy:deductionDraft}:{}),
             ...(premiumPersistenceEnabled&&premiumDraft?{premium_policy_history:appendPremiumPolicy(editingJob?.premium_policy_history||[],premiumDraft)}:{}),
@@ -123,7 +129,9 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
 
         try{
           if(CONDITION_HISTORY_ENABLED)for(const field of ["break_time_enabled","break_time_paid","break_time_policies","weekly_allowance_enabled","weekly_allowance_min_hours"])delete jobData[field]
-          await saveJob(supabase,session.user.id,editingJob?.id,jobData)
+          const payload={...jobData}
+          if(editingJob&&!weeklyPreferenceTouched){delete payload.weekly_estimate_preference;delete payload.weekly_estimate_preference_since;delete payload.weekly_allowance_enabled}
+          await saveJob(supabase,session.user.id,editingJob?.id,payload)
         }catch(error){
           console.error("Error saving job:",error)
           showToast(error.code==="23505"?"다른 직업에서 이미 사용하는 색상입니다.":editingJob?"수정하지 못했어요":"추가하지 못했어요","error")
@@ -174,7 +182,8 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
 		setBreakTimeEnabled(job.break_time_enabled !== false) // 기본값 true
 		setBreakTimePaid(job.break_time_paid || false)
 		setBreakTimePolicies(normalizeBreakPolicies(job.break_time_policies))
-		setWeeklyAllowanceEnabled(job.weekly_allowance_enabled !== false) // 기본값 true
+		setWeeklyPreferenceTouched(false);setWeeklyPreference(["on","off"].includes(job.weekly_estimate_preference)?job.weekly_estimate_preference:null)
+        setWeeklyAllowanceEnabled(job.weekly_estimate_preference==="off"?false:job.weekly_estimate_preference==="on"?true:job.weekly_allowance_enabled!==false)
 		setWeeklyAllowanceMinHours(job.weekly_allowance_min_hours || 15)
 		setPaydayError("")
 		setViewMode("edit") // Switch to edit view
@@ -192,6 +201,7 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
 		setBreakTimePaid(false)
 		setBreakTimePolicies(DEFAULT_BREAK_POLICIES)
 		setWeeklyAllowanceEnabled(true)
+        setWeeklyPreference(null);setWeeklyPreferenceTouched(false)
 		setWeeklyAllowanceMinHours(15)
 		setPaydayError("")
 		setViewMode("list") // Switch back to list view
@@ -209,10 +219,11 @@ export function useJobEditor({isOpen,session,jobs,fetchJobs,onSavedJob}){
 		setBreakTimePaid(false)
 		setBreakTimePolicies(DEFAULT_BREAK_POLICIES)
 		setWeeklyAllowanceEnabled(true)
+        setWeeklyPreference(null);setWeeklyPreferenceTouched(false)
 		setWeeklyAllowanceMinHours(15)
 		setPaydayError("")
 		setViewMode("add") // Switch to add view
 	}
 
- return {premiumDraft,setPremiumDraft,deductionDraft,setDeductionDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,setWeeklyAllowanceEnabled,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}
+ return {premiumDraft,setPremiumDraft,deductionDraft,setDeductionDraft,newJobName,setNewJobName,newJobDescription,setNewJobDescription,newPayday,newColor,setNewColor,paydayError,editingJob,viewMode,breakTimeEnabled,setBreakTimeEnabled,breakTimePaid,setBreakTimePaid,breakTimePolicies,setBreakTimePolicies,weeklyAllowanceEnabled,weeklyPreference,chooseWeeklyPreference,weeklyAllowanceMinHours,setWeeklyAllowanceMinHours,reservedJobs,colorLoadError,saving,allColorJobs,colorConflict,duplicateJobs,handlePaydayChange,handleSaveJob,handleDeleteJob,handleEditClick,handleCancelEdit,handleAddJobClick}
 }

@@ -37,6 +37,23 @@ export function weeklyPolicyForEstimate(record,confirmedWeeklyFor){
  if(FIXTURE_BUILD&&p.source==="preview_confirmed_job_condition")return p
  return null
 }
+// A legacy true/false flag may be an untouched default. Only an explicit
+// persisted preference or a valid effective-dated OFF fact stops a lead.
+// Never synthesize a historical weekly policy from this preference.
+// A later explicit ON/reset can request new evidence from its own date.
+// The previous dated OFF remains valid for older records, and saved snapshots
+// are never changed by this helper.
+export function weeklyFactForPreference(job,day,fact){
+ const since=job?.weekly_estimate_preference_since
+ if(!fact||!validDay(day)||!validDay(since)||day<since||fact.effective>since)return fact
+ if(job.weekly_estimate_preference==="on"&&fact.weekly?.enabled===false)return null
+ if(job.weekly_estimate_preference==null)return null
+ return fact
+}
+export function weeklyEstimateRequested(job,day,confirmedWeeklyFor){
+ const dated=weeklyPolicyForEstimate({date:day,job_id:job?.id},confirmedWeeklyFor)
+ return job?.weekly_estimate_preference!=="off"&&dated?.enabled!==false
+}
 export function weeklyEvidence(records,jobId,confirmedWeeklyFor){
  const scoped=records.filter(r=>r.job_id===jobId)
  const absences=scoped.filter(r=>r.is_unexcused_absence)

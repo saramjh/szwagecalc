@@ -6,23 +6,26 @@ on:
       - master # master 브랜치에 푸시될 때마다 워크플로우 실행
   workflow_dispatch: # 수동 실행 가능
 
-# GitHub Pages를 위한 필수 권한
+# Build tools never receive the Pages deploy or OIDC permission.
 permissions:
   contents: read
-  actions: read
-  pages: write
-  id-token: write
+
+concurrency:
+  group: sigub-pages-production
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest # Ubuntu 최신 버전에서 실행
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4 # 저장소 코드 체크아웃
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -50,6 +53,7 @@ jobs:
         env:
           # 커스텀 도메인을 위한 PUBLIC_URL 설정
           PUBLIC_URL: /
+          SIGUB_BUNDLE_AUDIT_PATH: ${{ runner.temp }}/sigub-bundled-packages.json
           REACT_APP_SIGUB_FIXTURE: "0"
           REACT_APP_SIGUB_SERVER_NOVICE: "1"
           REACT_APP_SIGUB_PAYROLL_V2: "0"
@@ -63,6 +67,13 @@ jobs:
           REACT_APP_SUPABASE_URL: ${{ secrets.REACT_APP_SUPABASE_URL }}
           REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY }}
 
+      - name: Check emitted browser dependencies
+        run: |
+          # npm audit exits nonzero for any advisory; validate the actual report
+          # and fail on missing evidence or high/critical emitted dependencies.
+          npm audit --omit=dev --json > "$RUNNER_TEMP/sigub-dependency-audit.json" || true
+          node design/security/check-browser-dependencies.cjs "$RUNNER_TEMP/sigub-bundled-packages.json" "$RUNNER_TEMP/sigub-dependency-audit.json"
+
       - name: Generate and validate public search pages
         run: |
           SIGUB_ADVANCED_TOOLS=1 node design/seo/generate.cjs build
@@ -70,9 +81,6 @@ jobs:
 
       - name: Build isolated public demo
         run: python3 design/build_public_demo.py build
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v6.0.0
 
       - name: Upload artifact
         id: pages-artifact
@@ -100,6 +108,21 @@ jobs:
           done
           echo "::error::Pages artifact not visible after bounded retries"
           exit 1
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@v6.0.0
 
       - name: Deploy to GitHub Pages
         id: deployment

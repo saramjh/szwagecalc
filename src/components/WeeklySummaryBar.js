@@ -58,7 +58,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs, pendingTimes=[], co
     let weekNeedsReview=false
     
     enabledJobs.forEach(job => {
-      const result = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor),pendingTimes,job.id,week.start.format("YYYY-MM-DD"),week.end.format("YYYY-MM-DD"))
+      const result = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor),pendingTimes,job.id,week.start.format("YYYY-MM-DD"),week.end.format("YYYY-MM-DD"),job,confirmedWeeklyFor)
       if(result.status==="unknown"){hasPending=true;const kind=(job.is_deleted&&result.reviewKind==="weekly")?"record":result.reviewKind||"record";const date=result.reviewDates?.[0]||week.start.format("YYYY-MM-DD");const key=job.id+":"+kind;if(!acc.actions.has(key))acc.actions.set(key,{job,kind,date,reason:result.reason})}
       if (result.totalWorkHours > 0) weekProgress = true
       if (result.hasUnexcusedAbsence) weekUnexcused = true
@@ -83,7 +83,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs, pendingTimes=[], co
 
   // 이번 주 진행률 계산
   const currentWeekData = dayjs().isSame(currentMonth,"month")?enabledJobs.map(job => ({
-    job, progress:pendingWeeklyProgress(getCurrentWeekProgress(workRecords,job,new Date(),confirmedWeeklyFor),pendingTimes,job.id)
+    job, progress:pendingWeeklyProgress(getCurrentWeekProgress(workRecords,job,new Date(),confirmedWeeklyFor),pendingTimes,job.id,undefined,undefined,job,confirmedWeeklyFor)
   })).filter(({progress}) =>
     (progress.totalWorkHours > 0 || progress.hasUnexcusedAbsence || progress.needsAttendanceReview || progress.status==="unknown")):[]
 
@@ -164,7 +164,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs, pendingTimes=[], co
               let pending=false
               
               const jobResults = enabledJobs.map(job => {
-                const result = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor),pendingTimes,job.id,week.start.format("YYYY-MM-DD"),week.end.format("YYYY-MM-DD"))
+                const result = pendingWeeklyProgress(calculateWeeklyAllowance(weeklyRecords, job, confirmedWeeklyFor),pendingTimes,job.id,week.start.format("YYYY-MM-DD"),week.end.format("YYYY-MM-DD"),job,confirmedWeeklyFor)
                 
                 if(result.status==="unknown")pending=true
                 if (result.totalWorkHours > 0) hasProgress = true

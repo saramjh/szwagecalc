@@ -17,14 +17,14 @@ export function useAccountWorkspace(session,showToast){
 
   const fetchJobs=useCallback(async()=>{
     const token=scope.current
-    if(!userId||!token||token.userId!==userId||currentId.current!==userId)return
+    if(!userId||!token||token.userId!==userId||currentId.current!==userId)return false
     const sequence=++request.current
     try{
       const jobs=await queryJobs(supabase,userId)
-      if(scope.current!==token||currentId.current!==userId||sequence!==request.current)return
+      if(scope.current!==token||currentId.current!==userId||sequence!==request.current)return false
       warmupBreakTimeCache(jobs)
-      setJobState({userId,jobs});setHistoryError(null)
-    }catch(error){if(scope.current===token&&sequence===request.current){setHistoryError(userId);console.error("Error fetching jobs:",error)}}
+      setJobState({userId,jobs});setHistoryError(null);return true
+    }catch(error){if(scope.current===token&&sequence===request.current){setHistoryError(userId);console.error("Error fetching jobs:",error)}return false}
   },[userId])
 
   useEffect(()=>{

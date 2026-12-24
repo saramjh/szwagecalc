@@ -15,3 +15,27 @@ test("holds only affected estimate, original object and unaffected job intact",(
  expect(pendingWeeklyProgress(orig,[],"a")).toBe(orig)
  expect(orig.allowanceAmount).toBe(80000)
 })
+
+test("explicit OFF does not turn a pending wage into a weekly pay guide",()=>{
+ const orig={status:"disabled",allowanceAmount:0,weekStart:"2026-11-30",weekEnd:"2026-12-06"}
+ const off={id:"a",weekly_allowance_enabled:false,weekly_estimate_preference:"off"}
+ expect(pendingWeeklyProgress(orig,[night],"a",undefined,undefined,off)).toBe(orig)
+ const dated=(date,id)=>id==="a"?{version:1,source:"confirmed_job_fact",revision:1,effective_date:"2026-11-28",enabled:false,minimum_hours:15}:null
+ expect(pendingWeeklyProgress(orig,[night],"a",undefined,undefined,{...off,weekly_allowance_enabled:true,weekly_estimate_preference:null},dated)).toBe(orig)
+ const on={...off,weekly_allowance_enabled:true,weekly_estimate_preference:"on"}
+ expect(pendingWeeklyProgress(orig,[night],"a",undefined,undefined,on)).toMatchObject({status:"unknown",reviewKind:"payroll"})
+})
+
+test("current OFF is a guide preference even with earlier confirmed ON; partial active historical estimate withheld without lead",()=>{
+ const orig={status:"estimated",allowanceAmount:80000,eligible:true,weekStart:"2026-11-30",weekEnd:"2026-12-06",totalWorkHours:16}
+ const off={id:"a",weekly_allowance_enabled:false,weekly_estimate_preference:"off"}
+ const dated=()=>({version:1,source:"confirmed_job_fact",revision:1,effective_date:"2026-11-28",enabled:true,minimum_hours:15})
+ expect(pendingWeeklyProgress(orig,[night],"a",undefined,undefined,off,dated)).toMatchObject({status:"excluded",allowanceAmount:null,eligible:null})
+ expect(orig.allowanceAmount).toBe(80000)
+ expect(pendingWeeklyProgress(orig,[],"a",undefined,undefined,off,dated)).toBe(orig)
+})
+
+test.each([false,true,null])("untouched legacy default %s does not suppress unconfirmed pending wage",legacy=>{
+ const orig={status:"empty",weekStart:"2026-11-30",weekEnd:"2026-12-06"}
+ expect(pendingWeeklyProgress(orig,[night],"a",undefined,undefined,{id:"a",weekly_allowance_enabled:legacy,weekly_estimate_preference:null})).toMatchObject({status:"unknown",reviewKind:"payroll"})
+})

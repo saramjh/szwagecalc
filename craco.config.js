@@ -109,6 +109,26 @@ module.exports = {
       };
       
       webpackConfig.devtool = false;
+      if (process.env.SIGUB_BUNDLE_AUDIT_PATH) {
+        const output = process.env.SIGUB_BUNDLE_AUDIT_PATH;
+        if (!path.isAbsolute(output)) throw Error('Bundle audit path must be absolute');
+        webpackConfig.plugins.push({
+          apply(compiler) {
+            compiler.hooks.done.tap('SigubBundleAudit', stats => {
+              const result = stats.toJson({ all: false, chunks: true, chunkModules: true, nestedModules: true, dependentModules: true });
+              const packages = new Set();
+              const visit = modules => (modules || []).forEach(m => {
+                const name = String(m.nameForCondition || m.name || '').replace(/\\/g, '/');
+                for (const match of name.matchAll(/node_modules\/(@[^/]+\/[^/]+|[^/]+)/g)) packages.add(match[1]);
+                visit(m.modules);
+              });
+              for (const chunk of result.chunks || []) visit(chunk.modules);
+              fs.writeFileSync(output, JSON.stringify({ chunks: result.chunks?.length || 0, packages: [...packages].sort() }, null, 2));
+            });
+          }
+        });
+      }
+
       webpackConfig.ignoreWarnings = [
         /Failed to parse source map/,
       ];

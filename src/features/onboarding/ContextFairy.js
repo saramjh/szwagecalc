@@ -41,8 +41,11 @@ function speechFor(key){
  if(key==="weekly-modal-retry")return "저장된 조건을 다시 불러와요."
  if(key.startsWith("weekly-pay"))return "근무시간은 남아 있어요. 급여만 확인해요."
  if(key.startsWith("weekly-"))return "알게 된 조건을 확인해 봐요."
+ if(key.startsWith("report-pay-choice"))return "시급이나 이번 근무의 정해진 금액을 골라요."
  if(key.startsWith("report-rate"))return "계약서의 시급을 확인해요."
  if(key.startsWith("report-apply"))return "확인한 급여를 기존 근무에 넣어요."
+ if(key.startsWith("report-weekly-"))return "이 직업의 주휴 계산에 필요한 내용을 확인해요."
+ if(key.startsWith("report-rest-"))return "알게 된 휴게 조건만 입력해요."
  if(key.startsWith("report-conditions"))return "알게 된 휴게와 주휴 조건만 입력해요."
  return null
 }

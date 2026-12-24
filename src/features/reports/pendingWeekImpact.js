@@ -1,4 +1,5 @@
 import dayjs from "../../utils/dayjsUtils"
+import {weeklyEstimateRequested} from "../../utils/weeklyPolicyEvidence"
 // A pending shift is real attendance, never an earned amount or eligibility decision.
 // UTC here represents the recorded local wall-clock components, not a timezone conversion.
 const midnight=d=>Date.parse(d+"T00:00:00Z")
@@ -17,7 +18,15 @@ export function pendingMonthAllowance(rows,month,jobId){
  }
  return false
 }
-export function pendingWeeklyProgress(result,rows,jobId,start=result.weekStart,end=result.weekEnd){
- if(result.needsAttendanceReview||!pendingTouchesWeek(rows,jobId,start,end))return result
- return {...result,status:"unknown",eligible:false,allowanceAmount:0,legacyReferenceAmount:0,reason:"급여 미계산 근무가 있어서 주휴수당 추정을 보류했어요.",pendingTime:true,reviewKind:"payroll",reviewDates:rows.filter(r=>pendingTouchesWeek([r],jobId,start,end)).map(r=>r.date).sort(),progressPercent:null,hoursNeeded:null}
+export function pendingWeeklyProgress(result,rows,jobId,start=result.weekStart,end=result.weekEnd,job,confirmedWeeklyFor){
+ const touching=rows.filter(r=>pendingTouchesWeek([r],jobId,start,end))
+ const relevant=touching.filter(r=>weeklyEstimateRequested(job,r.date,confirmedWeeklyFor))
+ if(result.needsAttendanceReview||!touching.length)return result
+ if(!relevant.length){
+  // Do not show a partial active historical estimate if the week also contains
+  // an unpriced shift. The user chose not to be led into weekly estimation.
+  if(result.status==="estimated"||result.eligible)return {...result,status:"excluded",eligible:null,allowanceAmount:null,totalWorkHours:0,legacyReferenceAmount:0,reason:"미계산 근무가 있어 주휴 추정을 제외했어요.",progressPercent:null,hoursNeeded:null}
+  return result
+ }
+ return {...result,status:"unknown",eligible:false,allowanceAmount:0,legacyReferenceAmount:0,reason:"급여 미계산 근무가 있어서 주휴수당 추정을 보류했어요.",pendingTime:true,reviewKind:"payroll",reviewDates:relevant.map(r=>r.date).sort(),progressPercent:null,hoursNeeded:null}
 }
