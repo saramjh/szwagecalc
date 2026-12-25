@@ -3,6 +3,22 @@
 
 <head>
   <script>
+    // One-day cosmetic theme, Korean calendar date. No user state, storage or network.
+    (function(){
+      var root=document.documentElement, start=Date.UTC(2026,11,24,15), end=Date.UTC(2026,11,25,15), timer;
+      function updateSeason(){
+        clearTimeout(timer);
+        var now=Date.now();
+        if(now>=start && now<end){
+          root.dataset.sigubSeason='christmas-2026';
+          timer=setTimeout(updateSeason,Math.max(1,end-now));
+        }else{
+          delete root.dataset.sigubSeason;
+        }
+      }
+      updateSeason();
+      if(Date.now()<end){document.addEventListener('visibilitychange',updateSeason);window.addEventListener('pageshow',updateSeason);}
+    })();
     document.documentElement.dataset.sigubBoot='true';
     document.documentElement.dataset.design='v02';
     document.documentElement.dataset.refinement='v03';

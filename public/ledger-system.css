@@ -115,3 +115,12 @@ html[data-sigub-boot] #sigub-search-fallback{display:none}
 
 /* Shared brand punctuation, using the title accent in both themes. */
 .sigub-wordmark .sigub-brand-period{color:var(--accent)}
+
+/* Temporary 2026-12-25 KST brand treatment; visual only, unchanged intrinsic size. */
+html[data-sigub-season=christmas-2026] img.sigub-mark{content:url('/assets/brand-mark-christmas-2026.svg')}
+html[data-sigub-season=christmas-2026] .sigub-wordmark .sigub-brand-period{color:#b23b42}
+html.dark[data-sigub-season=christmas-2026] .sigub-wordmark .sigub-brand-period{color:#f28c91}
+@media (forced-colors: active){
+ html[data-sigub-season=christmas-2026] img.sigub-mark{content:normal}
+ html[data-sigub-season=christmas-2026] .sigub-wordmark .sigub-brand-period{color:var(--accent)}
+}
