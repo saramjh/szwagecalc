@@ -13,6 +13,7 @@ import {useWorkspaceRoute,isLegacyAddShortcut} from "../app/useWorkspaceRoute"
 import RightsArticlePage from "../features/rights/RightsArticlePage"
 import {formatDurationMinutes} from "../utils/formatDuration"
 import FittedDayBadge from "../features/calendar/FittedDayBadge"
+import {getKrPublicHoliday} from "../features/calendar/krPublicHolidays"
 import CalendarJobLabels,{getCalendarJobs} from "../features/calendar/CalendarJobLabels"
 import CalendarWorkspace from "../features/calendar/CalendarWorkspace"
 import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from "react"
@@ -227,6 +228,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
 
             const paydayJobs = getPaydayJobsForDate(cellDate)
             const formattedDate = dayjs(cellDate).format("YYYY-MM-DD")
+            const publicHoliday = getKrPublicHoliday(formattedDate)
             const pendingForDay=novice.pending({range:{start:formattedDate,end:formattedDate}})
             const dailyRecords = workRecords.filter((rec) => rec.date === formattedDate)
             const dailyJobs = getCalendarJobs([...dailyRecords,...pendingForDay],jobs)
@@ -250,15 +252,17 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                 <div key={formattedDate} className="calendar-cell">
                     <button
                         onClick={() => handleDateClick(cellDate)}
-                        aria-label={formattedDate+" · "+recordCount+"건 · "+formatDurationMinutes(totalMinutes)+(pendingForDay.length?", 급여 미계산 "+pendingForDay.length+"건":"")+(paydayJobs.length?" · 급여일":"")+(dailyJobs.length?" · "+dailyJobs.map(j=>j.name).join(", "):"")}
+                        aria-label={formattedDate+(publicHoliday?" · "+publicHoliday.name:"")+" · "+recordCount+"건 · "+formatDurationMinutes(totalMinutes)+(pendingForDay.length?", 급여 미계산 "+pendingForDay.length+"건":"")+(paydayJobs.length?" · 급여일":"")+(dailyJobs.length?" · "+dailyJobs.map(j=>j.name).join(", "):"")}
                         aria-current={isToday ? "date" : undefined}
+                        title={publicHoliday?.name}
+                        data-public-holiday={publicHoliday?"true":undefined}
                         data-tour={isToday ? "calendar-date" : undefined}
                         className={`calendar-cell-inner cell-stroke hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors heat-${heat} ${
                             paydayJobs.length > 0 ? "payday-ring" : ""
                         } ${isToday ? "today-ring today-pulse" : ""}`}
                     >
                         <div className={`calendar-day text-xs sm:text-sm font-semibold ${dow === 0 ? 'text-coral-pink' : dow === 6 ? 'text-mint-green-light' : 'text-dark-navy dark:text-white'}`}>
-                            {pendingForDay.length>0?<><span className="novice-date-number">{dayNum}</span><span className="novice-pending-day" aria-hidden="true">미계산</span></>:dayNum}
+                            {pendingForDay.length>0?<><span className="novice-date-number">{dayNum}</span><span className="novice-pending-day" aria-hidden="true">미계산</span></>:publicHoliday?<span className="calendar-holiday-date">{dayNum}{recordCount===0&&<span className="calendar-holiday-name" aria-hidden="true">{publicHoliday.shortName}</span>}</span>:dayNum}
                         </div>
                         <div className="calendar-badge">
                             {recordCount > 0 && (

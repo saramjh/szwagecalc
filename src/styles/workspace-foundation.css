@@ -49,6 +49,9 @@ html.dark[data-design=v02] .v02-weekdays span:first-child{color:#e6a49a}html.dar
 .v02-grid .today-ring{box-shadow:inset 0 0 0 1px var(--ink);animation:none!important}
 .v02-grid .payday-ring{border:1px dashed var(--pay)!important;box-shadow:none}
 .v02-grid .today-ring.payday-ring{box-shadow:inset 0 0 0 1px var(--ink)}
+/* The calendar exclusively owns its focus stroke; never draw into the grid gutter. */
+html[data-design=v02][data-refinement=v03] .v02-grid button.calendar-cell-inner:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-3px;box-shadow:none}
+@media(forced-colors:active){html[data-design=v02][data-refinement=v03] .v02-grid button.calendar-cell-inner:focus-visible{outline-color:Highlight!important}}
 .v02-day-details{position:absolute;bottom:8px;left:4px;right:4px;display:grid;gap:4px;text-align:center;color:var(--ink);min-width:0}
 .v02-day-details strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v02-day-details span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -61,7 +64,7 @@ html.dark[data-design=v02] .v02-weekdays span:first-child{color:#e6a49a}html.dar
 .v02-settings{max-width:680px}.v02-settings section{border-top:1px solid var(--line);padding-top:16px;margin-top:24px}.v02-settings h2{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:8px}.v02-settings button{color:var(--ink);min-height:48px}.v02-settings .v02-end-icon{margin-left:auto;color:var(--muted)}.v02-settings p{font-size:12px;color:var(--muted);padding:8px}
 @media(hover:hover){.v02-nav :is(button,a):hover,.v02-settings button:hover,.v02-month-controls button:hover{background:var(--soft)}.v02-grid button:hover{border-color:var(--accent)!important}}
 .v02-workspace button:active{transform:scale(.97);transition-duration:var(--v02-press)}.v02-grid button:active{transform:scale(.95);transition-duration:var(--v02-press)}
-.v02-workspace button:focus-visible,.v02-weekly summary:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
+.v02-workspace button:not(.calendar-cell-inner):focus-visible,.v02-weekly summary:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
 .v02-grid{animation:v02-month-in 180ms var(--v02-motion)}
 @keyframes v02-month-in{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 /* Existing modal components share one surface, controls and motion; no duplicated form logic. */
@@ -123,3 +126,9 @@ html[data-design=v02] .v02-grid .calendar-day.text-mint-green-light{color:#466c9
 html.dark[data-design=v02] .v02-grid .calendar-day.text-coral-pink{color:#e6a49a!important}
 html.dark[data-design=v02] .v02-grid .calendar-day.text-mint-green-light{color:#a5bfdf!important}
 @media(max-width:700px){html[data-design=v02] .v02-grid .calendar-cell{height:auto;aspect-ratio:1/1.4;min-height:56px}}
+
+/* Holiday names are calendar annotation, never a pay/attendance state. */
+html[data-design=v02] .v02-grid button[data-public-holiday=true] .calendar-holiday-date,html[data-design=v02] .v02-grid button[data-public-holiday=true] .novice-date-number,html[data-design=v02] .calendar-public-holiday-key{color:#a64b42!important}
+html.dark[data-design=v02] .v02-grid button[data-public-holiday=true] .calendar-holiday-date,html.dark[data-design=v02] .v02-grid button[data-public-holiday=true] .novice-date-number,html.dark[data-design=v02] .calendar-public-holiday-key{color:#e6a49a!important}
+.calendar-holiday-date{display:flex;min-width:0;max-width:100%;flex-direction:column;align-items:center;gap:2px}
+.calendar-holiday-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;max-width:100%;padding-inline:1px;font-size:10px;line-height:1.1;letter-spacing:-.025em;font-weight:500;overflow:hidden;overflow-wrap:anywhere;white-space:normal}

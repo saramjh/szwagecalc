@@ -19,6 +19,8 @@ import { useToast } from "../contexts/ToastContext"
 import { PencilIcon, Trash2Icon, PlusIcon } from "lucide-react"
 import {JobIdentity} from "./JobIdentity"
 
+import {getKrPublicHoliday} from "../features/calendar/krPublicHolidays"
+
 const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, historyJobs=jobs,pendingTimes=[],onPendingReview,onRevisePending,noviceProps={} }) => {
 	const showConfirm = useConfirm()
 	const showToast = useToast()
@@ -88,6 +90,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
   }
 
 	if (!showModal) return null
+ const publicHoliday=selectedDate?getKrPublicHoliday(dayjs(selectedDate).format("YYYY-MM-DD")):null
 
 	return (
 		<>
@@ -97,7 +100,7 @@ const DailyRecordListModal = ({ selectedDate, isOpen, onClose, session, jobs, hi
 					<div className="ledger-dialog-heading flex justify-between items-center mb-6">
 						<h2 id="day-dialog-title" className="text-xl font-bold text-dark-navy dark:text-white">
 							{selectedDate && dayjs(selectedDate).isValid()
-								? dayjs(selectedDate).format("YYYY년 M월 D일 (ddd)")
+								? dayjs(selectedDate).format("YYYY년 M월 D일 (ddd)")+(publicHoliday?" - "+publicHoliday.name:"")
 								: "날짜 선택"
 							}
 						</h2>

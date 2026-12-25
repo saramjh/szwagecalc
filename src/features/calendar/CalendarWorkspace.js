@@ -4,6 +4,7 @@ import {WorkspaceFrame,WorkspaceNav} from "../../components/WorkspaceFrame"
 import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import dayjs from "../../utils/dayjsUtils"
+import {publicHolidayCoverage} from "./krPublicHolidays"
 import {CalendarDays,ReceiptText,ChartNoAxesCombined,ChevronLeft,ChevronRight,BookOpen,MessagesSquare,Award,Calculator} from "lucide-react"
 export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirstAction=false,onBeginFirst,pendingTimes=[],date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,importFeedback,onImportRefresh,achievementEntry,contextualAction,communityUnread,badgeUnread=0}){
  const month=dayjs(date).format("YYYY-MM")
@@ -56,7 +57,7 @@ export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirs
      <div className="v02-month-controls"><h1>{dayjs(date).format("YYYY년 M월")}</h1><div><button onClick={onPrev} aria-label="이전 달"><ChevronLeft/></button><button onClick={onToday}>오늘</button><button onClick={onNext} aria-label="다음 달"><ChevronRight/></button></div></div>
      <div className="v02-weekdays">{["일","월","화","수","목","금","토"].map(d=><span key={d}>{d}</span>)}</div>
      <div className="calendar-grid v02-grid" key={month} ref={grid} data-weeks={weeks}>{calendar}</div>
-     <div className="v02-legend"><div className="calendar-status-keys"><span><i className="v02-today-key"/>오늘</span><span><i className="v02-pay-key"/>급여일</span></div><span className="v02-heat-key"><span>임금 낮음</span><span className="calendar-heat-scale" aria-hidden="true"><i/><i/><i/><i/><i/></span><span>높음</span></span></div>
+     <div className="v02-legend"><div className="calendar-status-keys"><span><i className="v02-today-key"/>오늘</span><span><i className="v02-pay-key"/>급여일</span>{publicHolidayCoverage(month.slice(0,4))?<span className="calendar-public-holiday-key">공휴일</span>:<span title="공식 자료 미확인 연도">공휴일 미확인</span>}</div><span className="v02-heat-key"><span>임금 낮음</span><span className="calendar-heat-scale" aria-hidden="true"><i/><i/><i/><i/><i/></span><span>높음</span></span></div>
     </section>
     <section className="v03-weekly" aria-label="주간 근무 및 주휴수당">{weekly}</section>
     {achievementEntry}

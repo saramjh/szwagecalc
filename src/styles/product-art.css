@@ -4,7 +4,6 @@ html[data-refinement=v03] .v02-summary .v02-total strong{font-weight:750;letter-
 html[data-refinement=v03] .v02-month-meta dt{letter-spacing:0}
 html[data-refinement=v03] .v02-month-meta dd{font-variant-numeric:tabular-nums;font-weight:650}
 html[data-refinement=v03] .v02-grid .calendar-cell-inner{font-variant-numeric:tabular-nums}
-html[data-refinement=v03] .v02-grid .calendar-cell-inner:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(min-width:901px){
  html[data-refinement=v03] .v02-content:has(.v02-calendar){gap:var(--space-4)}
  html[data-refinement=v03] .v02-summary{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);padding-bottom:var(--space-4)}
