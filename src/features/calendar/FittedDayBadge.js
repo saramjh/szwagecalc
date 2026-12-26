@@ -13,14 +13,17 @@ export default function FittedDayBadge({count,hours,minutes}){
   let disposed=false
   const fit=()=>{
    if(disposed||p.clientWidth===0)return
-   p.dataset.stacked="false"
    const rootSize=parseFloat(getComputedStyle(document.documentElement).fontSize)||16
+   // On truly narrow cells use a consistent two-slot badge for every record,
+   // not a duration-dependent layout. The duration itself always stays one line.
+   const narrowLayout=p.clientWidth<43*rootSize/16
+   p.dataset.stacked=String(narrowLayout)
    const narrow=p.clientWidth<70
    const countSize=rootSize*(narrow?10:11)/16
    c.style.fontSize=countSize+"px"
-   c.style.setProperty("--badge-count-size",Math.max(countSize+(narrow?3:4),Math.ceil(c.textContent.length*countSize*.72)+(narrow?3:4))+"px")
+   c.style.setProperty("--badge-count-size",Math.max(countSize+(narrow?2:4),Math.ceil(c.textContent.length*countSize*.72)+(narrow?2:4))+"px")
    const preferred=rootSize*(p.clientWidth>=72?13:12)/16
-   const floor=rootSize*11/16
+   const floor=rootSize*(narrow?10.5:11)/16
    v.style.fontSize=preferred+"px"
    // Layout dimensions are not affected by the button's press/transition transform.
    const fits=()=>v.scrollWidth<=s.clientWidth
