@@ -37,10 +37,10 @@ test("paid chart stays visible, existing missing-pay line is the only lead",()=>
  const onPendingReview=jest.fn(),pending={id:"p",job_id:"job-b",date:"2026-11-02",start:"09:00",end:"13:00",minutes:240}
  render(<WeeklyIncome month="2026-11-01" records={[{id:"paid",date:"2026-11-02",daily_wage:48000}]} jobs={[]} pendingTimes={[pending]} pendingFollowup={{date:pending.date,jobId:pending.job_id,count:1,hasRate:false}} onPendingReview={onPendingReview}/>)
  expect(screen.getByLabelText("일별 기록 임금")).toBeTruthy()
- const action=screen.getByRole("button",{name:/급여 미계산 1건 확인/})
+ const action=screen.getByRole("button",{name:/급여 확인 1건 \(합계 제외\)/})
  fireEvent.click(action)
  expect(onPendingReview).toHaveBeenCalledWith(pending.date,"job-b")
- expect(screen.queryByRole("button",{name:/급여 확인/})).toBeNull()
+ expect(screen.getAllByRole("button",{name:/^급여 확인 1건/})).toHaveLength(1)
 })
 
 test("each unpriced row directly opens its own job and day without a separate guide",()=>{

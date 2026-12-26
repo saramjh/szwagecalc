@@ -7,18 +7,18 @@ function scrollGuideTarget(target){
 const steps={
  "job-conditions":{query:".ledger-job-editor [data-fairy-job-target]",title:"직업별 근로조건",body:"계약서에서 확인한 조건만 이 직업에 저장해요."},
  date:{query:'.v02-calendar .calendar-cell-inner[aria-current=date], .v02-calendar .calendar-cell-inner',preferred:'.v02-calendar .calendar-cell-inner[aria-current=date]',title:"일한 날짜부터 골라요",body:"강조된 날은 예시예요. 달력에서 실제 일한 날을 눌러 보세요."},
- report:{query:'.v02-nav [data-tour="monthly-report"]',title:"월급은 어디서 봐요?",body:"월급 탭을 눌러요. 근로조건은 달력의 주간 기록 임금에서 나중에 추가해요."},
+ report:{query:'.v02-nav [data-tour="monthly-report"]',title:"월급은 어디서 봐요?",body:"월급 탭을 눌러요. 근로조건은 달력의 급여 확인 항목에서 나중에 추가해요."},
  amount:{query:'.payroll-page .statement-cover .payroll-total-row',title:"이 금액은 뭐예요?",body:"저장된 기록을 모은 금액이에요. 급여 미계산 기록은 합계에 넣지 않아요. 통장에 들어온 금액과는 다를 수 있어요."},
  stats:{query:'.v02-nav [aria-label="통계 분석"]',title:"어떤 조건을 더 볼 수 있나요?",body:"통계를 눌러 보세요. 기간별 기록과 확인할 조건을 볼 수 있어요."},
  insights:{query:'.analytics-page button[aria-label="인사이트"]',title:"인사이트는 뭐예요?",body:"인사이트를 눌러 보세요. 기록만으로 알 수 없는 조건을 따로 찾아볼 수 있어요."},
- "followup-entry":{query:"[data-fairy-pending-review]",title:"시간은 저장됐어요",body:"나중에 시급이나 휴게조건을 알게 되면 캘린더 아래 주간 기록 임금의 이 미계산 항목을 눌러요. 근무시간을 다시 입력할 필요 없어요."},
+ "followup-entry":{query:"[data-fairy-pending-review]",title:"시간은 저장됐어요",body:"시급이나 휴게조건을 알게 되면 여기에서 급여를 확인해요. 근무시간은 다시 입력하지 않아도 돼요."},
  "followup-review":{query:".payroll-page [data-coach-followup-action], .payroll-page [data-coach-pay-open], .payroll-page [data-coach-pay-guide]",title:"나중에 여기에서 조건을 입력해요",body:"시간당 시급 또는 이 근무의 정해진 금액을 골라요. 모르면 입력은 나중에 해도 돼요."},
  "followup-question":{query:"[data-coach-late-question] [data-coach-late-field], [data-coach-late-question] .ledger-dialog-actions",preferred:"[data-coach-late-question] [data-coach-late-field]",title:"알게 된 조건만 입력해요",body:"시급과 실제 적용 시작일을 확인해요. 아직 모르면 이 질문을 건너뛰어도 근무시간은 남아요."},
  "followup-question-confirm":{query:"[data-coach-late-question] [data-coach-late-submit]",title:"적용일을 확인해요",body:"확인하고 저장하면 시급 이력에 추가해요. 미계산 근무의 급여는 아직 바뀌지 않아요."},
  "followup-question-skip":{query:"[data-coach-late-question] [data-coach-late-skip]",title:"입력은 나중에 해도 돼요",body:"저장하지 않은 값만 건너뛰어요. 전에 저장한 기록은 그대로예요."},
  "followup-apply":{query:".payroll-page [data-coach-pay-open], .payroll-page [data-coach-pay-guide]",title:"기존 기록에 급여를 넣으려면",body:"시급을 입력한 뒤 이 버튼에서 차감 여부와 적용할 근무를 골라 확인해요. 선택한 기록만 저장돼요."},
  "followup-open":{query:".payroll-page [data-coach-pay-guide]",title:"급여를 확인해요",body:"확인된 근무부터 선택하고 저장해요."},
- "followup-return":{query:'.v02-nav [data-tour="calendar"], .v02-nav [aria-label="캘린더"]',title:"다시 일상 기록으로",body:"캘린더의 주간 기록 임금에서 언제든 조건을 추가할 수 있어요. 기록을 다시 작성하지 않아도 돼요."},
+ "followup-return":{query:'.v02-nav [data-tour="calendar"], .v02-nav [aria-label="캘린더"]',title:"다시 일상 기록으로",body:"캘린더에서 급여 확인 항목을 눌러 언제든 조건을 추가할 수 있어요. 기록을 다시 작성하지 않아도 돼요."},
  right:{query:'[data-coach-rights-action]',title:"뭘 먼저 확인하면 돼요?",body:"강조된 항목을 눌러 보세요. 이미 확인한 정보는 다시 묻지 않아요."},
  done:{query:'.analytics-page button[aria-label="인사이트"]',title:"이제 필요할 때 다시 보세요",body:"조건을 모르면 그대로 두고 근무기록부터 이어갈 수 있어요."}
 }

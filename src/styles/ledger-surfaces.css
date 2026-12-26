@@ -180,8 +180,6 @@ body:has(.ledger-dialog-panel[aria-modal=true]) .fairy-coach-layer .fairy-coach-
 .novice-shift-contract select{box-sizing:border-box;width:100%;min-height:44px;max-width:100%}
 .novice-pending-ledger{margin:4px 0;padding:8px 10px;border-left:3px solid #418974;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
 .novice-pending-rows{padding:8px 16px}
-/* Pending status belongs to the date's reading order, never an overlapping floating label. */
-.novice-pending-day{font-size:var(--type-caption,.65rem);color:var(--accent);font-weight:500;line-height:1.15;white-space:nowrap}
 
 .novice-pay-review{min-width:0;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
 .novice-pay-review h4,.novice-pay-review p{margin:0}

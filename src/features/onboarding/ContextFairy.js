@@ -39,7 +39,7 @@ function speechFor(key){
  if(key==="weekly-modal-date")return "이 조건이 시작된 날을 골라요."
  if(key==="weekly-modal-save")return "이 날짜부터 주휴 추정에만 반영해요."
  if(key==="weekly-modal-retry")return "저장된 조건을 다시 불러와요."
- if(key.startsWith("weekly-pay"))return "근무시간은 남아 있어요. 급여만 확인해요."
+ if(key==="calendar-pay-review"||key.startsWith("weekly-pay"))return "근무시간은 남아 있어요. 급여만 확인해요."
  if(key.startsWith("weekly-"))return "알게 된 조건을 확인해 봐요."
  if(key.startsWith("report-pay-choice"))return "시급이나 이번 근무의 정해진 금액을 골라요."
  if(key.startsWith("report-rate"))return "계약서의 시급을 확인해요."
@@ -67,9 +67,13 @@ function speechPlacement(target,r,avatar,b,modal,scope,texts,controls){
 }
 function place(target,r,b,modal){
  const top=modal?6:b.top,bottom=modal?b.h-6:b.bottom
- const scope=modal||target.closest(".ledger-section,.ledger-allowance-summary,.payment-composition")||target.parentElement
- const texts=textRects(scope)
- const controls=[...scope.querySelectorAll("button,input,select,a")].filter(e=>usable(e)&&e!==target&&!target.contains(e)).map(e=>e.getBoundingClientRect())
+ const summary=target.closest(".v02-summary")
+ const scope=modal||summary||target.closest(".ledger-section,.ledger-allowance-summary,.payment-composition")||target.parentElement
+ // The monthly pay action sits above the next dashboard element. Protect its
+ // adjacent content too; a fairy may not perch on a neighbouring tip.
+ const scopes=[scope,...(!modal&&summary?.nextElementSibling?[summary.nextElementSibling]:[])]
+ const texts=scopes.flatMap(textRects)
+ const controls=scopes.flatMap(el=>[...el.querySelectorAll("button,input,select,a")]).filter(e=>usable(e)&&e!==target&&!target.contains(e)).map(e=>e.getBoundingClientRect())
  const ownInput=target.matches("input,select")?target:target.querySelector("input,select")
  const choiceRects=target.matches("[role=group]")?[...target.querySelectorAll("button")].map(e=>e.getBoundingClientRect()):[]
  const protectedRects=ownInput?[ownInput.getBoundingClientRect()]:choiceRects

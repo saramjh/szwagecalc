@@ -252,10 +252,11 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                 <div key={formattedDate} className="calendar-cell">
                     <button
                         onClick={() => handleDateClick(cellDate)}
-                        aria-label={formattedDate+(publicHoliday?" · "+publicHoliday.name:"")+" · "+recordCount+"건 · "+formatDurationMinutes(totalMinutes)+(pendingForDay.length?", 급여 미계산 "+pendingForDay.length+"건":"")+(paydayJobs.length?" · 급여일":"")+(dailyJobs.length?" · "+dailyJobs.map(j=>j.name).join(", "):"")}
+                        aria-label={formattedDate+(publicHoliday?" · "+publicHoliday.name:"")+" · "+recordCount+"건 · "+formatDurationMinutes(totalMinutes)+(pendingForDay.length?", 급여 확인할 기록 "+pendingForDay.length+"건":"")+(paydayJobs.length?" · 급여일":"")+(dailyJobs.length?" · "+dailyJobs.map(j=>j.name).join(", "):"")}
                         aria-current={isToday ? "date" : undefined}
                         title={publicHoliday?.name}
                         data-public-holiday={publicHoliday?"true":undefined}
+                        data-pay-pending={pendingForDay.length>0?"true":undefined}
                         data-holiday-annotation={publicHoliday&&recordCount===0?"true":undefined}
                         data-tour={isToday ? "calendar-date" : undefined}
                         className={`calendar-cell-inner cell-stroke hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors heat-${heat} ${
@@ -269,7 +270,6 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                         {recordCount > 0 && <div className="calendar-badge">
                             <FittedDayBadge count={recordCount} hours={chipHours} minutes={totalMinutes} />
                         </div>}
-                        {pendingForDay.length>0&&<span className="novice-pending-day" aria-hidden="true">미계산</span>}
                         {recordCount > 0 && <div className="v02-day-details calendar-job-details">
                           {dailyRecords.length>0&&<strong>{income.toLocaleString("ko-KR")}원</strong>}
                           <CalendarJobLabels jobs={dailyJobs}/>
@@ -289,7 +289,7 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
     return (
         <div className="sigub-main p-4 relative z-0 w-full">
       <ContextFairy route={route}/>
-      <CalendarWorkspace firstEmpty={novice.firstEmpty} showFirstAction={novice.showFirstAction} onBeginFirst={novice.beginFirst} pendingTimes={novice.pending({month:dayjs(date).format("YYYY-MM")})} novicePanel={novice.card} date={date} summary={computedSummary} importFeedback={importFeedback} onImportRefresh={fetchWorkRecords} records={workRecords} calendar={generateCalendarCells()}
+      <CalendarWorkspace firstEmpty={novice.firstEmpty} showFirstAction={novice.showFirstAction} onBeginFirst={novice.beginFirst} pendingTimes={novice.pending({month:dayjs(date).format("YYYY-MM")})} onPendingReview={openConditionReview} novicePanel={novice.card} date={date} summary={computedSummary} importFeedback={importFeedback} onImportRefresh={fetchWorkRecords} records={workRecords} calendar={generateCalendarCells()}
         onPrev={handlePrevMonth} onNext={handleNextMonth} onToday={()=>setDate(new Date())}
         onReport={handleMonthlyModalOpen} onAnalytics={()=>navigate("analytics")}
         route={route} navigate={navigate} communityUnread={communityUnread} badgeUnread={badgeUnread} contextualAction={contextualAction} achievementEntry={<AchievementEntry collection={badgeCollection} onOpen={()=>navigate("badges")}/>} importPanel={calculatorDraft&&route==="calendar"?<CalculatorImport draft={calculatorDraft} jobs={jobs} userId={session?.user?.id} historyJobsReady={historyJobsReady} rateRevision={rateRevision} onRates={onOpenHourlyRateModal} onOpen={openCalculatorDraft} onDiscard={discardCalculatorDraft} onJobs={onOpenJobManagement}/>:null} pageContent={<Suspense fallback={<p role="status">불러오는 중…</p>}><MonthlyReportModal onWeeklyReview={openWeeklyReview} conditionReviewRequest={conditionReviewRequest} onConditionReviewArrived={()=>setConditionReviewRequest(null)} noviceFirstEmpty={novice.firstEmpty} onFirstRecord={novice.beginFirst} novicePending={novice.pending} confirmedWeeklyFor={novice.weeklyFor} noviceAbandonRights={novice.abandonRights} noviceRights={novice.rights} onMonthChange={d=>{novice.abandonRights();setSelectedMonthForMonthlyModal(d)}} selectedMonth={selectedMonthForMonthlyModal} isOpen={route==="payroll"} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/><AnalyticsModal novicePending={novice.pending} noviceInsightsSelected={novice.onInsightsSelected} noviceRestoreInsight={novice.restoreInsight} noviceRights={novice.rights} isOpen={route==="analytics"} onClose={()=>navigate("calendar")} session={session} jobs={historyJobs} historyJobsReady={historyJobsReady}/>{(route==="tools"||route.startsWith("tools/"))&&<CalculatorTools route={route} navigate={navigate} jobs={jobs} userId={session?.user?.id} onCarry={receiveCalculatorDraft}/>} {route==="badges"&&<BadgeCollection collection={badgeCollection} navigate={navigate}/>} {route==="guide"&&<LedgerGuide onFairyGuide={novice.enabled?novice.reopen:null} onTour={startTour} progress={guideProgress} navigate={navigate} onJobs={onOpenJobManagement} onRates={handleOpenHourlyRateModal} onReport={handleMonthlyModalOpen}/>}{route.startsWith("community")&&<RightsCommunity unread={communityUnread} userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}{route.startsWith("rights")&&<RightsArticlePage userId={session?.user?.id} route={route} navigate={navigate} store={rightsStore} setStore={setRightsStore}/>}</Suspense>}

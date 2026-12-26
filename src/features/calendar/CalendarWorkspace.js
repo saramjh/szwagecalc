@@ -1,13 +1,14 @@
 import {COMMUNITY_ENABLED,RIGHTS_ENABLED,BADGES_ENABLED} from "../../app/runtime"
 import React from "react"
 import CalendarMonthGrid from "./CalendarMonthGrid"
+import CalendarPaySummary from "./CalendarPaySummary"
 import {WorkspaceFrame,WorkspaceNav} from "../../components/WorkspaceFrame"
 import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import dayjs from "../../utils/dayjsUtils"
 import {publicHolidayCoverage} from "./krPublicHolidays"
 import {CalendarDays,ReceiptText,ChartNoAxesCombined,ChevronRight,BookOpen,MessagesSquare,Award,Calculator} from "lucide-react"
-export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirstAction=false,onBeginFirst,pendingTimes=[],date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,importFeedback,onImportRefresh,achievementEntry,contextualAction,communityUnread,badgeUnread=0}){
+export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirstAction=false,onBeginFirst,pendingTimes=[],onPendingReview,date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,importFeedback,onImportRefresh,achievementEntry,contextualAction,communityUnread,badgeUnread=0}){
  const month=dayjs(date).format("YYYY-MM")
  const rows=records.filter(r=>r.date?.startsWith(month))
  const summaryUnavailable=importFeedback==="pending"||importFeedback==="failed"
@@ -25,7 +26,7 @@ export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirs
    {importPanel}
    {novicePanel}
    {route==="calendar"&&<>
-    <div className="v02-summary"><div className="v02-total"><span>{pendingTimes.length?"이달 계산된 기록 임금":"이달 기록 임금"}</span>{importFeedback&&<span role="status" className="shift-hint">{importFeedback==="ready"?"근무기록 저장 완료":importFeedback==="failed"?"저장 완료 · 합계를 불러오지 못했습니다":"근무기록 저장 완료 · 합계 갱신 중"}</span>}{importFeedback==="failed"&&<button type="button" className="ledger-control" onClick={onImportRefresh}>합계 다시 불러오기</button>}<strong>{summaryUnavailable?"—":firstEmpty?"첫 기록 전":pendingTimes.length&&!rows.length?"급여 미계산":(summary.totalIncome||0).toLocaleString("ko-KR")}{!summaryUnavailable&&!firstEmpty&&(!pendingTimes.length||rows.length>0)&&<small>원</small>}</strong>{pendingTimes.length>0&&rows.length>0&&<span className="shift-hint">미계산 {pendingTimes.length}건 합계 제외</span>}</div><dl className="v02-month-meta"><div><dt>근무기록</dt><dd>{summaryUnavailable?"—":rows.length+pendingTimes.length+"건"}</dd></div><div><dt>출퇴근 시간</dt><dd>{summaryUnavailable?"—":formatDurationMinutes(Math.round((summary.totalHours||0)*60)+pendingTimes.reduce((a,r)=>a+r.minutes,0))}</dd></div><div><dt>다음 급여일</dt><dd>{summary.nextPaydayText||"—"}</dd></div></dl></div>
+    <div className="v02-summary"><CalendarPaySummary pendingTimes={pendingTimes} paidCount={rows.length} totalIncome={summary.totalIncome} firstEmpty={firstEmpty} importFeedback={importFeedback} summaryUnavailable={summaryUnavailable} onPendingReview={onPendingReview} onImportRefresh={onImportRefresh}/><dl className="v02-month-meta"><div><dt>근무기록</dt><dd>{summaryUnavailable?"—":rows.length+pendingTimes.length+"건"}</dd></div><div><dt>출퇴근 시간</dt><dd>{summaryUnavailable?"—":formatDurationMinutes(Math.round((summary.totalHours||0)*60)+pendingTimes.reduce((a,r)=>a+r.minutes,0))}</dd></div><div><dt>다음 급여일</dt><dd>{summary.nextPaydayText||"—"}</dd></div></dl></div>
     {showFirstAction&&<div className="novice-conditions-link"><p className="shift-hint">시급을 몰라도 일한 시간부터 남길 수 있어요. 아직 일하지 않았다면 나중에 기록하세요.</p><button type="button" className="ledger-control" onClick={onBeginFirst}>첫 근무기록 남기기</button></div>}
     {RIGHTS_ENABLED && <RightsNote compact onOpenArticle={id=>navigate("rights/"+id)}/>}
     <section className="v02-calendar" aria-label="월간 근무 캘린더">

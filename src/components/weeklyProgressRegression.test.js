@@ -30,7 +30,7 @@ test('unpriced work holds only affected weekly job, not the other job progress',
   const pending=[{id:'p1',job_id:'A',date:'2026-12-22',start:'09:00',end:'13:00',minutes:240}]
   render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={rows} jobs={[job('A'),job('B')]} pendingTimes={pending}/>)
   expect(screen.getByText('추정 보류')).toBeTruthy()
-  expect(screen.getAllByText(/급여 미계산 근무/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/시간만 저장된 근무/).length).toBeGreaterThan(0)
   expect(screen.getByText(/이번 주 53%.*8.0h\/15h/)).toBeTruthy()
   expect(screen.getByText('7.0시간 남음')).toBeTruthy()
  } finally {jest.useRealTimers()}
@@ -59,7 +59,7 @@ test("pending and legacy missing evidence show different actions, grouped withou
  fireEvent.click(screen.getByRole("button",{name:"확인할 항목 2개"}))
  fireEvent.click(screen.getAllByRole("button",{name:"A 주휴수당 설정 확인"})[0])
  expect(onReview).toHaveBeenLastCalledWith({jobId:"A",kind:"weekly",date:"2026-12-07"})
- fireEvent.click(screen.getByRole("button",{name:"B 미계산 근무의 급여 확인"}))
+ fireEvent.click(screen.getByRole("button",{name:"B 급여 확인할 근무"}))
  expect(onReview).toHaveBeenLastCalledWith({jobId:"B",kind:"payroll",date:"2026-12-22"})
 })
 
@@ -82,16 +82,16 @@ test("OFF job has no weekly fairy target, even with missing historical fact and 
   const pending=[{id:"p1",job_id:"A",date:"2026-12-22",start:"09:00",end:"13:00",minutes:240}]
   const onReview=jest.fn(),off={...job("A"),weekly_allowance_enabled:false,weekly_estimate_preference:"off"}
   const {rerender}=render(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing("A"),missing("B")]} jobs={[off,job("B")]} pendingTimes={pending} onReview={onReview}/>)
-  expect(screen.queryByRole("button",{name:/A 주휴수당|A 미계산/})).toBeNull()
+  expect(screen.queryByRole("button",{name:/A 주휴수당|A 급여 확인할 근무/})).toBeNull()
   expect(screen.getByRole("button",{name:"B 주휴수당 설정 확인"})).toHaveAttribute("data-context-fairy","weekly-B-weekly-2026-12-21")
   fireEvent.click(screen.getByRole("button",{name:"B 주휴수당 설정 확인"}))
   expect(onReview).toHaveBeenCalledWith({jobId:"B",kind:"weekly",date:"2026-12-21"})
   rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing("A")]} jobs={[off]} pendingTimes={pending} onReview={onReview}/>)
-  expect(screen.queryByRole("button",{name:/주휴수당 설정 확인|미계산 근무의 급여 확인/})).toBeNull()
+  expect(screen.queryByRole("button",{name:/주휴수당 설정 확인|급여 확인할 근무/})).toBeNull()
   expect(screen.queryByText(/주휴수당 추정/)).toBeNull()
   const dated=(day,id)=>id==='A'?{version:1,source:'confirmed_job_fact',revision:1,effective_date:'2026-12-20',enabled:false,minimum_hours:15}:null
   rerender(<WeeklySummaryBar selectedDate="2026-12-22" workRecords={[missing("A")]} jobs={[job("A")]} confirmedWeeklyFor={dated} pendingTimes={pending} onReview={onReview}/>)
-  expect(screen.queryByRole("button",{name:/주휴수당 설정 확인|미계산 근무의 급여 확인/})).toBeNull()
+  expect(screen.queryByRole("button",{name:/주휴수당 설정 확인|급여 확인할 근무/})).toBeNull()
  }finally{jest.useRealTimers()}
 })
 

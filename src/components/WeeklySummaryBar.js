@@ -93,7 +93,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs, pendingTimes=[], co
     if(!summary.actions.has(key))summary.actions.set(key,{job,kind,date:progress.reviewDates?.[0]||progress.weekStart,reason:progress.reason})
   })
   const reviewActions=[...summary.actions.values()]
-  const actionLabel={weekly:"주휴수당 설정 확인",payroll:"미계산 근무의 급여 확인",attendance:"근무와 결근 기록 확인",record:"당시 근무기록 확인"}
+  const actionLabel={weekly:"주휴수당 설정 확인",payroll:"급여 확인할 근무",attendance:"근무와 결근 기록 확인",record:"당시 근무기록 확인"}
   const actionFor=(job,result,fallbackDate)=>{
     const kind=(job.is_deleted&&result.reviewKind==="weekly")?"record":result.reviewKind||"record"
     return {job,kind,date:result.reviewDates?.[0]||fallbackDate}
@@ -135,7 +135,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs, pendingTimes=[], co
           {currentWeekData.map(({job,progress})=>{
             if(progress.status==="unknown"&&onReview&&(!single||single.job.id!==job.id||single.kind!==actionFor(job,progress,progress.weekStart).kind))return inlineReview(job,progress,progress.weekStart)
             return <div key={job.id} className="ledger-weekly-status-row text-xs"><JobIdentity job={job}/>
-              {progress.needsAttendanceReview?<span>근무와 결근 기록 확인 필요</span>:progress.status==="unknown"?<span>{progress.pendingTime?"급여 미계산 근무 있음":"당시 조건 미확인"}{progress.legacyReferenceAmount>0&&" / 현재 설정 참고 "+progress.legacyReferenceAmount.toLocaleString()+"원"}</span>:progress.hasUnexcusedAbsence?<span>이번 주 기록상 제외</span>:<span>이번 주 {progress.progressPercent}% ({progress.totalWorkHours.toFixed(1)}h/{progress.minimumHours}h) <span className="ledger-weekly-progress-result">{progress.eligible?progress.allowanceAmount.toLocaleString()+"원":progress.hoursNeeded!=null?progress.hoursNeeded.toFixed(1)+"시간 남음":""}</span></span>}
+              {progress.needsAttendanceReview?<span>근무와 결근 기록 확인 필요</span>:progress.status==="unknown"?<span>{progress.pendingTime?"시간만 저장된 근무 있음":"당시 조건 미확인"}{progress.legacyReferenceAmount>0&&" / 현재 설정 참고 "+progress.legacyReferenceAmount.toLocaleString()+"원"}</span>:progress.hasUnexcusedAbsence?<span>이번 주 기록상 제외</span>:<span>이번 주 {progress.progressPercent}% ({progress.totalWorkHours.toFixed(1)}h/{progress.minimumHours}h) <span className="ledger-weekly-progress-result">{progress.eligible?progress.allowanceAmount.toLocaleString()+"원":progress.hoursNeeded!=null?progress.hoursNeeded.toFixed(1)+"시간 남음":""}</span></span>}
             </div>
           })}
         </div>
@@ -253,7 +253,7 @@ const WeeklySummaryBar = ({ selectedDate, workRecords, jobs, pendingTimes=[], co
                             {result.needsAttendanceReview ? (
                               <span className="text-orange-600">근무와 결근 기록 확인 필요</span>
                             ) : result.status==="unknown" ? (
-                              <span className="text-orange-600">{result.pendingTime?"급여 미계산 근무 있음":"당시 조건 미확인"}{result.legacyReferenceAmount>0&&" / 현재 설정 참고 "+result.legacyReferenceAmount.toLocaleString()+"원"}</span>
+                              <span className="text-orange-600">{result.pendingTime?"시간만 저장된 근무 있음":"당시 조건 미확인"}{result.legacyReferenceAmount>0&&" / 현재 설정 참고 "+result.legacyReferenceAmount.toLocaleString()+"원"}</span>
                             ) : result.hasUnexcusedAbsence ? (
                               <span className="text-red-500">기록상 제외</span>
                             ) : result.eligible ? (

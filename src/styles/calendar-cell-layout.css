@@ -20,7 +20,6 @@ html[data-refinement=v03] .v02-grid .calendar-holiday-name{
 }
 html.dark[data-refinement=v03] .v02-grid .calendar-holiday-name{color:#e6a49a}
 html[data-refinement=v03] .v02-grid .calendar-holiday-word{display:block;max-width:100%;white-space:nowrap}
-html[data-refinement=v03] .v02-grid .novice-pending-day{flex:none;text-align:center}
 html[data-refinement=v03] .v02-grid .calendar-job-details{
  position:static;min-width:0;flex:none;margin-top:auto;
 }
@@ -69,3 +68,9 @@ html[data-refinement=v03] .calendar-swipe-viewport[data-calendar-gesture=draggin
 @media(prefers-reduced-motion:reduce){
  html[data-refinement=v03] .calendar-motion-track{transform:none;transition:none}
 }
+
+/* A time-only badge is distinguished without repeating jargon in every cell.
+   Inset styling does not change measured width, height or the pay-day stroke. */
+html[data-refinement=v03] .v02-grid button[data-pay-pending=true] .fitted-day-badge{box-shadow:inset 0 0 0 1px var(--muted)}
+html[data-refinement=v03] .v02-grid button[data-pay-pending=true] .badge-count{background:var(--muted)}
+html[data-refinement=v03] .calendar-pay-review{justify-self:start;width:fit-content;min-height:44px;max-width:100%;padding:4px 6px;gap:3px;line-height:1.35;font-size:var(--type-label);text-align:left}
