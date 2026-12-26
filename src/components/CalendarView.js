@@ -282,8 +282,8 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
         return cells
     }
 
-    const handlePrevMonth=()=>setDate(dayjs(date).subtract(1,"month").toDate())
-    const handleNextMonth=()=>setDate(dayjs(date).add(1,"month").toDate())
+    const handlePrevMonth=()=>setDate(current=>dayjs(current).subtract(1,"month").toDate())
+    const handleNextMonth=()=>setDate(current=>dayjs(current).add(1,"month").toDate())
 
     if(novice.serverBlocked)return <div className="sigub-main p-4"><p role={novice.serverError?"alert":"status"}>{novice.serverError?"미계산 근무와 근로조건을 불러오지 못했어요. 확인되지 않은 합계는 표시하지 않아요.":"근무기록과 근로조건을 확인 중이에요."}</p>{novice.serverError&&<button type="button" className="sigub-primary" onClick={novice.retryServer}>다시 불러오기</button>}</div>
     return (

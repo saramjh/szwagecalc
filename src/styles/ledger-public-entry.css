@@ -45,7 +45,7 @@ html[data-refinement=v03] .demo-chrome,html[data-refinement=v03] .demo-caption{p
  html[data-refinement=v03] .rights-note-compact .rights-pager button{min-height:38px}
 }
 @media(prefers-reduced-motion:reduce){
- html[data-refinement=v03] :is(.v03-route-page,.v02-grid,.rights-title-slide,.sigub-profile-menu,.ledger-toast,.ledger-dialog-panel,.chart-column-track i,.demo-touch-marker,.ledger-week-stack){animation:none!important;transition:none!important}
+ html[data-refinement=v03] :is(.v03-route-page,.rights-title-slide,.sigub-profile-menu,.ledger-toast,.ledger-dialog-panel,.chart-column-track i,.demo-touch-marker,.ledger-week-stack){animation:none!important;transition:none!important}
 }
 html[data-refinement=v03] .analytics-visuals{--chart-job-error:#a43e35}
 html.dark[data-refinement=v03] .analytics-visuals{--chart-job-error:#e6a49a}

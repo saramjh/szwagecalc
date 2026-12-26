@@ -30,7 +30,6 @@ html[data-refinement=v03] .rights-note-compact .rights-title-slide.is-active{ani
 html[data-refinement=v03] .rights-note-compact[data-direction=previous] .rights-title-slide.is-active{animation-name:ledger-tip-previous}
 @keyframes ledger-tip-next{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
 @keyframes ledger-tip-previous{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
-html[data-refinement=v03] .v02-grid{animation:ledger-content-in var(--motion-route) var(--ease-settle) both}
 html[data-refinement=v03] .v03-route-page{animation:ledger-content-in var(--motion-route) var(--ease-settle) both;padding:0 0 var(--space-page)}
 @keyframes ledger-content-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 html[data-refinement=v03] .ledger-page-header{padding:0 0 var(--space-group)!important;margin:0 0 var(--space-group)!important}
@@ -183,11 +182,7 @@ body:has(.ledger-dialog-panel[aria-modal=true]) .fairy-coach-layer .fairy-coach-
 .novice-pending-rows{padding:8px 16px}
 /* Pending status belongs to the date's reading order, never an overlapping floating label. */
 .novice-pending-day{font-size:var(--type-caption,.65rem);color:var(--accent);font-weight:500;line-height:1.15;white-space:nowrap}
-html[data-refinement=v03] .v02-grid .calendar-cell:has(.novice-pending-day):has(.fitted-day-badge){min-height:112px}
-@media(max-width:700px){
- html[data-refinement=v03] .v02-grid .calendar-cell:has(.novice-pending-day):has(.fitted-day-badge){min-height:84px}
- html[data-refinement=v03] .v02-grid .calendar-cell:has(.novice-pending-day):has(.fitted-day-badge[data-stacked=true]){min-height:112px}
-}
+
 .novice-pay-review{min-width:0;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
 .novice-pay-review h4,.novice-pay-review p{margin:0}
 .novice-pay-rows{display:grid;gap:8px;list-style:none;padding:0;margin:0}

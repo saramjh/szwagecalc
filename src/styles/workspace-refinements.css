@@ -12,14 +12,12 @@ html[data-refinement=v03] .v02-total strong{letter-spacing:-.045em;font-weight:7
 html[data-refinement=v03] .v02-summary{padding-bottom:14px;gap:var(--space-4)}
 html[data-refinement=v03] .v02-month-meta{font-variant-numeric:tabular-nums}
 html[data-refinement=v03] .v02-content{gap:var(--space-4)}
-html[data-refinement=v03] .v02-grid .calendar-cell-inner{transition:transform 240ms var(--v02-motion),border-color 120ms,background-color 140ms}
-html[data-refinement=v03] .v02-grid button:active{transform:scale(.955);transition:transform 80ms cubic-bezier(.2,.75,.4,1)}
+html[data-refinement=v03] .v02-grid .calendar-cell-inner{transition:border-color 120ms,background-color 140ms,filter 120ms}
 html[data-refinement=v03] .v02-grid .calendar-day{letter-spacing:-.025em}
 html[data-refinement=v03] .v02-grid .badge-pill{font-variant-numeric:tabular-nums}
 @media(min-width:1000px){
  html[data-refinement=v03] .v02-workspace{padding-top:18px;gap:var(--space-6);grid-template-columns:var(--workspace-rail) minmax(0,1fr)}
  html[data-refinement=v03] .v02-calendar{padding:var(--space-4)}
- html[data-refinement=v03] .v02-grid .calendar-cell{height:clamp(74px,calc((100dvh - 410px)/6),100px)}
  html[data-refinement=v03] .v02-day-details{bottom:6px;gap:2px}
 }
 /* One scroll owner. Header/footer remain reachable at 320x568 or short landscape.
@@ -122,21 +120,6 @@ html[data-refinement=v03] :is(.v02-grid,.public-demo-calendar) .fitted-day-badge
  border-radius:7px;padding:2px 1px;
 }
 html[data-refinement=v03] .fitted-day-badge[data-stacked=true] .badge-hours-slot{width:100%}
-/* Exceptional overflow layout only: make space instead of clipping or hiding a value.
-   Normal cells preserve the owner's central date and full-width top badge. */
-html[data-refinement=v03] .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:76px}
-@media(min-width:701px){
- html[data-refinement=v03] .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .v02-day-details{display:none}
-}
-/* A tall exceptional badge must never transfer its height into column width
-   through the legacy cell aspect ratio. Keep all seven tracks aligned. */
-html[data-refinement=v03] .v02-grid .calendar-cell{width:100%;max-width:100%;min-width:0}
-@media(max-width:700px){
- html[data-refinement=v03] .v02-grid:has(.fitted-day-badge[data-stacked=true]) .calendar-cell{
-  aspect-ratio:auto;height:76px;min-height:76px;
- }
-}
-
 /* Fold-first ledger: monthly summary + subordinate one-line article link.
    The seven columns and actual recorded figures remain the primary interface. */
 html[data-refinement=v03] .v02-summary{
@@ -179,12 +162,6 @@ html[data-refinement=v03] .v03-weekly>div:first-child{margin-top:0}
  html[data-refinement=v03] .v02-month-controls h1{font-size:var(--type-section)}
  html[data-refinement=v03] .v02-month-controls button{min-height:36px}
  html[data-refinement=v03] .v02-weekdays{padding-bottom:var(--space-1);font-size:var(--type-caption)}
- html[data-refinement=v03] .v02-grid .calendar-cell,
- html[data-refinement=v03] .v02-grid:has(.fitted-day-badge[data-stacked=true]) .calendar-cell{
-  aspect-ratio:auto;height:100%;min-height:0;
- }
- html[data-refinement=v03] .v02-grid{grid-auto-rows:minmax(var(--fit-row,52px),auto)}
- html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:60px}
  html[data-refinement=v03] .v02-legend{margin-top:0;gap:6px}
  html[data-refinement=v03] .v03-weekly{margin-top:var(--space-2)}
 }

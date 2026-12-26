@@ -1,41 +1,16 @@
 import {COMMUNITY_ENABLED,RIGHTS_ENABLED,BADGES_ENABLED} from "../../app/runtime"
-import React,{useLayoutEffect,useRef} from "react"
+import React from "react"
+import CalendarMonthGrid from "./CalendarMonthGrid"
 import {WorkspaceFrame,WorkspaceNav} from "../../components/WorkspaceFrame"
 import RightsNote from "../rights/RightsNote"
 import {formatDurationMinutes} from "../../utils/formatDuration"
 import dayjs from "../../utils/dayjsUtils"
 import {publicHolidayCoverage} from "./krPublicHolidays"
-import {CalendarDays,ReceiptText,ChartNoAxesCombined,ChevronLeft,ChevronRight,BookOpen,MessagesSquare,Award,Calculator} from "lucide-react"
+import {CalendarDays,ReceiptText,ChartNoAxesCombined,ChevronRight,BookOpen,MessagesSquare,Award,Calculator} from "lucide-react"
 export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirstAction=false,onBeginFirst,pendingTimes=[],date,summary,records,calendar,weekly,onPrev,onNext,onToday,onReport,onAnalytics,route="calendar",navigate,pageContent,importPanel,importFeedback,onImportRefresh,achievementEntry,contextualAction,communityUnread,badgeUnread=0}){
  const month=dayjs(date).format("YYYY-MM")
  const rows=records.filter(r=>r.date?.startsWith(month))
  const summaryUnavailable=importFeedback==="pending"||importFeedback==="failed"
- const grid=useRef(null), workspace=useRef(null)
- const weeks=calendar.length/7
- const hasImport=Boolean(importPanel)
- useLayoutEffect(()=>{
-  if(route!=="calendar")return
-  const g=grid.current,root=workspace.current
-  if(!g||!root)return
-  let frame=0
-  const fit=()=>{
-   cancelAnimationFrame(frame)
-   frame=requestAnimationFrame(()=>{
-    if(window.innerWidth>700)return
-    const nav=root.querySelector(".v02-sidebar")
-    const legend=root.querySelector(".v02-legend")
-    const top=g.getBoundingClientRect().top+window.scrollY
-    const bottom=nav.getBoundingClientRect().top
-    const reserve=legend.getBoundingClientRect().height+parseFloat(getComputedStyle(legend).marginTop||0)+4
-    const gaps=parseFloat(getComputedStyle(g).rowGap||0)*(weeks-1)
-    g.style.setProperty("--fit-row",Math.max(44,Math.min(84,Math.floor((bottom-top-reserve-gaps)/weeks)))+"px")
-   })
-  }
-  const obs=typeof ResizeObserver!=="undefined"?new ResizeObserver(fit):null
-  for(const el of root.querySelectorAll(".v02-summary,.novice-preview,.novice-conditions-link,.novice-pending-ledger,.rights-note,.v02-month-controls,.v02-weekdays,.v02-legend,.v02-sidebar"))obs?.observe(el)
-  window.addEventListener("resize",fit);document.fonts?.ready?.then(fit);fit()
-  return()=>{cancelAnimationFrame(frame);obs?.disconnect();window.removeEventListener("resize",fit)}
- },[month,weeks,route,hasImport])
  const buttons=[
   {title:"캘린더",Icon:CalendarDays,action:()=>navigate("calendar"),active:route==="calendar"},
   {title:"월급 확인",shortTitle:"월급",Icon:ReceiptText,action:onReport,active:route==="payroll",tour:"monthly-report"},
@@ -46,7 +21,7 @@ export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirs
  if(RIGHTS_ENABLED)buttons.push({title:"권리 가이드",shortTitle:"권리",Icon:BookOpen,action:()=>navigate("rights"),active:route.startsWith("rights"),secondary:true})
  if(COMMUNITY_ENABLED)buttons.push({title:"커뮤니티",unread:communityUnread,Icon:MessagesSquare,action:()=>navigate("community"),active:route.startsWith("community"),secondary:true})
  const sidebar=<WorkspaceNav items={buttons}/>
- return <WorkspaceFrame ref={workspace} sidebar={sidebar}>
+ return <WorkspaceFrame sidebar={sidebar}>
    {importPanel}
    {novicePanel}
    {route==="calendar"&&<>
@@ -54,9 +29,7 @@ export default function CalendarWorkspace({novicePanel,firstEmpty=false,showFirs
     {showFirstAction&&<div className="novice-conditions-link"><p className="shift-hint">시급을 몰라도 일한 시간부터 남길 수 있어요. 아직 일하지 않았다면 나중에 기록하세요.</p><button type="button" className="ledger-control" onClick={onBeginFirst}>첫 근무기록 남기기</button></div>}
     {RIGHTS_ENABLED && <RightsNote compact onOpenArticle={id=>navigate("rights/"+id)}/>}
     <section className="v02-calendar" aria-label="월간 근무 캘린더">
-     <div className="v02-month-controls"><h1>{dayjs(date).format("YYYY년 M월")}</h1><div><button onClick={onPrev} aria-label="이전 달"><ChevronLeft/></button><button onClick={onToday}>오늘</button><button onClick={onNext} aria-label="다음 달"><ChevronRight/></button></div></div>
-     <div className="v02-weekdays">{["일","월","화","수","목","금","토"].map(d=><span key={d}>{d}</span>)}</div>
-     <div className="calendar-grid v02-grid" key={month} ref={grid} data-weeks={weeks}>{calendar}</div>
+     <CalendarMonthGrid month={month} date={date} calendar={calendar} onPrev={onPrev} onNext={onNext} onToday={onToday}/>
      <div className="v02-legend"><div className="calendar-status-keys"><span><i className="v02-today-key"/>오늘</span><span><i className="v02-pay-key"/>급여일</span>{publicHolidayCoverage(month.slice(0,4))?<span className="calendar-public-holiday-key">공휴일</span>:<span title="공식 자료 미확인 연도">공휴일 미확인</span>}</div><span className="v02-heat-key"><span>임금 낮음</span><span className="calendar-heat-scale" aria-hidden="true"><i/><i/><i/><i/><i/></span><span>높음</span></span></div>
     </section>
     <section className="v03-weekly" aria-label="주간 근무 및 주휴수당">{weekly}</section>

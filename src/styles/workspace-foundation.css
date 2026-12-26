@@ -37,8 +37,7 @@ html[data-design=v02] .sigub-header{box-shadow:none}
 .v02-weekdays{color:var(--muted);text-align:center;font-size:12px;padding-bottom:8px}
 .v02-weekdays span:first-child{color:#a64b42}.v02-weekdays span:last-child{color:#466c9b}
 html.dark[data-design=v02] .v02-weekdays span:first-child{color:#e6a49a}html.dark[data-design=v02] .v02-weekdays span:last-child{color:#a5bfdf}
-.v02-grid .calendar-cell{aspect-ratio:auto;height:clamp(92px,8.2vw,120px)}
-.v02-grid .calendar-cell-inner{border-radius:var(--v02-cell-radius);outline:none!important;border:1px solid var(--line)!important;background:var(--soft);transition:transform var(--v02-release) var(--v02-motion),background-color 140ms,border-color 140ms;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.v02-grid .calendar-cell-inner{border-radius:var(--v02-cell-radius);outline:none!important;border:1px solid var(--line)!important;background:var(--soft);transition:background-color 140ms,border-color 140ms;-webkit-tap-highlight-color:transparent}
 .v02-grid div.calendar-cell-inner{background:transparent;border-color:transparent!important}
 .v02-grid .heat-1{background:var(--heat1)}.v02-grid .heat-2{background:var(--heat2)}.v02-grid .heat-3{background:var(--heat3)}.v02-grid .heat-4{background:var(--heat4)}.v02-grid .heat-5{background:var(--heat5)}
 .v02-grid .calendar-day{color:var(--ink);font-size:17px;font-weight:600;align-items:flex-start;padding-top:24px;line-height:1.2}
@@ -63,10 +62,8 @@ html[data-design=v02][data-refinement=v03] .v02-grid button.calendar-cell-inner:
 .v02-weekly{border-top:1px solid var(--line);padding:8px 0}.v02-weekly summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-size:14px;font-weight:500;list-style:none}.v02-weekly summary::-webkit-details-marker{display:none}.v02-weekly[open] summary svg{transform:rotate(180deg)}
 .v02-settings{max-width:680px}.v02-settings section{border-top:1px solid var(--line);padding-top:16px;margin-top:24px}.v02-settings h2{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:8px}.v02-settings button{color:var(--ink);min-height:48px}.v02-settings .v02-end-icon{margin-left:auto;color:var(--muted)}.v02-settings p{font-size:12px;color:var(--muted);padding:8px}
 @media(hover:hover){.v02-nav :is(button,a):hover,.v02-settings button:hover,.v02-month-controls button:hover{background:var(--soft)}.v02-grid button:hover{border-color:var(--accent)!important}}
-.v02-workspace button:active{transform:scale(.97);transition-duration:var(--v02-press)}.v02-grid button:active{transform:scale(.95);transition-duration:var(--v02-press)}
+.v02-workspace button:not(.calendar-cell-inner):active{transform:scale(.97);transition-duration:var(--v02-press)}
 .v02-workspace button:not(.calendar-cell-inner):focus-visible,.v02-weekly summary:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
-.v02-grid{animation:v02-month-in 180ms var(--v02-motion)}
-@keyframes v02-month-in{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 /* Existing modal components share one surface, controls and motion; no duplicated form logic. */
 html[data-design=v02] .z-layer-modal{background:rgba(16,25,20,.46)!important;transition:opacity 200ms var(--v02-motion)!important}
 html[data-design=v02] .z-layer-modal>div:first-child{background:var(--sheet)!important;color:var(--ink);border:1px solid var(--line);border-radius:var(--radius)!important;box-shadow:0 16px 48px rgba(0,0,0,.16)!important;transition:transform 240ms var(--v02-motion),opacity 200ms var(--v02-motion)!important}
@@ -79,7 +76,7 @@ html[data-design=v02] .z-layer-modal button:focus-visible{outline:2px solid var(
 html[data-design=v02] .analytics-header{background:var(--sheet)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)}
 html[data-design=v02] .analytics-header p{color:var(--muted)!important}
 html[data-design=v02] .analytics-header>div:first-child{display:none}
-@media(max-width:900px){.v02-workspace{grid-template-columns:156px minmax(0,1fr);gap:20px;padding:20px 16px}.v02-month-meta{gap:12px}.v02-summary{gap:12px}.v02-calendar{padding:12px}.v02-grid .calendar-cell{height:96px}.v02-day-details strong{font-size:11px}}
+@media(max-width:900px){.v02-workspace{grid-template-columns:156px minmax(0,1fr);gap:20px;padding:20px 16px}.v02-month-meta{gap:12px}.v02-summary{gap:12px}.v02-calendar{padding:12px}.v02-day-details strong{font-size:11px}}
 @media(max-width:700px){
  html[data-design=v02] .App{padding-top:52px!important}
  html[data-design=v02] .sigub-header,html[data-design=v02] .sigub-header-inner{height:52px}
@@ -100,7 +97,6 @@ html[data-design=v02] .analytics-header>div:first-child{display:none}
  .v02-month-controls{margin-bottom:12px}.v02-month-controls h1{font-size:21px}
  .v02-month-controls button{height:36px;min-width:36px}
  .v02-grid,.v02-weekdays{gap:2px}
- .v02-grid .calendar-cell{height:auto;aspect-ratio:1/1.4;min-height:56px}
  .v02-grid .calendar-day{align-items:center;padding:0;font-size:14px;line-height:1}
  .v02-grid .calendar-badge{top:4px;left:1px;right:1px}
  .v02-grid .badge-pill{height:14px;gap:1px;padding:0 2px;max-width:100%;font-size:10px}
@@ -111,11 +107,10 @@ html[data-design=v02] .analytics-header>div:first-child{display:none}
  html[data-design=v02] .z-layer-modal>div:first-child{max-width:calc(100vw - 16px)!important;margin-left:auto!important;margin-right:auto!important}
 }
 @media(max-width:360px){.v02-grid .badge-pill{padding:0 1px;gap:1px}.v02-grid .badge-count{font-size:8px;min-width:8px}.v02-grid .badge-text{font-size:9px}.v02-grid .calendar-day{font-size:13px}.v02-preview-label{font-size:9px}}
-@media(prefers-reduced-motion:reduce){html[data-design=v02] .v02-grid,html[data-design=v02] .v02-workspace button,html[data-design=v02] .z-layer-modal,html[data-design=v02] .z-layer-modal>div:first-child{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){html[data-design=v02] .v02-workspace button,html[data-design=v02] .z-layer-modal,html[data-design=v02] .z-layer-modal>div:first-child{animation:none!important;transition:none!important}}
 /* Render-review corrections: no watermark over controls, single neutral dark surface. */
 html[data-design=v02] #incubator-watermark{display:none}
 html[data-design=v02],html[data-design=v02] body,html[data-design=v02] .App.bg-gradient-to-b{background:var(--paper)!important;background-image:none!important}
-html[data-design=v02] .v02-grid .calendar-cell{height:clamp(84px,calc((100dvh - 330px)/5),108px)}
 html[data-design=v02] .z-layer-modal button.bg-mint-green,html[data-design=v02] .z-layer-modal button.bg-mint-green-dark{background:var(--accent)!important;color:var(--accent-ink)!important}
 html[data-design=v02] .z-layer-modal button.bg-gray-200,html[data-design=v02] .z-layer-modal button.bg-gray-400,html[data-design=v02] .z-layer-modal button.bg-medium-gray{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)}
 html[data-design=v02] .z-layer-modal input,html[data-design=v02] .z-layer-modal select,html[data-design=v02] .z-layer-modal textarea{background:var(--sheet)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
@@ -125,7 +120,6 @@ html[data-design=v02] .v02-grid .calendar-day.text-coral-pink{color:#a64b42!impo
 html[data-design=v02] .v02-grid .calendar-day.text-mint-green-light{color:#466c9b!important}
 html.dark[data-design=v02] .v02-grid .calendar-day.text-coral-pink{color:#e6a49a!important}
 html.dark[data-design=v02] .v02-grid .calendar-day.text-mint-green-light{color:#a5bfdf!important}
-@media(max-width:700px){html[data-design=v02] .v02-grid .calendar-cell{height:auto;aspect-ratio:1/1.4;min-height:56px}}
 
 /* Public holiday color is a display fact, not a pay/attendance state. */
 html[data-design=v02] .v02-grid button[data-public-holiday=true] .calendar-day,html[data-design=v02] .calendar-public-holiday-key{color:#a64b42!important}
