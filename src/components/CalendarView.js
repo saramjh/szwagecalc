@@ -256,13 +256,14 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                         aria-current={isToday ? "date" : undefined}
                         title={publicHoliday?.name}
                         data-public-holiday={publicHoliday?"true":undefined}
+                        data-holiday-annotation={publicHoliday&&recordCount===0?"true":undefined}
                         data-tour={isToday ? "calendar-date" : undefined}
                         className={`calendar-cell-inner cell-stroke hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors heat-${heat} ${
                             paydayJobs.length > 0 ? "payday-ring" : ""
                         } ${isToday ? "today-ring today-pulse" : ""}`}
                     >
                         <div className={`calendar-day text-xs sm:text-sm font-semibold ${dow === 0 ? 'text-coral-pink' : dow === 6 ? 'text-mint-green-light' : 'text-dark-navy dark:text-white'}`}>
-                            {pendingForDay.length>0?<><span className="novice-date-number">{dayNum}</span><span className="novice-pending-day" aria-hidden="true">미계산</span></>:publicHoliday?<span className="calendar-holiday-date">{dayNum}{recordCount===0&&<span className="calendar-holiday-name" aria-hidden="true">{publicHoliday.shortName}</span>}</span>:dayNum}
+                            {pendingForDay.length>0?<><span className="novice-date-number">{dayNum}</span><span className="novice-pending-day" aria-hidden="true">미계산</span></>:publicHoliday?<span className="calendar-holiday-date"><span className="calendar-holiday-number">{dayNum}</span>{recordCount===0&&<span className="calendar-holiday-name" aria-hidden="true">{publicHoliday.labelParts.map(part=><span key={part} className="calendar-holiday-word">{part}</span>)}</span>}</span>:dayNum}
                         </div>
                         <div className="calendar-badge">
                             {recordCount > 0 && (

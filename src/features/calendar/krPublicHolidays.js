@@ -29,5 +29,12 @@ export function getKrPublicHoliday(date){
  const name=days[date.slice(0,4)][date.slice(5)]
  if(!name)return null
  const shortName=name.includes("대체공휴일")?"대체휴일":name.includes("선거")?"선거일":name.includes(",")?"어린이날 외":name==="부처님오신날"?"부처님오신날":name
- return {name,shortName}
+ return {name,shortName,labelParts:holidayLabelParts(shortName)}
+}
+
+// Keep short labels at natural word boundaries. The full official name stays
+// in the date button's accessible label and the date detail view.
+export function holidayLabelParts(shortName){
+ const parts={"부처님오신날":["부처님","오신날"],"임시공휴일":["임시","공휴일"],"대체휴일":["대체","휴일"],"어린이날 외":["어린이날","외"],"설 연휴":["설","연휴"],"추석 연휴":["추석","연휴"]}
+ return parts[shortName]||[shortName]
 }

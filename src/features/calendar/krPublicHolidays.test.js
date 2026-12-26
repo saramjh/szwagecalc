@@ -27,3 +27,11 @@ test("annual named-date counts; Sundays already styled separately by weekday",()
  const counts=[2025,2026,2027].map(year=>{let n=0;for(let m=1;m<=12;m++)for(let d=1;d<=31;d++){if(getKrPublicHoliday(year+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")))n++}return n})
  expect(counts).toEqual([19,22,24])
 })
+
+test("long holiday annotations preserve semantic pieces and official accessible names",()=>{
+ expect(getKrPublicHoliday("2027-05-13")).toMatchObject({name:"부처님오신날",labelParts:["부처님","오신날"]})
+ expect(getKrPublicHoliday("2025-01-27").labelParts).toEqual(["임시","공휴일"])
+ expect(getKrPublicHoliday("2025-05-05").labelParts).toEqual(["어린이날","외"])
+ expect(getKrPublicHoliday("2027-12-27").labelParts).toEqual(["대체","휴일"])
+ expect(getKrPublicHoliday("2026-12-25").labelParts).toEqual(["성탄절"])
+})

@@ -130,5 +130,11 @@ html.dark[data-design=v02] .v02-grid .calendar-day.text-mint-green-light{color:#
 /* Holiday names are calendar annotation, never a pay/attendance state. */
 html[data-design=v02] .v02-grid button[data-public-holiday=true] .calendar-holiday-date,html[data-design=v02] .v02-grid button[data-public-holiday=true] .novice-date-number,html[data-design=v02] .calendar-public-holiday-key{color:#a64b42!important}
 html.dark[data-design=v02] .v02-grid button[data-public-holiday=true] .calendar-holiday-date,html.dark[data-design=v02] .v02-grid button[data-public-holiday=true] .novice-date-number,html.dark[data-design=v02] .calendar-public-holiday-key{color:#e6a49a!important}
-.calendar-holiday-date{display:flex;min-width:0;max-width:100%;flex-direction:column;align-items:center;gap:2px}
-.calendar-holiday-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;max-width:100%;padding-inline:1px;font-size:10px;line-height:1.1;letter-spacing:-.025em;font-weight:500;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+/* Annotation-only cells own their date stack; badge-bearing cells retain the
+   normal record, payday, focus and pending layout. No extra row height. */
+html[data-refinement=v03] .v02-grid .calendar-cell-inner[data-holiday-annotation=true] .calendar-day{inset:1px 0;padding:0;min-height:0;align-items:center;justify-content:center}
+.calendar-holiday-date{display:flex;min-width:0;max-width:100%;flex-direction:column;align-items:center;gap:1px}
+.calendar-holiday-name{display:flex;flex-wrap:wrap;justify-content:center;column-gap:2px;row-gap:0;max-width:100%;min-width:0;padding-inline:1px;font-size:clamp(9px,23cqi,10px);line-height:11px;letter-spacing:-.025em;font-weight:500;white-space:normal}
+.calendar-holiday-word{display:block;max-width:100%;white-space:nowrap}
+html[data-refinement=v03] .v02-grid .calendar-cell-inner[data-holiday-annotation=true] .calendar-holiday-number{line-height:1}
+@media(max-width:700px){html[data-refinement=v03] .v02-grid .calendar-cell-inner[data-holiday-annotation=true] .calendar-holiday-number{font-size:16px;line-height:17px}}
