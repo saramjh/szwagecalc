@@ -30,6 +30,7 @@ import './styles/art-badges-discovery-charts.css';
 import './styles/calculator-tools.css';
 import './styles/native-form-controls.css';
 import './styles/payroll-preview.css';
+import './styles/calendar-cell-layout.css';
 import {FIXTURE_BUILD,DEMO_FRAME_BUILD} from './app/runtime';
 document.documentElement.dataset.fixtureClient=FIXTURE_BUILD?'true':'false';
 document.documentElement.dataset.design='v02';

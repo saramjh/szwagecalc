@@ -82,7 +82,6 @@ html[data-refinement=v03] .calendar-job-extra{flex:none;font-weight:650}
 html[data-refinement=v03] .job-display-state{margin-left:auto;color:var(--muted);font-size:var(--type-meta)}
 @media(min-width:901px){
  html[data-refinement=v03] .v02-grid .calendar-cell{min-height:84px}
- html[data-refinement=v03] .v02-grid .calendar-day{top:24px;bottom:auto;padding:0;min-height:22px}
  html[data-refinement=v03] .v02-grid .calendar-job-details{bottom:8px;left:8px;right:8px;gap:4px;display:grid;grid-template-columns:minmax(0,1fr)}
  /* Keep the amount and name on distinct aligned lines. A 12px name line
     needs a little more room than a 5px color stripe, not a 120px cell. */
@@ -94,11 +93,8 @@ html[data-refinement=v03] .job-display-state{margin-left:auto;color:var(--muted)
  html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-job-details{display:grid!important;bottom:4px;left:3px;right:3px;gap:0;grid-template-columns:minmax(0,1fr)}
  html[data-refinement=v03][data-job-display=text] .calendar-job-details strong{display:none}
  html[data-refinement=v03][data-job-display=text] .calendar-job-names span{font-size:11px}
- html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-day{top:22px;bottom:20px;padding:0;align-items:center}
  html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:80px}
- html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:38px;bottom:20px;padding:0}
  html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell:has(.fitted-day-badge[data-wrapped=true]){min-height:104px}
- html[data-refinement=v03][data-job-display=text] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-wrapped=true]) .calendar-day{top:60px;bottom:20px}
 }
 
 html[data-refinement=v03] .payroll-page .ledger-report-weekly-review{min-height:44px;min-width:0;max-width:100%;height:auto;padding:6px 10px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:left}

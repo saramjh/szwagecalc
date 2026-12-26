@@ -1,0 +1,34 @@
+/* One calendar-cell geometry owner. The date is always the first line;
+   record badges, pending status and holiday annotation never position it. */
+html[data-refinement=v03] .v02-grid button.calendar-cell-inner{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ padding:3px 2px 3px;gap:2px;min-width:0;
+}
+html[data-refinement=v03] .v02-grid .calendar-day{
+ position:static;flex:none;display:flex;align-items:center;justify-content:center;
+ min-height:0;padding:0;font-size:var(--type-date);line-height:1.125;
+}
+html[data-refinement=v03] .v02-grid .calendar-date-number{display:block;text-align:center}
+html[data-refinement=v03] .v02-grid .calendar-badge{
+ position:static;flex:none;min-width:0;justify-content:stretch;
+}
+html[data-refinement=v03] .v02-grid .calendar-holiday-name{
+ display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;
+ column-gap:2px;row-gap:0;min-width:0;max-width:100%;
+ color:var(--notice-error);font-size:clamp(9px,23cqi,10px);line-height:11px;
+ letter-spacing:-.025em;font-weight:500;white-space:normal;flex:none;
+}
+html.dark[data-refinement=v03] .v02-grid .calendar-holiday-name{color:#e6a49a}
+html[data-refinement=v03] .v02-grid .calendar-holiday-word{display:block;max-width:100%;white-space:nowrap}
+html[data-refinement=v03] .v02-grid .novice-pending-day{flex:none;text-align:center}
+html[data-refinement=v03] .v02-grid .calendar-job-details{
+ position:static;min-width:0;flex:none;margin-top:auto;
+}
+@media(min-width:901px){
+ html[data-refinement=v03] .v02-grid button.calendar-cell-inner{padding:5px 4px}
+}
+@media(max-width:700px){
+ html[data-refinement=v03] .v02-grid button.calendar-cell-inner{padding:3px 1px 1px;gap:1px}
+ html[data-refinement=v03] .v02-grid .calendar-day{line-height:1.0625}
+ html[data-refinement=v03] .v02-grid .calendar-cell{min-height:max(2.875rem,46px)}
+}

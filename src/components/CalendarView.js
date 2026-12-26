@@ -263,15 +263,13 @@ const CalendarView = ({ onOpenHourlyRateModal, onOpenJobManagement, session, job
                         } ${isToday ? "today-ring today-pulse" : ""}`}
                     >
                         <div className={`calendar-day text-xs sm:text-sm font-semibold ${dow === 0 ? 'text-coral-pink' : dow === 6 ? 'text-mint-green-light' : 'text-dark-navy dark:text-white'}`}>
-                            {pendingForDay.length>0?<><span className="novice-date-number">{dayNum}</span><span className="novice-pending-day" aria-hidden="true">미계산</span></>:publicHoliday?<span className="calendar-holiday-date"><span className="calendar-holiday-number">{dayNum}</span>{recordCount===0&&<span className="calendar-holiday-name" aria-hidden="true">{publicHoliday.labelParts.map(part=><span key={part} className="calendar-holiday-word">{part}</span>)}</span>}</span>:dayNum}
+                            <span className="calendar-date-number">{dayNum}</span>
                         </div>
-                        <div className="calendar-badge">
-                            {recordCount > 0 && (
-                                <FittedDayBadge count={recordCount} hours={chipHours} minutes={totalMinutes} />
-                            )}
-                            
-
-                        </div>
+                        {publicHoliday&&recordCount===0&&<span className="calendar-holiday-name" aria-hidden="true">{publicHoliday.labelParts.map(part=><span key={part} className="calendar-holiday-word">{part}</span>)}</span>}
+                        {recordCount > 0 && <div className="calendar-badge">
+                            <FittedDayBadge count={recordCount} hours={chipHours} minutes={totalMinutes} />
+                        </div>}
+                        {pendingForDay.length>0&&<span className="novice-pending-day" aria-hidden="true">미계산</span>}
                         {recordCount > 0 && <div className="v02-day-details calendar-job-details">
                           {dailyRecords.length>0&&<strong>{income.toLocaleString("ko-KR")}원</strong>}
                           <CalendarJobLabels jobs={dailyJobs}/>

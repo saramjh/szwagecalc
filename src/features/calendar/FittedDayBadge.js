@@ -20,7 +20,8 @@ export default function FittedDayBadge({count,hours,minutes}){
    const preferred=rootSize*(p.clientWidth>=72?13:12)/16
    const floor=rootSize*11/16
    v.style.fontSize=preferred+"px"
-   const fits=()=>v.getBoundingClientRect().width<=s.getBoundingClientRect().width+.2
+   // Layout dimensions are not affected by the button's press/transition transform.
+   const fits=()=>v.scrollWidth<=s.clientWidth
    v.textContent=formatDurationMinutes(minutes)
    if(fits())return
    v.textContent=hours+"h"
@@ -38,13 +39,19 @@ export default function FittedDayBadge({count,hours,minutes}){
   fit()
   // Observe inline size only. A badge's own wrapping can change the cell height;
   // writing dimensions synchronously inside ResizeObserver causes WebKit loops.
-  let frame=0,lastWidth=-1
+  let frame=0,lastWidth=-1,lastSlotWidth=-1
   const schedule=()=>{if(disposed)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(fit)}
   const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(entries=>{
-   const width=entries[0]?.contentRect.width
-   if(width!==lastWidth){lastWidth=width;schedule()}
+   let changed=false
+   for(const entry of entries){
+    const width=entry.contentRect.width
+    if(entry.target===p.parentElement&&width!==lastWidth){lastWidth=width;changed=true}
+    if(entry.target===s&&width!==lastSlotWidth){lastSlotWidth=width;changed=true}
+   }
+   if(changed)schedule()
   }):null
   observer?.observe(p.parentElement)
+  observer?.observe(s)
   window.addEventListener("resize",schedule)
   document.fonts?.ready?.then(schedule)
   return()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener("resize",schedule)}

@@ -21,7 +21,6 @@ html[data-refinement=v03] .v02-grid .badge-pill{font-variant-numeric:tabular-num
  html[data-refinement=v03] .v02-calendar{padding:var(--space-4)}
  html[data-refinement=v03] .v02-grid .calendar-cell{height:clamp(74px,calc((100dvh - 410px)/6),100px)}
  html[data-refinement=v03] .v02-day-details{bottom:6px;gap:2px}
- html[data-refinement=v03] .v02-grid .calendar-day{padding-top:22px}
 }
 /* One scroll owner. Header/footer remain reachable at 320x568 or short landscape.
    Long content intentionally scrolls vertically; no nested lists or fixed min width. */
@@ -126,7 +125,6 @@ html[data-refinement=v03] .fitted-day-badge[data-stacked=true] .badge-hours-slot
 /* Exceptional overflow layout only: make space instead of clipping or hiding a value.
    Normal cells preserve the owner's central date and full-width top badge. */
 html[data-refinement=v03] .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:76px}
-html[data-refinement=v03] .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{padding-top:var(--space-6)}
 @media(min-width:701px){
  html[data-refinement=v03] .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .v02-day-details{display:none}
 }
@@ -187,8 +185,6 @@ html[data-refinement=v03] .v03-weekly>div:first-child{margin-top:0}
  }
  html[data-refinement=v03] .v02-grid{grid-auto-rows:minmax(var(--fit-row,52px),auto)}
  html[data-refinement=v03] .v02-grid .calendar-cell:has(.fitted-day-badge[data-stacked=true]){min-height:60px}
- html[data-refinement=v03] .v02-grid .calendar-day{top:16px;padding:0;align-items:center}
- html[data-refinement=v03] .v02-grid .calendar-cell-inner:has(.fitted-day-badge[data-stacked=true]) .calendar-day{top:30px;padding:0}
  html[data-refinement=v03] .v02-legend{margin-top:0;gap:6px}
  html[data-refinement=v03] .v03-weekly{margin-top:var(--space-2)}
 }
